@@ -7,7 +7,7 @@
 | Đề Lab 01 §3.1, xác định mục tiêu, động cơ, dữ liệu và đầu vào | [Bản thảo §3.1](integration.md), [EDA tuần 1 và tuần 2](eda-week1.md), [CSV](../data/penguins.csv) | PASS | — |
 | §3.2, giải thích lựa chọn và cách xây dựng mô hình | [Năm mô hình và giới hạn](integration.md), [OLS/M3](ols-m3-week1.md), [M1](../reports/ridge-m1-week2.md), [M2](m2_week2/M2_week2_report.md) · [M4](huber-m4-week2.md) | PASS | — |
 | §3.3, đánh giá, hệ số, kiểm định và diễn giải từ dữ liệu | [Chẩn đoán OLS](section-3-3-evaluation.md), [đường hệ số Ridge](../reports/m1-week2/coefficient-path.png), [đường tác động spline](m2_week2/tables/C_curvature_summary.csv), [tổng hợp](integration.md) · [Độ nhạy và sai số M4](huber-m4-week2.md) | PASS | — |
-| §3.4, thay năm đầu vào, dự đoán và biểu đồ | [Notebook mục 5](../source/lab01.ipynb), [hướng dẫn demo](section-3-4-application.md), [ảnh thật trước](figures/prediction-before.png) và [sau](figures/prediction-dashboard.png) | PASS | — |
+| §3.4, thay năm đầu vào, dự đoán và biểu đồ | [Notebook mục 5](../source/lab01.ipynb), [hướng dẫn demo](section-3-4-application.md), [ảnh thật trước](figures/application/before-1366.png) và [sau](figures/application/viewport-1366.png) | PASS | — |
 | Lời dặn về độ tin cậy, sai số và trực quan | [CI/PI cổ điển](section-3-3-evaluation.md), [split conformal và coverage](integration.md), [chi tiết nhóm](comparison.json) | PASS | Nhóm nhỏ và test đã dùng trước hạn chế suy rộng |
 | Tái lập, nguồn và đối chiếu tài liệu | Các lệnh bên dưới, [thiết lập](../requirements.txt), [tài liệu tham khảo](integration.md) | PASS cho code và nguồn đã đối chiếu | Chờ bản toàn văn của Bùi Tiến Lên để đối chiếu trang |
 | §4, gói nộp của cả nhóm | CSV, source, môi trường và PDF dự thảo đã có | PENDING | Mã nhóm, PDF cuối 10–20 trang theo gợi ý, video và ZIP |
@@ -67,7 +67,7 @@ pandoc integration.md -o integration.pdf --pdf-engine=xelatex -V mainfont='Times
 
 ### Kiểm thử giao diện và giới hạn
 
-Hồ sơ thiết kế ở lần bàn giao bốn mô hình đã ghi Chromium và Firefox trong JupyterLab, WebKit cho bản trình diễn và luồng bàn phím với Orca trên Linux. Nghiệm thu bao gồm bốn vùng dùng chung đầu vào, so sánh benchmark/conformal, 69 hàng test và quy trình hiệu chỉnh. Báo cáo giao diện ghi ảnh trước/sau, kết quả axe theo trạng thái, thao tác bàn phím, kích thước đã thử và các giới hạn. Bản trình diễn dùng chung mô hình và widget, xuất CSV của đúng predictor. [Nghiệm thu giao diện](ui-audit.md) · [Kết quả QA](ui-checks.json)
+Bản nghiệm thu năm mô hình có ảnh mặc định, ba loài, hai kích cỡ đối chứng, ID ngoài khoảng và Benchmark. Bảng điểm tách phần có phép đo khỏi giới hạn cần người dùng hoặc thiết bị thực tế xác minh. [Nghiệm thu giao diện](ui-audit.md) · [Kết quả QA](ui-checks.json)
 
 ### Gói nộp của nhóm
 

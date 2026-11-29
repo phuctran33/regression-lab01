@@ -1,135 +1,130 @@
-# Palmer Penguins · nghiệm thu thiết kế với bốn mô hình
+# Nghiệm thu triển lãm Palmer Penguins
 
-Ảnh, thời gian và điểm số trong tài liệu này được ghi ở bản thiết kế `ca118f9`. Bản tích hợp nhóm đã thêm M4 Huber vào benchmark, conformal và giao diện. [Nghiệm thu năm mô hình](handoff.md)
+**Điểm tự đánh giá theo 21 tiêu chí là 97/100.** Bản đối chứng là `main` ở `687e9cc`, đã có OLS và M1–M4. Điểm 82/100 là mốc review người dùng cung cấp. Bảng 19 khía cạnh ở dưới chấm lại ảnh và hành vi của cả hai bản. Giảng viên quyết định điểm chính thức. [Dữ liệu nghiệm thu][qa] · [Kịch bản hai phút][demo]
 
-Mục 5 của notebook và bản trình diễn localhost cho cùng kết quả. Với OLS mặc định, dự đoán là **3.571,7 g**, khoảng cá thể 95% từ **2.935,5 đến 4.208,0 g**. Có **67/69** khối lượng thật trong dải ở tập test. Có thể chọn một ID, đối chiếu với bảng rồi tải kết quả của cá thể đang khảo sát. [Hướng dẫn chạy](../README.md#trình-diễn-độc-lập) · [Kịch bản hai phút](section-3-4-application.md#demo-hai-phút) · [Số đo và kết quả kiểm tra máy đọc được](ui-checks.json)
+## Ảnh từ ứng dụng thật
 
-| Trước · `7497080` | Sau · cùng dữ liệu, mô hình và mức bao phủ |
+| Màn | Đối chứng | Bản triển lãm |
+| --- | --- | --- |
+| Laptop 1366 × 768 | [Màn hình đầu][old-laptop] | [Mẫu vật, năm đầu vào, dự đoán và khoảng trong cùng màn hình][laptop] |
+| Điện thoại 390 × 844 | [Màn hình đầu][old-phone] | [Bộ chọn cá thể và nút dự đoán][phone] |
+| Dự đoán cá thể | Biểu mẫu bắt đầu sau phần kết quả trên điện thoại | [Adélie](figures/application/species-adelie.webp) · [Chinstrap](figures/application/species-chinstrap.webp) · [Gentoo](figures/application/species-gentoo.webp) |
+| So sánh mô hình | Chuyển mô hình có thể làm mất hình ΔMAE | [Năm khoảng cùng trục gram](figures/application/intervals.png) · [Forest plot và bảng năm mô hình][bench] |
+| Kiểm chứng khoảng | Có sẵn 69 ID test | [ID 119 nằm dưới cận dưới][id] · [Bao phủ và độ rộng](figures/application/coverage-width.png) |
+| Phương pháp | Công thức và dữ liệu hiệu chỉnh có sẵn | [218 huấn luyện → 55 hiệu chỉnh → 69 kiểm tra][method] |
+
+Các ảnh màn hình đầu giữ đúng chiều cao cửa sổ và vị trí mở trang. Trong Voilà ở 1366 × 768, bộ chọn mẫu bắt đầu ở y = 191 px, hình chim ở 200 px, khối lượng ở 551 px và nút **Dự đoán** ở 636 px. Tại 390 × 844, bộ chọn mẫu dịch từ y = 964 px lên 247 px. Người dùng có thể chạm hình chim nhỏ để mở sơ đồ hoặc bấm dự đoán để chuyển tiêu điểm tới kết quả. Bảng rộng cuộn riêng trong vùng có tên truy cập. [Các tọa độ đo trực tiếp][qa]
+
+Các khổ còn lại có ảnh riêng. [1920 × 1080](figures/application/viewport-1920.png) · [1440 × 900](figures/application/viewport-1440.png) · [1280 × 720](figures/application/viewport-1280.png) · [768 × 900](figures/application/viewport-768.png) · [430 × 844](figures/application/viewport-430.png) · [320 × 720](figures/application/viewport-320.png)
+
+Ảnh lưu trữ ở mốc `7497080` thuộc giai đoạn bốn mô hình. Hai ảnh đối chứng ở đầu bảng thuộc phiên bản năm mô hình `687e9cc`. [Ảnh lịch sử](figures/prediction-before.png)
+
+## Lỗi tái hiện và kết quả sửa
+
+| Tình huống đã thử | Kết quả trên bản triển lãm |
 | --- | --- |
-| ![Widget phiên bản trước ở đầu vào OLS mặc định](figures/prediction-before.png) | ![Phiên bản bàn giao với biểu mẫu, khoảng dự đoán và sơ đồ đo](figures/prediction-dashboard.png) |
+| Trên Chromium 156/Linux, gõ `44,7` vào chiều dài mỏ của bản đối chứng thu được `447`. Chromium 159/macOS ở locale en-US và vi-VN đã chấp nhận dấu phẩy trong cùng ô cũ. | Gõ hoặc dán `44,7` và `44.7` đều truyền 44.7 cho predictor. CSV thực tải về cho OLS 3.574,181442 g và hai cận 2.937,891890–4.210,470994 g. Ô lỗi giữ nguyên chuỗi cho người dùng sửa. [Kiểm thử nhập và tải tệp][browser] |
+| Ở Benchmark, chuyển mô hình đang chọn làm biểu đồ ΔMAE trống đến lần bấm dự đoán tiếp theo. | Biểu đồ và bảng test vẫn hiện khi đổi mô hình, sửa số đo hoặc nhập sai. CSV của cá thể cũ được gỡ. Khi cần split conformal, có thể chuyển chế độ ngay ở tab đang đọc. [Bảng năm mô hình][bench] · [Đối chiếu predictor][numeric] |
+| Mở điện thoại phải cuộn qua kết quả mới tới lựa chọn mẫu. Chọn mẫu liên tiếp hoặc bấm dự đoán ngay sau sửa số cần đồng bộ biểu mẫu, hình và CSV. | Luồng mới bắt đầu ở mẫu, giữ kết quả ngay sau nút. Phiên bản kết quả trong kernel chặn lần vẽ cũ ghi đè. Chỉ lần bấm dự đoán thành công mới chuyển focus trên màn hình hẹp. [Ảnh điện thoại][phone] · [Bài thử đổi nhanh][browser] |
+| Vòng xem ảnh phát hiện cận mỏ quá sát, ảnh chim nhỏ có thể trống khi widget được gắn trước tiêu đề, còn thanh tab bị tràn trong ô notebook hẹp. | Kính dùng đúng bản vẽ của loài, thấy mắt và chân mỏ. Bài trình duyệt kiểm ảnh nhỏ đã giải mã và chạm được. Thanh tab tự ngắt dòng cả khi JupyterLab dành một phần chiều rộng cho thanh công cụ. [Bản vẽ và ba bố cục][art] · [Ảnh khổ nhỏ](figures/application/viewport-320.png) |
 
-Ở bản trước, hình ba loài tĩnh chiếm ít chỗ nhưng chưa cho thấy cách lấy số đo. Dải kết quả đầy đủ lặp lại ở các trang phân tích. Trên điện thoại, tên mô hình và nút khôi phục phải chia sẻ những ô hẹp. Khi đọc một dấu × trên tập test, người xem phải dò thủ công từ trục sang bảng. Bản mới ghép biểu mẫu với hai hình chiếu của chim trên laptop, dành một dòng cho ngữ cảnh ở các trang phân tích và nối từng dấu với đúng hàng dữ liệu. Bản trình diễn mở trực tiếp vào ứng dụng. [Audit tại mốc trước](https://github.com/phuctran33/regression-lab01/blob/7497080751f42cc431cc39c0605c72564823a32c/report/ui-audit.md) · [Hình laptop](figures/application/viewport-1366.png) · [Hình điện thoại](figures/prediction-narrow.png)
+## Kiểm thử, trợ năng và dữ liệu khoa học
 
-## Nghiệm thu 28 yêu cầu
+- Python 3.12.15, JupyterLab 4.5.6 và Voilà 0.5.13. Bộ kiểm thử có **40/40 unit test đạt**. Lệnh `python -m source.check_week2 --notebook` đạt **14/14 mục**, gồm chạy notebook từ kernel mới và kiểm các widget của cả năm mô hình. [Kết quả chi tiết][qa]
+- OLS mặc định là 3.571,7 g, khoảng dự đoán 95% là 2.935,5–4.208,0 g, có 67/69 cá thể test trong khoảng. M2 có 62/69 ở 90% và 68/69 ở 95%. Với M2 ở 90%, ID 119 nặng 3.325,0 g, dự đoán 3.953,4 g, khoảng 3.445,3–4.461,5 g. Cả bốn CI bootstrap của ΔMAE so với OLS đều chứa 0. [Kiểm chứng đến ID][id] · [Bảng Benchmark][bench]
+- Chạy lại `python -m source.analysis.comparison --output /tmp/palmer-comparison.json` và so từng byte với `report/comparison.json`. Hai tệp có cùng SHA-256 `f9bab94b4e82e0cd6a1149ff7c83f42ad6387774b225745efa5830de974cd503`. [Dữ liệu thống kê](comparison.json)
+- Bài trình duyệt đi qua bốn màn, năm mô hình, hai mức 90%/95%, preset, CSV, ô sai, đổi nhanh, quay lại sửa, ghim điểm, phóng hình và reset từ chế độ phân tích. Voilà chạy với yêu cầu HTTP ngoài localhost bị chặn. Các phép thử dùng nhiều engine, ô nhập và danh sách chọn gốc, chuột, bàn phím cùng sự kiện chạm mô phỏng. [Các lượt chạy và 12 trạng thái axe trên từng engine][qa]
+- Axe-core 4.14.1 kiểm các thẻ WCAG 2 A/AA, 2.1 A/AA và 2.2 AA trong vùng ứng dụng. Những mục `color-contrast` cần người đánh giá gồm chữ trên cảnh nền, chú thích SVG, dải kết quả và select hệ thống. Đã đọc chữ trên ảnh thật và đo nền tại vị trí glyph khi ẩn chữ. 63 mẫu trên chữ và nền ở 1366 px và 390 px đạt từ 5,17:1. JSON lưu từng kết quả. Đã thử giảm chuyển động, màu hệ thống, bàn phím, focus của dialog, Escape và zoom gốc 200% bằng API zoom tab của Chromium. [Kết quả đo][qa]
+- Orca với Chromium 156 trên Linux phát tên ứng dụng, thông báo đang tính, kết quả OLS 3.574,2 g và cả hai cận sau khi nhập 44,7. Trình đọc phát tên điều khiển chọn điểm, nội dung điểm xu hướng và nút mở rộng. Sau Escape, tiêu điểm về **Mở rộng biểu đồ**. Phiên này dùng bộ tổng hợp giọng và thiết bị âm thanh ảo. VoiceOver, NVDA, điện thoại thật, máy chiếu phòng học và đánh giá độc lập của người mới còn chờ xác minh. [Trích log Orca][qa]
 
-| Yêu cầu | Bằng chứng | Trạng thái | Giới hạn |
-| --- | --- | --- | --- |
-| 1. Nhận diện thị giác | Phong cảnh, typography tên loài, giấy màu ngà, số liệu trên nền xanh và trục gram. [Toàn cảnh](figures/prediction-dashboard.png) | PASS về triển khai | Đánh giá thẩm mỹ có tính chủ quan. |
-| 2. Minh họa giải phẫu | Hình toàn thân và mỏ phóng lớn, ba đường đo, hướng đo và đơn vị. [Sơ đồ và nguồn](section-3-4-application.md#sơ-đồ-đo-và-cách-đọc-một-điểm) | PASS | Sơ đồ giáo dục, tỷ lệ minh họa quy ước. |
-| 3. Thay đổi theo loài | Chọn lần lượt ba loài. Tên khoa học, mảng đầu, mắt, cằm và mỏ đổi theo lựa chọn. [Bản vẽ](../source/ui/anatomy.svg) · [Gentoo](figures/application/anatomy.png) | PASS | Ba loài trong dữ liệu Palmer. |
-| 4. Liên kết số đo với hình | Focus, hover, phím Enter và tap. Chọn đường đo trả focus về đúng ô và cập nhật giá trị mm. [Luồng tương tác](../tests/browser_prediction.py) | PASS | Chạm mô phỏng bằng Chromium. |
-| 5. Typography | Khối lượng dùng chữ số tabular và đơn vị nhỏ. Định dạng tiếng Việt áp dụng cho tooltip và cận. [Kết quả](figures/prediction-dashboard.png) | PASS | Font chữ điều khiển phụ thuộc hệ điều hành. |
-| 6. Bố cục và khoảng cách | Số đo cạnh nút tính, kết quả cạnh biểu mẫu, hình khoa học dùng hết chiều ngang phía dưới. [1280 × 720](figures/application/viewport-1280.png) | PASS | Phần hình và bảng chi tiết có thể cần cuộn. |
-| 7. Bố cục thích ứng theo nhiệm vụ | Dự đoán có sơ đồ đo. Trang phân tích dùng tóm tắt một dòng, có lối quay lại. [So sánh](figures/application/interval-comparison.png) · [Phương pháp](figures/application/method.png) | PASS | Bốn khu vực dùng chung trạng thái. |
-| 8. Luồng laptop | Tại bốn khổ desktop thật, nút tính và khối lượng cùng hiện sau khi đưa đầu widget vào vùng nhìn. [1366 × 768](figures/application/viewport-1366.png) · [1440 × 900](figures/application/viewport-1440.png) · [1920 × 1080](figures/application/viewport-1920.png) | PASS | Đo trong viewport nội dung, có thanh công cụ JupyterLab. |
-| 9. Trực quan hóa khoa học | Chín hình, hai cách dàn trục, mô tả và bảng. [Histogram](figures/application/residual-histogram.png) · [Boxplot](figures/prediction-errors.png) · [Thực tế và dự đoán](figures/application/actual-predicted.png) | PASS | Độ phân giải theo hai canvas Matplotlib. |
-| 10. Tooltip theo dữ liệu | M2, 90%, ID 119 Adelie có thực tế 3.325,0 g và dự đoán 3.953,4 g. Trỏ, chạm hoặc chọn qua danh sách đều truy xuất cùng bản ghi. [Điểm đang chọn](figures/application/point-inspector.png) | PASS | Với các điểm trùng vị trí, dùng danh sách để chọn đúng ID. |
-| 11. Dấu chọn | Vòng đánh dấu theo điểm, kiểu nét theo mô hình, × cho cá thể ngoài dải, hạng hiệu chỉnh có ký hiệu riêng. [Dải test](figures/application/test-plot.png) · [Phân vị](figures/application/method.png) | PASS | Hình nhấn đúng predictor và protocol hiện hành. |
-| 12. Phóng to | Hộp thoại native, hình lớn hơn trên laptop, Tab ở trong hộp, Esc đóng, giữ ID đang xem và khôi phục tiêu điểm. [Hình mở rộng](figures/application/expanded.png) | PASS | Thao tác thay đổi vùng hiển thị. |
-| 13. Trợ giúp tại chỗ | Kết quả giải thích hai cận, mức mục tiêu, tỷ lệ test và MAE. Mỗi hình có trợ giúp theo ngữ cảnh. Bảng tra giữ đủ 18 thuật ngữ. [Phương pháp](figures/application/method.png) | PASS | Nội dung bằng tiếng Việt. |
-| 14. Trình diễn độc lập | Voilà chạy cùng cell và widget, chặn mọi HTTP ngoài localhost trong bài thử. [Màn hình trình diễn](figures/application/presentation.png) | PASS | Mỗi phiên cần một kernel trong môi trường Python cục bộ đã cài. |
-| 15. Toàn màn hình | Vào/thoát fullscreen khi trình duyệt hỗ trợ và lấy lại focus. Chế độ trình diễn luôn có thể chạy một lệnh. [Runner](../tests/browser_prediction.py) | PASS | Quyền fullscreen do trình duyệt quyết định. |
-| 16. Xuất kết quả | Tải và đọc lại CSV để đối chiếu đầu vào, protocol, predictor, cận, MAE và coverage. Sau khi sửa số đo, đường tải biến mất. [Kiểm tra tám tổ hợp mô hình và protocol](../tests/test_prediction_evidence.py) | PASS | Một hàng/lần dự đoán. Khoảng và CI chỉ xuất khi có cơ sở. |
-| 17. Phản hồi thao tác | Trạng thái đang tính, chờ tính, lỗi và khôi phục. Đã thử tooltip qua focus và pointer, cùng tùy chọn giảm chuyển động. [Trạng thái lỗi](figures/application/input-error.png) | PASS | Độ trễ của kernel phụ thuộc máy. |
-| 18. Các lỗi trên mobile | Nút khôi phục xuống dòng riêng, tên mô hình có hàng đủ rộng và liên kết đọc kết quả dùng chữ đậm trên nền sáng. [Điện thoại](figures/prediction-narrow.png) | PASS | Bảng dài có vùng cuộn riêng. |
-| 19. Khả năng tiếp cận | Kiểm axe, bàn phím, tương phản, zoom và lời đọc Orca. [Kết quả chi tiết](ui-checks.json) | PASS với các phép đã chạy | VoiceOver và NVDA **NOT VERIFIED**. Chưa có chứng nhận WCAG. |
-| 20. Responsive | Tám khổ từ 320 đến 1920 px được lặp trên các hình. Zoom trình duyệt thật 200% cho 683 CSS px từ 1366 px. [Runner](../tests/browser_prediction.py) | PASS | Điện thoại vật lý **NOT VERIFIED**. |
-| 21. Hiệu năng | Đo kernel mới và thao tác lặp cho cùng phiên bản Chromium. [Kết quả trước và sau](#hiệu-năng) | PASS về phép đo | Mẫu cục bộ, ba lượt cho mỗi thao tác, có nêu chi phí khởi tạo. |
-| 22. Trình duyệt | Chromium và Firefox với notebook, WebKit với bản trình diễn. [Kết quả theo engine](ui-checks.json) | PASS cho ba engine | Safari bản thương mại **NOT VERIFIED**. |
-| 23. Đầy đủ chức năng | Bốn mô hình, hai protocol, năm đầu vào, năm preset, hai mức bao phủ, reset, chín đồ thị và glossary. [Runner](../tests/browser_prediction.py) | PASS | M4 chờ Phúc. |
-| 24. Tính đúng đắn thống kê | Bảng/điểm test đối chiếu predictor, hạng 51/55 và 54/55 cho hai mức. Ba CI bootstrap chênh lệch MAE chứa 0. [Số liệu](comparison.json) | PASS | Coverage biên phụ thuộc giả thiết trao đổi được. |
-| 25. Tái lập | 34 unit test, notebook kernel sạch, JSON và ba PNG evaluation khớp từng byte. [Bàn giao](handoff.md) | PASS trong phạm vi bốn mô hình | Kiểm tra đủ năm mô hình còn báo hai mục M4. |
-| 26. Trải nghiệm demo | Mở app bằng một lệnh rồi đi từ cá thể đến 69 ID, thay mức, xem phương pháp, xuất và khôi phục. [Demo hai phút](section-3-4-application.md#demo-hai-phút) | PASS cho luồng thực thi | Thời lượng là gợi ý cho người trình bày. |
-| 27. Rubric Application | Nhập đặc trưng, dự đoán, đọc hình và diễn giải cho cả bốn mô hình. [Đối chiếu đề](handoff.md) | PASS về đối chiếu | Điểm chính thức **NOT VERIFIED**. |
-| 28. Lời dặn giảng viên | Có nhận xét, histogram, boxplot, mức bất định, kiểm đếm coverage và demo. [Đối chiếu từ góc nhìn người chấm](#trải-nghiệm-của-người-chấm) | PASS về các tác vụ đã thử | Phản hồi trực tiếp của giảng viên **NOT VERIFIED**. |
+## Hiệu năng cục bộ
 
-## Accessibility và tương thích
+Đo trên cùng máy, trình duyệt Chromium 159, Voilà ở 1366 × 768, một luồng BLAS và chặn truy cập HTTP bên ngoài. Mỗi bản chạy ba phiên trình duyệt và kernel mới. Ba mốc dừng là khi số khối lượng mặc định xuất hiện, khi số mới hiện sau lần bấm dự đoán và khi hình kiểm chứng có mô tả 67/69. Bảng dùng trung vị. [Ba lượt gốc cho mỗi bản][qa] · [Mã đo](../tests/benchmark_prediction.py)
 
-Trong notebook, Chromium 159 và Firefox 159 chạy qua mặc định, ô sai, so sánh khoảng, dải test, hình mở rộng, coverage–width, phương pháp, benchmark, thực tế–dự đoán, sai số theo loài, mobile và giao diện tối. WebKit 18.4 chạy cùng luồng với Voilà, nguồn ngoài localhost bị chặn. Axe-core 4.14.1 kiểm tra A/AA được hỗ trợ qua WCAG 2.2 trên vùng ứng dụng. Số vi phạm tự động là 0. Với WebKit, axe yêu cầu kiểm tra thủ công tương phản ở một số select, chữ SVG và tiêu đề phủ ảnh. [Kết quả từng trạng thái](ui-checks.json)
-
-Theo độ chói sRGB, chữ chính trên nền trắng đạt 12,69∶1, nút chính 7,79∶1, hai trạng thái chữ SVG trên nền giấy đạt 6,20 và 6,30∶1. Nút đọc kết quả trên nền biểu mẫu đạt 7,49∶1, viền điều khiển trên nền trắng đạt 3,64∶1. Đo ảnh WebKit ở 320, 390, 768 và 1280 px bằng cách so nền ở cùng vị trí trước và sau khi ẩn chữ. Tỷ lệ thấp nhất của chữ phần đầu trang là 4,96∶1 ở 320 px. Chữ của select đang bật đạt 12,69∶1. Đường đo đang chọn còn dày hơn và các trường hợp ngoài khoảng còn có dấu ×. Người dùng bàn phím có thể duyệt từng điểm, mở số liệu và đóng hình phóng lớn bằng Esc. Bài thử dùng giảm chuyển động, forced colors, JupyterLab Light/Dark và 200% zoom thực của Chromium. [Màu và kiểu tương tác](../source/ui/panel.css)
-
-Orca 43.1 trên Debian, AT-SPI và Chromium 156 đã đọc ô chiều dài cánh bơi, hướng dẫn sau khi sửa, trạng thái đang tính, dự đoán **3.573,0 g** cùng hai cận **2.936,7–4.209,3 g** sau khi tăng từ 197,0 lên 197,1 mm. Khi đổi điểm trong danh sách, Orca đọc biến, giá trị và khối lượng dự đoán của điểm mới. Đã thu tín hiệu tiếng nói qua PulseAudio vào thiết bị ảo. Đây là phép kiểm nội dung lời đọc và điều hướng. Phiên macOS chưa cấp quyền Accessibility cho tiến trình thử VoiceOver. Môi trường thử không có Windows/NVDA. SafariDriver trả HTTP 500 do tùy chọn Allow remote automation đang tắt. Chất lượng phát âm tiếng Việt của từng giọng chưa được người nghe đánh giá. [Biên bản thực chạy](ui-checks.json)
-
-## Hiệu năng
-
-Mac Apple M1, 8 GiB RAM, macOS 14.6.1, Python 3.12.15, JupyterLab 4.5.6, Chromium 159.0.8154.6, viewport 1366 × 768. Mỗi bản mở một browser context và kernel mới trên server đã chạy với cache hệ điều hành ấm. Ba lượt thao tác sau khi có kết quả. Số dưới đây là trung vị ở các hàng có ba lượt. [Runner benchmark](../tests/benchmark_prediction.py) · [Mẫu thời gian gốc](ui-checks.json)
-
-| Thao tác | Trước · `7497080` | Sau |
+| Thao tác | Main đối chứng | Triển lãm |
 | --- | ---: | ---: |
-| Khởi tạo PredictionApp từ bốn mô hình đã fit, trước lần vẽ đầu (một tiến trình riêng mỗi bản) | 9,428 s | 9,722 s |
-| Vẽ kết quả đầu sau khởi tạo trong Python | 119 ms | 113 ms |
-| Mở notebook tới khi có thể dự đoán | 15,492 s | 13,842 s |
-| Từ Run All tới kết quả sử dụng được | 12,501 s | 11,388 s |
-| Dự đoán lại cùng số đo | 188 ms | 37 ms |
-| Đổi mô hình và dự đoán | 224 ms | 108 ms |
-| Mở So sánh mô hình | 88 ms | 90 ms |
-| Chuyển sang hình hiệu chỉnh | 37 ms | 34 ms |
-| Khôi phục toàn bộ mặc định | 121 ms | 45 ms |
-| Sự kiện trỏ trên một điểm đến khung hình kế tiếp | Chưa có tooltip | 12,2 ms |
+| Mở tới kết quả đầu | 16,307 s | 14,122 s |
+| Dự đoán lại | 230 ms | 225 ms |
+| Chuyển đến hình kiểm chứng | 221 ms | 226 ms |
 
-Lần chạy đối chứng trước chỉnh sửa cho 17,322 s từ mở notebook đến tương tác. Phép đo so cặp sau đó chạy hai bản liền nhau với cùng runner. Thời gian riêng lẻ phụ thuộc tải máy và cache. Khi đưa bộ số đo mới vào cache lần đầu, lần dự đoán đầu của bản mới mất 194 ms. Bộ nhớ giữ tối đa sáu hình xu hướng gần nhất. Chuyển tab hoặc thay đầu vào dùng lại các predictor đã fit. [Test chặn fit ngoài ý muốn](../tests/test_prediction_evidence.py)
+Trong lần so cặp này, kết quả đầu tiên xuất hiện sớm hơn 2,185 s theo trung vị. Hai thao tác tiếp theo chênh 5 ms theo hai hướng và các khoảng thời gian đo được chồng lấp. Mỗi phiên tự fit mô hình và hiệu chỉnh khoảng. Lượt đo riêng trong Python mất 8,259 s cho M3 trên proper train và 1,821 s cho M4, so với 0,105 s để tạo kết quả đầu tiên sau khởi tạo. Ba WebP mẫu vật dùng tổng cộng 337.436 byte. Ảnh màn hình chờ thêm 3.644 byte. Trình duyệt dùng lại cùng một ảnh cho toàn thân và kính phóng đại. Ba lượt cho thấy chi phí demo trên máy đã đo. [Màn hình khi chờ](figures/application/loading.png) · [Số liệu gốc][qa]
 
-Hai ảnh đồ thị xu hướng mặc định vẫn là 44.921 và 39.666 byte. Bản mới thêm khoảng 40.129 byte JSON nhãn và tọa độ cho chính hình đó. Sơ đồ SVG khoảng 4 kB thay cho PNG 113.058 byte từng nhúng vào widget. Ảnh phong cảnh 58.856 byte và font cục bộ 27.692 byte. Biên bản ghi số byte nguồn của từng tài nguyên. Trình duyệt còn nhận dữ liệu widget qua kết nối kernel. [Dữ liệu đo](ui-checks.json)
+## 21 tiêu chí nghiệm thu theo trọng số
 
-## Scorecard thiết kế
-
-Điểm trung bình trước và sau lần lượt là **92,7/100** và **96,4/100**. Mỗi tiêu chí có trọng số bằng nhau. Hai cột dùng cùng phạm vi của lần này, kể cả các chức năng chưa có ở mốc trước. Các nhận xét thẩm mỹ là tự đánh giá. Các số đo và phép thử nằm ở phần nghiệm thu phía trên.
-
-| Tiêu chí | Trước | Sau | Căn cứ |
+| Nhóm và tiêu chí | Đạt | Tối đa | Bằng chứng và lý do còn mất điểm |
 | --- | ---: | ---: | --- |
-| Thẩm mỹ | 95 | 97 | Số chính, tranh vùng cực và trang số đo tạo ba điểm nhấn. Đồ thị giữ nền sáng. |
-| Chỉ đạo mỹ thuật | 95 | 97 | Từ phong cảnh đến bản vẽ đo, hình ảnh phục vụ cùng một hành trình quan sát. |
-| Nhận diện | 96 | 97 | Ba loài có dấu hiệu hình thái và tên khoa học ngay cạnh kết quả. |
-| Typography | 94 | 97 | Chữ số tabular thoáng hơn, gram nhỏ hơn và hai cận vẫn đọc được trên điện thoại. |
-| Bố cục | 94 | 97 | Biểu mẫu và kết quả đứng cạnh nhau trên laptop. Màn phân tích dành chiều rộng cho hình. |
-| Khoảng cách | 93 | 95 | Số đo gần nút tính. Biểu mẫu một cột vẫn dài trên màn hình nhỏ. |
-| Hài hòa màu | 95 | 96 | Xanh đậm cho kết quả, nền giấy cho giải phẫu và màu đồng cho phép đo đang chọn. |
-| Thứ bậc thị giác | 95 | 97 | Sau khi chọn tab phân tích, tên biểu đồ và dữ liệu trở thành nội dung chính. |
-| Minh họa | 81 | 96 | Ảnh tham chiếu tĩnh được thay bằng sơ đồ ba phép đo, đối chiếu hình thái với tài liệu. |
-| Ký hiệu | 90 | 95 | Dấu sao, dấu ×, thoi, kiểu nét và vòng tròn chọn đều có ý nghĩa. Dấu gần nhau cần danh sách. |
-| Điều hướng | 94 | 96 | Bốn mục chung trạng thái, thêm đường quay về ô nhập và focus trả lại sau khi xem hình. |
-| Kiến trúc thông tin | 96 | 97 | Dự đoán, so sánh, kiểm chứng và phương pháp trả lời bốn câu hỏi riêng. |
-| Nhất quán | 95 | 97 | Cùng một bộ điều khiển và cùng renderer khi mở notebook hoặc trình diễn. |
-| Dễ sử dụng | 93 | 96 | Preset, CSV, nút tính cạnh số đo và trợ giúp ở đúng kết quả. Chưa có nghiên cứu người dùng. |
-| Tương tác | 88 | 97 | Có thể chọn một ID bằng trỏ, chạm hoặc phím và đối chiếu với bảng. |
-| Phản hồi thao tác | 91 | 95 | Đánh dấu theo tiêu điểm, báo trường sai, giữ lựa chọn khi đóng hình và tôn trọng giảm chuyển động. |
-| Trực quan hóa khoa học | 96 | 98 | Chín hình có tọa độ lấy từ chính hai canvas, đơn vị, mô tả và bảng. |
-| Truyền đạt thống kê | 96 | 98 | Tách mục tiêu, tỷ lệ test và MAE. Xuất cả protocol, cỡ tập fit và hai cận theo gram. |
-| Khả năng tiếp cận | 92 | 94 | Đã thử thêm dialog native, bàn phím, WebKit, cảm ứng mô phỏng và zoom. Còn giới hạn thiết bị. |
-| Hiển thị đáp ứng | 93 | 96 | Tám khổ và ảnh compact riêng. Bảng nhiều cột vẫn cần cuộn cục bộ ở khổ nhỏ. |
-| Hiệu năng | 90 | 94 | Dự đoán lặp và reset nhanh hơn. Khởi tạo bốn predictor vẫn chiếm phần lớn thời gian. |
-| Đầy đủ chức năng | 89 | 98 | Bốn mô hình, chín hình, xuất đúng predictor và trình diễn ngoại tuyến. |
-| Mức hoàn thiện | 94 | 96 | Đã sửa vùng chạm SVG, tên điều khiển điểm, nút bị cắt và xuất dữ liệu cũ. |
-| Trình diễn | 87 | 98 | Chạy một lệnh, mở toàn màn hình và phóng to dữ liệu mà vẫn giữ cùng mô hình. |
-| Bao phủ rubric | 96 | 97 | Có thể thực hiện và tái lập đầu vào, dự đoán, khoảng và phần diễn giải. |
-| Trải nghiệm giảng viên | 93 | 96 | Có lộ trình hai phút từ phép đo đến ID ngoài khoảng. Chưa có phản hồi trực tiếp. |
+| Thị giác · Nhận diện và minh họa phục vụ nhập liệu | 3,75 | 4 | Ba hình và ba bộ mốc giải phẫu riêng. Chưa có chuyên gia điểu học duyệt mốc gần gốc mỏ trên bản vẽ. [Ba mẫu vật][art] |
+| Thị giác · Phân cấp thao tác và số chính | 5 | 5 | Một nút chính, khối lượng và hai cận cùng dải, metric phụ ở dưới. [Laptop][laptop] |
+| Thị giác · Font và độ đọc của biểu đồ | 3,75 | 4 | Bản compact có nhãn trục riêng. Dấu trong hình 69 điểm vẫn dày ở 320 px. [Hình kiểm chứng][id] |
+| Thị giác · Bố cục laptop và màn chiếu | 4,5 | 5 | Đã đo bốn khổ desktop. Chưa có số đo khoảng nhìn hoặc ánh sáng từ máy chiếu thật. [Màn hình đầu][laptop] |
+| Thị giác · Nhất quán bốn màn | 2 | 2 | Cùng kiểu chữ, màu mô hình, điều khiển và inspector. [So sánh][bench] · [Phương pháp][method] |
+| Trải nghiệm · Người mới bắt đầu được | 4,5 | 5 | Mẫu đứng đầu trang ở 390 px. Chưa có buổi thử với người mới độc lập. [Điện thoại][phone] |
+| Trải nghiệm · Năm đầu vào và thập phân | 5 | 5 | Thử cả gõ và dán vào predictor, đọc lại CSV và thử giá trị lỗi. [Kịch bản kiểm][browser] |
+| Trải nghiệm · Nút dự đoán và phản hồi | 5 | 5 | Có trạng thái đang tính, số đã tính, focus sau bấm và hai cận. [Giao diện][laptop] · [Log][qa] |
+| Trải nghiệm · Điều hướng và ngữ cảnh | 5 | 5 | Có lối đổi chế độ tại chỗ. Bảng năm mô hình còn xem được sau thay cấu hình. [Kiểm thử][browser] |
+| Trải nghiệm · Báo lỗi, reset và dữ liệu cũ | 5 | 5 | Ô báo lỗi giữ nguyên chuỗi đang nhập, xóa CSV cũ và đặt lại cả sơ đồ lẫn ghim điểm. [Báo lỗi](figures/application/input-error.png) · [Kiểm thử][numeric] |
+| Khoa học · Năm mô hình từ nhập đến biểu đồ | 5 | 5 | Cả năm predictor fit, dự đoán cá thể và có kết quả theo protocol. [Đối chiếu][qa] |
+| Khoa học · Khoảng, mục tiêu và tỷ lệ test | 5 | 5 | Dải OLS có cả mức 95%, 67/69 và hai cận theo gram. [Ảnh OLS][laptop] |
+| Khoa học · ΔMAE, CI và chỉ số | 5 | 5 | Có đủ năm dòng và bốn CI ghép cặp, đường tham chiếu bằng 0. [Forest plot][bench] |
+| Khoa học · Kiểm chứng đúng ID và hai cận | 5 | 5 | ID 119 có số thực, dự đoán, giới hạn và ký hiệu ngoài khoảng. [ID 119][id] |
+| Khoa học · Hình, bảng và kết luận | 4,75 | 5 | Mỗi hình có câu đọc nhanh và bảng. Bảng benchmark bảy cột vẫn cần cuộn ngang cục bộ ở khổ nhỏ. [Bảng][bench] |
+| Tiếp cận · Mobile vào được ngay | 4,75 | 5 | Đã thử tám khổ và chạm mô phỏng. Chưa thử phần cứng điện thoại. [Điện thoại][phone] · [Log][qa] |
+| Tiếp cận · Phím, focus và zoom | 5 | 5 | Chọn phép đo, nhập, trả focus từ hộp thoại, dự đoán và kiểm ID ở zoom gốc 200%. [Log][qa] |
+| Tiếp cận · Nhãn, tương phản và thông báo | 4,5 | 5 | Có axe, lấy mẫu tương phản và đầu ra giọng Orca. VoiceOver và NVDA chưa được kiểm trực tiếp. [Log][qa] |
+| Trình diễn · Notebook, Voilà và ngoại tuyến | 5 | 5 | Hai entry point cùng widget và predictor. Standalone chạy với lưu lượng ngoài máy bị chặn. [Kịch bản][demo] · [Log][qa] |
+| Trình diễn · Chờ và hiệu năng | 4,5 | 5 | Có ảnh và trạng thái lúc fit. Khởi tạo cả năm predictor vẫn mất nhiều giây trên máy đo. [Hiệu năng][qa] |
+| Trình diễn · Đồng bộ bàn giao | 5 | 5 | README, PDF, §3.4, ảnh chụp và demo đều dùng OLS cùng M1–M4. [Báo cáo tích hợp](integration.pdf) · [Demo][demo] |
+| **Tổng** | **97** | **100** | Thị giác 19/20, trải nghiệm 24,5/25, khoa học 24,75/25, tiếp cận 14,25/15, trình diễn 14,5/15. |
 
-## Trải nghiệm của người chấm
+## 19 khía cạnh thiết kế trước và sau
 
-| Câu hỏi của người lần đầu mở ứng dụng | Thao tác kiểm chứng |
-| --- | --- |
-| Bài toán là gì và năm biến có ý nghĩa gì? | Đọc câu mô tả đầu trang, chọn loài và giới tính, rồi chuyển giữa ba đường đo có nhãn và đơn vị mm. |
-| Có thể tạo dự đoán và hiểu khoảng không? | Chọn một preset, bấm **Dự đoán**, đọc điểm và hai cận trên cùng thước gram. Mở **Cách đọc kết quả** để xem cỡ tập và ý nghĩa mức bao phủ. |
-| Có cơ sở tin vào kết quả đến đâu? | Đối chiếu MAE trên test, coverage k/n, độ rộng và cảnh báo miền train của loài. Mục Phương pháp nêu giả định trao đổi được. |
-| Có thể tự kiểm lại coverage bằng dữ liệu thật không? | Với M2 ở 90%, mở bảng 69 hàng, chọn một ID ngoài khoảng trên đồ thị rồi tìm khối lượng thật so với hai cận. Đếm được 62 trong và 7 ngoài. |
-| So sánh mô hình và đọc nhận xét thế nào? | So bốn khoảng trên một trục. Chuyển Benchmark để xem chênh lệch MAE, CV và CI bootstrap. Giao diện nêu cả độ lớn và giới hạn kết luận. |
-| Histogram, boxplot và các trục có đúng nghĩa không? | Histogram dùng phần dư có dấu. Boxplot dùng trị tuyệt đối theo loài. Mở bảng tần số hoặc tứ phân vị. Hình thực tế–dự đoán có đường y = x. |
-| Thiết kế và trình diễn ra sao? | Chạy một lệnh, mở toàn màn hình, phóng to hình, quay về ô số, tải CSV và reset. Điểm hình thức là nhận định ở scorecard. Giảng viên chấm theo rubric chính thức. |
+Mỗi cột điểm là tự đánh giá trên thang 100. Trung bình cộng dành riêng cho bảng này. Các điểm hình thức phản ánh việc xem ảnh ở kích thước thật, ảnh thu nhỏ và thử ba thao tác chọn mẫu, sửa phép đo và tìm ID ngoài khoảng. Mức 95–99 ghi nhận phần thể hiện tốt trong phạm vi có bằng chứng.
 
-## Tái chạy và nguồn thiết kế
+| Khía cạnh | Main | Triển lãm | Đối chiếu |
+| --- | ---: | ---: | --- |
+| Thẩm mỹ tổng thể | 82 | 95 | Hình mẫu vật thành điểm nhìn chính, nền kết quả có độ tương phản riêng. [Trước][old-laptop] · [Sau][laptop] |
+| Định hướng mỹ thuật | 80 | 97 | Một hệ trưng bày đi từ mẫu vật đến quan sát có thể kiểm chứng. [Bảng tham chiếu][art] |
+| Tính riêng | 80 | 94 | Bốn phương án minh họa, ba ảnh loài được chọn. [Tranh và quy trình][art] |
+| Ấn tượng lần đầu | 78 | 95 | Hình chim, phép đo và khối lượng mặc định xuất hiện cùng lúc. [Trước][old-laptop] · [Sau][laptop] |
+| Chất lượng hero | 71 | 96 | Tranh riêng theo loài và cận cảnh lấy từ cùng nguồn. [Các loài][art] |
+| Độ đúng minh họa khoa học | 78 | 94 | Đối chiếu đặc điểm loài và sơ đồ đo của nhóm dữ liệu, còn thiếu thẩm định chuyên gia. [Nguồn giải phẫu][art] |
+| Bố cục | 76 | 96 | Ba phương án render thật, lựa chọn dựa trên luồng đọc và vị trí thao tác. [Các prototype][art] |
+| Typography | 86 | 95 | Tên khoa học nghiêng, khối lượng và đơn vị hai cỡ, chữ số bảng thẳng cột. [Màn hình][laptop] |
+| Thứ bậc thị giác | 75 | 97 | Năm input, một lần bấm, khối lượng và khoảng trên một dải. [Màn hình][laptop] |
+| Hòa sắc | 85 | 96 | Nền sáng giữ tách biệt lưng tối và bụng trắng của ba loài. [Mẫu vật][art] |
+| Thiết kế tương tác | 82 | 96 | Ô và sơ đồ đồng bộ hai chiều, ghim hoặc bỏ ghim đúng ID. [Kiểm thử][browser] |
+| Trực quan hóa khoa học | 88 | 97 | Khoảng, ΔMAE và các điểm ngoài khoảng có trục, đơn vị, ký hiệu và bảng tương ứng. [Benchmark][bench] · [ID 119][id] |
+| Khả dụng | 77 | 96 | Mẫu ở đầu mobile, xử lý dấu phẩy và giữ bằng chứng test khi sửa cá thể. [Trước][old-phone] · [Sau][phone] |
+| Khả năng tiếp cận | 85 | 94 | Đo tương phản, thử Orca, phím và zoom. Còn giới hạn thiết bị và trình đọc khác. [Số liệu][qa] |
+| Hiển thị đáp ứng | 73 | 96 | Tám viewport, hai kích thước hình, phiên notebook có thanh công cụ. [Tọa độ][qa] |
+| Hiệu năng | 90 | 91 | Thời gian khởi tạo vẫn phụ thuộc fit. Trung vị và độ phân tán báo riêng cho ba thao tác. [Các lượt đo][qa] |
+| Đầy đủ chức năng | 90 | 99 | Sửa trường sai, đổi predictor và xuất đúng kết quả trong cả hai entry point. [Bài kiểm][browser] |
+| Chất lượng trình diễn | 80 | 97 | Standalone có nhận diện lúc chờ, toàn màn hình và kịch bản hai phút. [Demo][demo] |
+| Phù hợp Lab 01 | 91 | 98 | Bao phủ mục tiêu, coverage thực nghiệm, khoảng cá thể và CI bootstrap đều truy được về dữ liệu. [Bảng số](comparison.json) |
+| **Trung bình** | **81,4** | **95,7** | Các trọng số chấm nhiệm vụ nằm ở bảng 21 tiêu chí phía trên. |
 
-Từ môi trường đã cài requirements, chạy `python -m source.present` hoặc mở một bản sao notebook bằng `python -m jupyterlab --expose-app-in-browser`. Kiểm thử trình duyệt cần cài Playwright, browser binary tương thích và một bản axe-core cục bộ trong môi trường QA. URL notebook phải trỏ đúng bản sao vì runner thực thi tất cả cell. Mỗi engine dùng phiên sạch. [Mã kiểm thử](../tests/browser_prediction.py)
+## Tái chạy
+
+Sau khi cài môi trường theo README, chạy các lệnh dưới đây từ thư mục repository. Các bài Playwright cần browser binary, Playwright Python và bản axe-core cục bộ. URL JupyterLab dùng một bản sao notebook có bật `--expose-app-in-browser`. Các dependency kiểm thử trình duyệt nằm trong môi trường QA riêng. [README](../README.md) · [Skill và công cụ thực sự dùng][art]
 
 ```bash
-python tests/browser_prediction.py "<URL notebook>" --axe /path/to/axe.min.js --touch --evidence-dir /tmp/palmer-shots
-python tests/browser_prediction.py "<URL notebook khác>" --axe /path/to/axe.min.js --browser firefox
-python tests/browser_prediction.py http://127.0.0.1:8866 --presentation --browser webkit --axe /path/to/axe.min.js
-python tests/benchmark_prediction.py "<URL notebook mới>"
+python -m unittest discover -s tests -v
+python -m source.check_week2 --notebook
+python -m source.present
+python tests/browser_prediction.py http://127.0.0.1:8866 --presentation --touch --axe /path/to/axe.min.js
+python tests/browser_prediction.py "<URL notebook bản sao>" --browser firefox --axe /path/to/axe.min.js
+python tests/benchmark_prediction.py http://127.0.0.1:8866 --presentation
 ```
 
-Hướng mỹ thuật lấy cảm hứng từ cách tài liệu bảo tàng kết nối hình loài với dữ kiện. Sơ đồ đo là vector thiết kế riêng. Vòng dữ liệu dùng nguyên tắc chọn dấu gần con trỏ trong tọa độ hiển thị. Danh sách và bảng cho phép chọn chính xác khi xem bằng bàn phím. Hộp thoại dùng hành vi focus và Escape của trình duyệt. Bộ chữ Bricolage Grotesque cục bộ giữ giấy phép SIL OFL. [Smithsonian Ocean](https://ocean.si.edu/ocean-life/seabirds/penguins) · [Palmer Penguins](https://allisonhorst.github.io/palmerpenguins/) · [Observable Plot](https://observablehq.com/plot/interactions/pointer) · [WAI dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) · [Giấy phép font](../source/ui/fonts/OFL.txt) · [Voilà](https://voila.readthedocs.io/en/stable/using.html)
-
-Đã dùng **Frontend Design** (Anthropic), **UI/UX Pro Max** và **Design System**. Frontend Design đã được tải và cài từ commit chính thức `e4bb5d9` trong đợt trước. Hai skill còn lại đã có trong môi trường. Lần này dùng lại ba skill, Playwright, axe-core và Orca. [Frontend Design](https://github.com/anthropics/skills/tree/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/frontend-design) · [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) · [Danh mục OpenAI Skills](https://github.com/openai/skills)
-
-Khi nhận M4, kiểm estimator thật của Phúc, quy trình chọn cấu hình chỉ trên train, benchmark trên 69 ID, nested CV và bootstrap theo cặp. Fit conformal trên 218 proper train, hiệu chỉnh riêng trên 55 mẫu và kiểm coverage ở 90%/95%. Sau đó mới đưa M4 vào đúng chế độ, tái tạo metric, chạy lại notebook, các luồng UI và xuất CSV. [Checklist tích hợp](handoff.md#lần-tích-hợp-tiếp-theo)
+[qa]: ui-checks.json
+[demo]: section-3-4-application.md#demo-hai-phút
+[art]: exhibit-design.md
+[laptop]: figures/application/viewport-1366.png
+[phone]: figures/application/viewport-390.png
+[old-laptop]: figures/application/before-1366.png
+[old-phone]: figures/application/before-390.png
+[id]: figures/application/outside.png
+[bench]: figures/application/benchmark-five.png
+[method]: figures/application/method.png
+[browser]: ../tests/browser_prediction.py
+[numeric]: ../tests/test_prediction_evidence.py
