@@ -37,6 +37,26 @@ function render({ model, el }) {
   sync();
   el.append(group);
   const abort = new AbortController();
+  let reflow, styleChanges;
+  if (model.get("fullscreen")) {
+    // Some engines evaluate container queries at the unzoomed width of a notebook output.
+    // The accessible working area is the panel's layout width in local CSS pixels.
+    let panel;
+    const updateSize = () => {
+      const current = el.closest(".penguin-panel");
+      if (!current) return;
+      if (current !== panel) {
+        panel = current;
+        reflow.observe(panel);
+        styleChanges.observe(panel, {attributes: true, attributeFilter: ["style"]});
+      }
+      panel.toggleAttribute("data-compact", panel.clientWidth <= 850);
+    };
+    reflow = new ResizeObserver(updateSize);
+    styleChanges = new MutationObserver(updateSize);
+    reflow.observe(el);
+    updateSize();
+  }
   if (model.get("fullscreen") && el.ownerDocument.fullscreenEnabled) {
     const button = document.createElement("button");
     button.type = "button";
@@ -63,6 +83,11 @@ function render({ model, el }) {
     doc.addEventListener("fullscreenchange", syncFullscreen, {signal:abort.signal});
     el.append(button);
   }
-  return () => { abort.abort(); model.off("change:value", sync); };
+  return () => {
+    abort.abort();
+    reflow?.disconnect();
+    styleChanges?.disconnect();
+    model.off("change:value", sync);
+  };
 }
 export default { render };
