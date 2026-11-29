@@ -122,9 +122,13 @@ def exercise(page, url, axe_path, evidence_dir=None, presentation=False, touch=F
     atlas = app.locator(".pg-atlas")
     expect(atlas).to_have_attribute("data-frame", "encounter")
     first_plate = atlas.locator(".pg-scene image").get_attribute("href")
+    photograph = atlas.locator(".pg-habitat")
+    opening = photograph.get_attribute("transform")
     atlas.get_by_role("button", name="Đo trên toàn thân").click()
     expect(atlas).to_have_attribute("data-frame", "body")
-    assert atlas.locator(".pg-scene image").get_attribute("href") != first_plate
+    assert atlas.locator(".pg-scene image").get_attribute("href") == first_plate
+    expect(photograph).not_to_have_attribute("transform", opening)
+    expect(atlas.locator(".pg-optics")).to_be_visible()
     atlas.get_by_role("button", name="Xem chân dung").click()
     expect(atlas).to_have_attribute("data-frame", "encounter")
     audit("desktop")
@@ -260,7 +264,8 @@ def exercise(page, url, axe_path, evidence_dir=None, presentation=False, touch=F
     expect(app.locator(".pg-point")).to_contain_text("Gentoo")
     for i in range(1,preset.locator("option").count()):
         select("Chọn cá thể mẫu",i)
-        expect(app.locator(".pg-point")).to_contain_text(pick("Loài").input_value())
+        plate_name = app.locator(".pg-taxonomy strong").inner_text()
+        expect(app.locator(".pg-point")).to_contain_text(plate_name)
     app.get_by_role("button",name="Đặt lại").click()
     expect(app.locator(".pg-mass")).to_have_text("3.571,7 g")
     for index, model in enumerate(("OLS", "M1", "M2", "M3", "M4")):
@@ -271,7 +276,11 @@ def exercise(page, url, axe_path, evidence_dir=None, presentation=False, touch=F
             expect(result).to_contain_text(model + " ·")
             expect(result.locator(".pg-band")).to_contain_text(f"{percent}%")
             expect(result.locator(".pg-evidence")).to_contain_text("/69")
-    for slider in app.get_by_role("slider").all():
+    for measurement in app.locator(".pg-measure").all():
+        measurement.locator("input[inputmode]").focus()
+        slider = app.get_by_role("slider")
+        expect(slider).to_have_count(1)
+        assert abs(slider.bounding_box()["width"] - app.locator(".pg-calipers").bounding_box()["width"]) < 2
         slider.focus()
         slider.press("ArrowRight")
         expect(result).to_have_count(0)
@@ -304,6 +313,14 @@ def exercise(page, url, axe_path, evidence_dir=None, presentation=False, touch=F
     expect(rows()).to_have_count(5)
     expect(rows().first).to_contain_text("2.935,5")
     expect(rows().first).to_contain_text("1.272,6")
+    viewport_check(390,844)
+    toggle = app.get_by_role("button", name="Mô hình và mức bao phủ")
+    expect(toggle).to_have_attribute("aria-expanded", "false")
+    expect(pick("Mô hình")).to_be_hidden()
+    toggle.click()
+    expect(pick("Mô hình")).to_be_visible()
+    toggle.click()
+    viewport_check(1440,900)
     audit("intervals")
     shot("interval-comparison")
     select("Mức bao phủ",0)

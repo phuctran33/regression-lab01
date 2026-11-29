@@ -79,6 +79,15 @@ function render({ model, el }) {
   }
   el.ownerDocument.addEventListener("input", invalidateExport, {capture:true, signal:abort.signal});
   const output = document.createElement("div");
+  const settingsId = "pg-settings-" + crypto.getRandomValues(new Uint32Array(2)).join("-");
+  function connectSettings(toggle) {
+    const field = panel()?.querySelector(".pg-field");
+    const settings = field?.querySelector(".pg-command");
+    if (!settings || !toggle) return;
+    settings.id = settingsId;
+    toggle.setAttribute("aria-controls", settingsId);
+    toggle.setAttribute("aria-expanded", String(field.dataset.settings === "open"));
+  }
   let reveal = false;
   el.ownerDocument.addEventListener("click", event => {
     if (!el.closest(".pg-summary")) return;
@@ -106,6 +115,13 @@ function render({ model, el }) {
   status.setAttribute("aria-atomic", "true");
   el.append(output, status);
   output.addEventListener("click", (event) => {
+    const toggle = event.target.closest(".pg-settings-toggle");
+    if (toggle) {
+      const field = toggle.closest(".pg-field");
+      field.dataset.settings = field.dataset.settings === "open" ? "closed" : "open";
+      connectSettings(toggle);
+      return;
+    }
     if (event.target.closest(".pg-edit")) {
       const radio = el.closest(".penguin-panel").querySelector('.pg-nav input[value="predict"]');
       radio.click();
@@ -133,6 +149,7 @@ function render({ model, el }) {
     // Editing a measurement must not move the form underneath the pointer.
     const wasOpen = output.querySelector("details")?.open;
     output.innerHTML = model.get("value");
+    connectSettings(output.querySelector(".pg-settings-toggle"));
     const details = output.querySelector("details");
     if (details && wasOpen) details.open = true;
   }

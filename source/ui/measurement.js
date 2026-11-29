@@ -10,21 +10,35 @@ function render({ model, el }) {
   el.lang = "vi";
   el.setAttribute("data-lm-suppress-shortcuts", "true");
   el.innerHTML = '<div class="pg-measure-title"><label></label><button type="button" class="pg-map-link">Sơ đồ</button></div>' +
-    '<input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" required>' +
-    '<div class="pg-slider-row"><span aria-hidden="true"></span><input type="range"><span aria-hidden="true"></span></div>' +
+    '<div class="pg-measure-value"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" required><small aria-hidden="true"></small></div>' +
+    '<div class="pg-slider-row"><span aria-hidden="true"></span><input type="range"><span class="pg-ruler-name" aria-hidden="true"></span><span aria-hidden="true"></span></div>' +
     '<span class="pg-field-error" aria-live="polite"></span>';
   const label = el.querySelector("label"), input = el.querySelector('[type="text"]');
   const range = el.querySelector('[type="range"]'), hint = el.querySelector(".pg-field-error");
   label.htmlFor = input.id = id;
-  label.textContent = title;
+  const short = {flipper_length_mm:"Cánh bơi", bill_length_mm:"Dài mỏ", bill_depth_mm:"Sâu mỏ"}[key];
+  if (short) {
+    const printed = document.createElement("span"), name = document.createElement("span");
+    printed.textContent = short;
+    printed.setAttribute("aria-hidden", "true");
+    name.className = "pg-sr-only";
+    name.textContent = title;
+    label.append(printed, name);
+    el.querySelector(".pg-measure-value small").textContent = "mm";
+  } else {
+    label.textContent = title;
+  }
   hint.id = id + "-error";
   input.setAttribute("aria-describedby", hint.id);
   Object.assign(range, {min, max, step});
   range.setAttribute("aria-label", title + " · thanh trượt");
-  el.querySelectorAll(".pg-slider-row span").forEach((span,i) => span.textContent = fmt.format(i ? max : min));
+  const ticks = el.querySelectorAll(".pg-slider-row span");
+  ticks[0].textContent = fmt.format(min);
+  ticks[1].textContent = (short || title) + " · mm";
+  ticks[2].textContent = fmt.format(max);
   const link = el.querySelector(".pg-map-link");
   link.setAttribute("aria-label", "Xem trên sơ đồ · " + title);
-  link.addEventListener("click", () => el.closest(".penguin-panel")?.querySelector('[data-measure="'+key+'"]')?.focus());
+  link.addEventListener("click", () => el.closest(".penguin-panel")?.querySelector('.pg-scene [data-measure="'+key+'"]')?.focus());
   el.addEventListener("keydown", e => {
     if (!(e.ctrlKey || e.metaKey || e.altKey) && e.key !== "Escape") e.stopPropagation();
   });

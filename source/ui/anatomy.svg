@@ -1,16 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" class="pg-scene" role="group" aria-label="Mẫu vật và ba phép đo. Chọn một đường đo để sửa số đo.">
-  <defs><image id="plate-__ID__" preserveAspectRatio="none"/><clipPath id="lens-__ID__"><circle class="pg-lens-clip"/></clipPath>
-    <linearGradient id="shade-__ID__"><stop offset="0" stop-color="#101f2a" stop-opacity=".76"/><stop offset=".30" stop-color="#142732" stop-opacity=".62"/><stop offset=".59" stop-color="#182934" stop-opacity="0"/></linearGradient>
-    <linearGradient id="open-shade-__ID__" x1="100%" x2="0%"><stop offset="0" stop-color="#091f2e" stop-opacity=".76"/><stop offset=".43" stop-color="#102c3c" stop-opacity=".66"/><stop offset=".68" stop-color="#123747" stop-opacity="0"/></linearGradient>
-  </defs>
+  <defs><image id="plate-__ID__" preserveAspectRatio="none"/><clipPath id="lens-__ID__"><circle class="pg-lens-clip"/></clipPath></defs>
   <use class="pg-habitat" href="#plate-__ID__"/>
-  <rect class="pg-field-shade" width="100%" height="100%" fill="url(#shade-__ID__)" pointer-events="none"/>
-  <rect class="pg-open-shade" width="100%" height="100%" fill="url(#open-shade-__ID__)" pointer-events="none"/>
-  <g class="pg-optics">
-    <g clip-path="url(#lens-__ID__)"><use class="pg-magnified" href="#plate-__ID__"/></g>
-    <circle class="pg-lens-ring"/><path class="pg-lens-rule"/>
+  <g class="pg-optics" aria-hidden="true"><g clip-path="url(#lens-__ID__)"><use class="pg-magnified" href="#plate-__ID__"/></g><circle class="pg-lens-ring"/><path class="pg-lens-rule"/></g>
+  <g data-measure="flipper_length_mm" role="button" tabindex="0">
+    <path class="pg-dimension"/><path class="pg-leader"/><circle class="pg-end" r="2"/><circle class="pg-end" r="2"/>
+    <circle class="pg-beacon" r="3.6"/><rect class="pg-target" width="32" height="32" rx="14"/>
+    <g class="pg-marker"><rect class="pg-callout-hit" width="90" height="39"/><text class="pg-legend" x="1" y="13">Cánh bơi</text> <text class="pg-annotation" x="1" y="34"/></g>
   </g>
-  <g data-measure="flipper_length_mm" role="button" tabindex="0"><path class="pg-hit"/><path class="pg-dimension"/><path class="pg-leader"/><circle class="pg-end" r="2.6"/><circle class="pg-end" r="2.6"/><circle class="pg-probe" r="14"/><circle class="pg-beacon" r="4.5"/><g class="pg-marker"><rect class="pg-target" height="43" rx="2"/><path class="pg-tick" d="M0 2V40"/><text class="pg-legend" x="9" y="14">Cánh bơi</text> <text class="pg-annotation" x="9" y="34"/></g></g>
-  <g data-measure="bill_length_mm" role="button" tabindex="0"><path class="pg-hit"/><path class="pg-dimension"/><path class="pg-leader"/><circle class="pg-end" r="2.6"/><circle class="pg-end" r="2.6"/><circle class="pg-probe" r="14"/><circle class="pg-beacon" r="4.5"/><g class="pg-marker"><rect class="pg-target" height="43" rx="2"/><path class="pg-tick" d="M0 2V40"/><text class="pg-legend" x="9" y="14">Dài mỏ</text> <text class="pg-annotation" x="9" y="34"/></g></g>
-  <g data-measure="bill_depth_mm" role="button" tabindex="0"><path class="pg-hit"/><path class="pg-dimension"/><path class="pg-leader"/><circle class="pg-end" r="2.6"/><circle class="pg-end" r="2.6"/><circle class="pg-probe" r="14"/><circle class="pg-beacon" r="4.5"/><g class="pg-marker"><rect class="pg-target" height="43" rx="2"/><path class="pg-tick" d="M0 2V40"/><text class="pg-legend" x="9" y="14">Sâu mỏ</text> <text class="pg-annotation" x="9" y="34"/></g></g>
+  <g data-measure="bill_length_mm" role="button" tabindex="0">
+    <path class="pg-dimension"/><path class="pg-leader"/><circle class="pg-end" r="2"/><circle class="pg-end" r="2"/>
+    <circle class="pg-beacon" r="3.6"/><rect class="pg-target" width="32" height="32" rx="14"/>
+    <g class="pg-marker"><rect class="pg-callout-hit" width="90" height="39"/><text class="pg-legend" x="1" y="13">Dài mỏ</text> <text class="pg-annotation" x="1" y="34"/></g>
+  </g>
+  <g data-measure="bill_depth_mm" role="button" tabindex="0">
+    <path class="pg-dimension"/><path class="pg-leader"/><circle class="pg-end" r="2"/><circle class="pg-end" r="2"/>
+    <circle class="pg-beacon" r="3.6"/><rect class="pg-target" width="32" height="32" rx="14"/>
+    <g class="pg-marker"><rect class="pg-callout-hit" width="90" height="39"/><text class="pg-legend" x="1" y="13">Sâu mỏ</text> <text class="pg-annotation" x="1" y="34"/></g>
+  </g>
 </svg>

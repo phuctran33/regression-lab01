@@ -27,20 +27,20 @@ SEX = {"female": "Cái", "male": "Đực"}
 
 
 def _image_url(filename):
-    image = (ASSETS / "expedition" / filename).read_bytes()
+    image = (ASSETS / "field-plates" / filename).read_bytes()
     return "data:image/webp;base64," + b64encode(image).decode("ascii")
 
 
 class Measurement(anywidget.AnyWidget):
     _esm = ASSETS / "measurement.js"
     _css = "".join(
-        f"@font-face{{font-family:{family};src:url(data:font/woff2;base64,"
+        f"@font-face{{font-family:{family};font-style:{style};src:url(data:font/woff2;base64,"
         + b64encode((ASSETS / "expedition" / filename).read_bytes()).decode("ascii")
         + ") format('woff2');font-weight:200 900;font-display:swap}"
-        for family, filename in (("PalmerTitle", "playfair.woff2"), ("PalmerSans", "source.woff2"))
-    ) + ".penguin-panel{" + "".join(
-        f"--pg-{name}:url('{_image_url(name + '.webp')}');" for name in ("closeup", "sound", "relief")
-    ) + "}" + (ASSETS / "panel.css").read_text(encoding="utf-8")
+        for family, style, filename in (("PalmerTitle", "normal", "playfair.woff2"),
+                                        ("PalmerTitle", "italic", "playfair-italic.woff2"),
+                                        ("PalmerSans", "normal", "source.woff2"))
+    ) + (ASSETS / "panel.css").read_text(encoding="utf-8")
     description = traitlets.Unicode().tag(sync=True)
     field = traitlets.Unicode().tag(sync=True)
     min = traitlets.Float().tag(sync=True)
@@ -59,9 +59,7 @@ class Anatomy(anywidget.AnyWidget):
         for name in ("Adelie", "Chinstrap", "Gentoo")
     }).tag(sync=True)
     available_species = traitlets.List().tag(sync=True)
-    encounters = traitlets.Dict({
-        name: _image_url(name.lower() + "-encounter.webp") for name in ("Adelie", "Chinstrap", "Gentoo")
-    }).tag(sync=True)
+    plates = traitlets.Dict(json.loads((ASSETS / "field-plates/collection.json").read_text(encoding="utf-8"))).tag(sync=True)
     portraits = traitlets.Dict({
         name: _image_url(name.lower() + "-detail.webp") for name in ("Adelie", "Chinstrap", "Gentoo")
     }).tag(sync=True)
@@ -193,7 +191,7 @@ class PredictionApp:
         self.form = widgets.VBox([
             self.preset,
             widgets.Box([self.controls["species"], self.controls["sex"]]).add_class("pg-pair"),
-            *[self.controls[f] for f in self.numeric_features],
+            widgets.Box([self.controls[f] for f in self.numeric_features]).add_class("pg-calipers"),
         ]).add_class("pg-form")
         settings = widgets.Box([self.model_picker, self.protocol, self.level, self.predict_button,
                                 self.reset_button]).add_class("pg-command")
@@ -205,8 +203,8 @@ class PredictionApp:
             self.figure_title, self.reading, self.switch_mode, self.view, self.reliability, self.feature_picker,
             self.compare, self.chart, self.caption,
         ]).add_class("pg-view")
-        self.body = widgets.Box([self.form, settings, self.result.add_class("pg-summary"), self.anatomy,
-                                 self.figure_panel]).add_class("pg-layout")
+        field = widgets.Box([self.anatomy, self.result.add_class("pg-summary"), self.form, settings]).add_class("pg-field")
+        self.body = widgets.Box([field, self.figure_panel]).add_class("pg-layout")
         self.glossary = Result(value=(ASSETS / "glossary.html").read_text(encoding="utf-8"))
         self.panel = widgets.VBox([mast, self.body, self.glossary],
                                   layout=widgets.Layout(width="100%", max_width="100%", margin="0"))
@@ -353,8 +351,11 @@ class PredictionApp:
         for chapter in ("predict", "compare", "verify", "method"):
             self.body.remove_class(f"pg-page-{chapter}")
         self.body.add_class(f"pg-page-{section}")
-        cutaway = '<div class="pg-cutaway" aria-hidden="true"></div>' if not predict else ""
-        self.figure_title.value = f'{cutaway}<h3 tabindex="-1">{title}</h3>'
+        context = {"compare": f"{len(self.models)} mô hình", "method": "Split conformal"}.get(section, "")
+        if section == "verify" and self.test is not None:
+            context = f"{len(self.test)} cá thể test"
+        meta = f'<span class="pg-figure-context">{context}</span>' if context else ""
+        self.figure_title.value = f'{meta}<h3 tabindex="-1">{title}</h3>'
         self.switch_mode.layout.display = "" if section in ("verify", "method") and not conformal else "none"
         self.form.layout.display = "" if predict else "none"
         self.anatomy.layout.display = "" if predict else "none"
@@ -497,10 +498,10 @@ class PredictionApp:
             radius = number(self.calibrated[name].radii[level])
             inside = test_n - self.performance[name, level]["outside"]
             reading = (
-                f'<div class="pg-split"><h4>{total} cá thể có nhãn</h4>'
-                f'<div class="pg-allocation" style="--train:{100 * train_n / total:.3f}%" aria-hidden="true"><i></i></div>'
-                f'<div class="pg-allocation-key"><span>{train_n} train</span><span>{test_n} test giữ riêng</span></div>'
-                f'<div class="pg-suballocation" style="--train:{100 * train_n / total:.3f}%;--fit:{100 * proper / train_n:.3f}%" aria-hidden="true"><i></i></div>'
+                f'<div class="pg-split" style="--train:{100 * train_n / total:.3f}%;'
+                f'--proper:{100 * proper / total:.3f}%;--calib:{100 * n / total:.3f}%">'
+                f'<h4>{total} cá thể có nhãn</h4><div class="pg-allocation-key">'
+                f'<span>{train_n} train</span><span>{test_n} test giữ riêng</span></div>'
                 '<ol class="pg-stages">'
                 f'<li><strong>{proper}</strong> huấn luyện</li><li><strong>{n}</strong> hiệu chỉnh</li>'
                 f'<li><strong>{test_n}</strong> kiểm tra</li></ol></div>'
@@ -559,8 +560,8 @@ class PredictionApp:
             level = self.level.value
             interval_text = f"Khoảng cá thể {level:.0%} từ {number(bounds[0])} đến {number(bounds[1])} g."
             band = self._interval_html(f"Khoảng cá thể · mục tiêu {level:.0%}", bounds, estimate[name])
-            evidence = (f'<div><dt>Bao phủ thực nghiệm</dt><dd>{info["n"] - info["outside"]}/{info["n"]} '
-                        f'cá thể test nằm trong khoảng ({number(100 * info["coverage"])}%)</dd></div>')
+            evidence = (f'<div><dt>Bao phủ thực nghiệm</dt><dd><b>{info["n"] - info["outside"]}/{info["n"]}</b> '
+                        f'<span>cá thể test nằm trong khoảng ({number(100 * info["coverage"])}%)</span></dd></div>')
             detail = (f'Split conformal dùng mô hình học từ {len(support)} cá thể và hiệu chỉnh trên {len(self.train) - len(support)} cá thể khác. '
                       f'Mức {level:.0%} là mục tiêu bao phủ chung cho các cá thể có thể trao đổi được. '
                       f'Độ rộng {number(info["width_g"])} g cố định với mô hình và mức đã chọn. '
@@ -579,14 +580,15 @@ class PredictionApp:
             elif self.calibrated:
                 detail += ' Chọn chế độ dự đoán cá thể để xem khoảng conformal.'
         if info is not None:
-            evidence += (f'<div><dt>MAE trên tập test</dt><dd>{number(info["MAE (g)"])} g'
+            evidence += (f'<div><dt>MAE trên tập test</dt><dd><b>{number(info["MAE (g)"])} g</b>'
                          '</dd></div>')
         species = point["species"].iloc[0]
         sex = point["sex"].iloc[0]
+        species_label = self.anatomy.plates.get(species, {}).get("name", species)
         result = (f'<section class="pg-answer" lang="vi"><div class="pg-readout"><div class="pg-point">'
                   f'<h3 tabindex="-1">{safe_name} · khối lượng dự đoán</h3>'
                   f'<strong class="pg-mass">{prediction} <small>g</small></strong>'
-                  f'<span>{escape(species)} · {escape(SEX.get(sex, sex))}</span></div>{band}'
+                  f'<span>{escape(species_label)} · {escape(SEX.get(sex, sex))}</span></div>{band}'
                   f'<dl class="pg-evidence">{evidence}</dl></div>')
         if len(estimate) > 1:
             other = " · ".join(f"{escape(n)} {number(v)} g" for n, v in estimate.items() if n != name)
@@ -621,9 +623,10 @@ class PredictionApp:
         if self.section.value != "predict":
             mode = f"Conformal {self.level.value:.0%}" if conformal else "Benchmark"
             result = (f'<section class="pg-answer pg-context" lang="vi"><div><h3 tabindex="-1">{safe_name} · {mode}</h3>'
-                      f'<span>{escape(species)} · {escape(SEX.get(sex, sex))} · </span>'
+                      f'<span>{escape(species_label)} · {escape(SEX.get(sex, sex))} · </span>'
                       f'<strong class="pg-mass">{prediction} <small>g</small></strong></div>'
-                      '<button type="button" class="pg-edit">Chỉnh số đo</button>')
+                      '<div class="pg-context-actions"><button type="button" class="pg-edit">Chỉnh số đo</button>'
+                      '<button type="button" class="pg-settings-toggle" aria-expanded="false">Mô hình và mức bao phủ</button></div>')
             if ci:
                 detail += f" CI 95% cho trung bình {number(ci[0])} đến {number(ci[1])} g. {interval_text}"
         result += (f'<div class="pg-reading"><details><summary>Cách đọc kết quả</summary>{detail}</details>{export}'

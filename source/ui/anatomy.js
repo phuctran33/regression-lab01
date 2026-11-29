@@ -1,205 +1,351 @@
-// Coordinates in each original illustration. A single projection registers every overlay with the photograph-like plate.
-const plates = {
-  Adelie: {name: "Adélie", latin: "Pygoscelis adeliae", size: [1922, 818], eye: [1337, 156],
-    wing: [[1229, 312], [1166, 595]], bill: [[1407, 143], [1464, 165], [1407, 178]]},
-  Chinstrap: {name: "Chinstrap", latin: "Pygoscelis antarcticus", size: [1921, 819], eye: [1340, 151],
-    wing: [[1209, 288], [1097, 590]], bill: [[1405, 146], [1467, 165], [1405, 173]]},
-  Gentoo: {name: "Gentoo", latin: "Pygoscelis papua", size: [1921, 819], eye: [1357, 124],
-    wing: [[1265, 269], [1155, 578]], bill: [[1403, 124], [1492, 140], [1403, 147]]},
+const names = {
+  flipper_length_mm: "Chiều dài cánh bơi",
+  bill_length_mm: "Chiều dài mỏ",
+  bill_depth_mm: "Độ sâu mỏ",
 };
-// Each encounter has its own landmarks; the shoulder marker leads to the complete wing on the wide plate.
-const encounters = {
-  Adelie: {size: [1942, 809], eye: [439, 304],
-    bill: [[642, 297], [747, 420], [642, 379]], wing: [[192, 514], [192, 514]]},
-  Chinstrap: {size: [1942, 809], eye: [446, 306],
-    bill: [[633, 309], [715, 452], [633, 409]], wing: [[219, 535], [219, 535]]},
-  Gentoo: {size: [1942, 809], eye: [478, 263],
-    bill: [[683, 272], [802, 398], [683, 366]], wing: [[187, 537], [187, 537]]},
-};
-const names = {flipper_length_mm: "Chiều dài cánh bơi", bill_length_mm: "Chiều dài mỏ", bill_depth_mm: "Độ sâu mỏ"};
-const motionAllowed = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
+const motion = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function render({model, el}) {
+function render({ model, el }) {
   const uid = crypto.getRandomValues(new Uint32Array(2)).join("-");
   el.classList.add("pg-atlas");
-  el.innerHTML = '<figure>' + model.get("svg").replaceAll("__ID__", uid) +
-    '<figcaption><span class="pg-location">Quần đảo Palmer</span><strong></strong><i></i></figcaption>' +
-    '<button type="button" class="pg-framing"></button>' +
-    '<div class="pg-species-choices" role="group" aria-label="Chọn loài để quan sát"></div>' +
-    '<small class="pg-art-note">Minh họa loài · vị trí đo không theo tỷ lệ</small></figure>';
-  const svg = el.querySelector("svg");
-  const photo = svg.querySelector("image");
-  const marks = [...svg.querySelectorAll("[data-measure]")];
-  const choices = el.querySelector(".pg-species-choices");
-  const abort = new AbortController();
+  el.innerHTML =
+    '<figure><div class="pg-aperture">' +
+    model.get("svg").replaceAll("__ID__", uid) +
+    "</div>" +
+    '<figcaption><div class="pg-taxonomy"><strong></strong><i></i></div>' +
+    '<div class="pg-species-choices" role="group" aria-label="Chọn loài để quan sát"></div></figcaption>' +
+    '<div class="pg-imprint"><button type="button" class="pg-framing"></button><span class="pg-source"><span class="pg-locality"></span> · <span class="pg-credit"></span></span></div></figure>';
+  const svg = el.querySelector("svg"),
+    photo = svg.querySelector("image"),
+    habitat = svg.querySelector(".pg-habitat");
+  const framing = el.querySelector(".pg-framing"),
+    choices = el.querySelector(".pg-species-choices");
+  const spots = [...svg.querySelectorAll("[data-measure]")];
+  const plates = model.get("plates"),
+    abort = new AbortController();
   const panel = () => el.closest(".penguin-panel");
-  const framing = el.querySelector(".pg-framing");
-  let active = "bill_length_mm", fullBody = false, frame;
-  const currentPlate = () => (fullBody ? plates : encounters)[model.get("species")];
+  const current = () => plates[model.get("species")];
+  let active = "bill_length_mm",
+    whole = false,
+    position,
+    animation,
+    resize,
+    liveValue;
 
   for (const [species, plate] of Object.entries(plates)) {
     if (!model.get("available_species").includes(species)) continue;
-    const button = document.createElement("button"), thumb = document.createElement("img");
+    const button = document.createElement("button"),
+      thumb = document.createElement("img"),
+      title = document.createElement("span");
     button.type = "button";
     button.dataset.species = species;
     button.setAttribute("aria-label", "Quan sát " + plate.name);
     thumb.src = model.get("portraits")[species];
     thumb.alt = "";
-    button.append(thumb, document.createTextNode(plate.name));
-    button.addEventListener("click", () => {
-      const select = panel()?.querySelector(".pg-pair select");
-      if (!select || select.value === species) return;
-      select.value = species;
-      select.dispatchEvent(new Event("input", {bubbles: true}));
-      select.dispatchEvent(new Event("change", {bubbles: true}));
-    }, {signal: abort.signal});
+    title.textContent = plate.name;
+    button.append(thumb, title);
+    button.addEventListener(
+      "click",
+      () => {
+        const select = panel()?.querySelector(".pg-pair select");
+        if (!select || select.value === species) return;
+        select.value = species;
+        select.dispatchEvent(new Event("input", { bubbles: true }));
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      },
+      { signal: abort.signal },
+    );
     choices.append(button);
   }
 
-  function drawLens(plate, width, height, compact) {
+  function view(plate, width, height) {
+    const [iw, ih] = plate.size,
+      [l, t, r, b] = plate.extent;
+    const scale = whole
+      ? Math.min((width * 0.9) / (r - l), (height * 0.88) / (b - t))
+      : Math.max(
+          width / iw,
+          height / ih,
+          Math.min(width * 0.29, height * 0.48) / plate.headWidth,
+        );
+    const x = whole ? (l + r) / 2 : plate.eye[0],
+      y = whole ? (t + b) / 2 : plate.eye[1];
+    function origin(size, image, anchor, fraction) {
+      if (image * scale < size) return (size - image * scale) / 2;
+      return clamp(size * fraction - anchor * scale, size - image * scale, 0);
+    }
+    return [
+      scale,
+      origin(width, iw, x, whole ? 0.49 : 0.39),
+      origin(height, ih, y, whole ? 0.5 : 0.35),
+    ];
+  }
+
+  function drawLens(plate, width, height) {
     const lens = svg.querySelector(".pg-optics");
-    const visible = active !== "flipper_length_mm";
+    const visible = whole && active !== "flipper_length_mm";
     lens.style.display = visible ? "" : "none";
     if (!visible) return;
-    const [root, tip, base] = plate.bill;
-    const radius = compact ? Math.min(35, width * .105) : Math.min(72, width * .06);
-    const cx = width * (compact ? .17 : .906), cy = height * (compact ? .64 : .73);
-    const scale = (2 * radius * .81) / (tip[0] - plate.eye[0]);
-    const dx = cx - (plate.eye[0] + tip[0]) / 2 * scale, dy = cy - plate.eye[1] * scale;
-    for (const circle of svg.querySelectorAll(".pg-lens-clip,.pg-lens-ring")) {
+    const [root, tip, base] = plate.bill,
+      [ex, ey] = plate.eye;
+    const radius = Math.min(67, height * 0.143, width * 0.11),
+      cx = width * 0.824,
+      cy = height * 0.73;
+    const scale = (1.52 * radius) / Math.hypot(tip[0] - ex, tip[1] - ey);
+    const dx = cx - ((ex + tip[0]) / 2) * scale,
+      dy = cy - ((ey + tip[1]) / 2) * scale;
+    for (const circle of lens.querySelectorAll("circle")) {
       circle.setAttribute("cx", cx);
       circle.setAttribute("cy", cy);
       circle.setAttribute("r", radius);
     }
-    svg.querySelector(".pg-magnified").setAttribute("transform", `translate(${dx} ${dy}) scale(${scale})`);
+    const clip = svg.querySelector(".pg-lens-clip");
+    clip.setAttribute("cx", cx);
+    clip.setAttribute("cy", cy);
+    clip.setAttribute("r", radius);
+    lens
+      .querySelector("use")
+      .setAttribute("transform", `translate(${dx} ${dy}) scale(${scale})`);
     const end = active === "bill_length_mm" ? tip : base;
-    svg.querySelector(".pg-lens-rule").setAttribute("d",
-      `M${dx + root[0]*scale} ${dy + root[1]*scale} L${dx + end[0]*scale} ${dy + end[1]*scale}`);
+    lens
+      .querySelector("path")
+      .setAttribute(
+        "d",
+        `M${dx + root[0] * scale} ${dy + root[1] * scale} L${dx + end[0] * scale} ${dy + end[1] * scale}`,
+      );
   }
 
-  function draw() {
-    const plate = currentPlate(), width = svg.clientWidth, height = svg.clientHeight;
-    if (!plate || !width || !height) return;
-    const compact = width < 650, [iw, ih] = plate.size;
-    const scale = Math.max(width / iw, height / ih);
-    const anchor = compact ? .65 : .52;
-    const dx = compact && !fullBody
-      ? Math.max(width - iw * scale, Math.min(0, width * .25 - plate.eye[0] * scale))
-      : (width - iw * scale) * anchor;
-    const dy = (height - ih * scale) * .48;
-    const project = ([x, y]) => [dx + x * scale, dy + y * scale];
-    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-    svg.querySelector(".pg-habitat").setAttribute("transform", `translate(${dx} ${dy}) scale(${scale})`);
-    const [base, tip, lower] = plate.bill;
-    const landmarks = [plate.wing, [base, tip], [base, lower]];
-    const labels = compact ? [[9, height-51], [width*.36, height-51], [width*.70, height-51]]
-      : fullBody ? [[width*.471, height*.61], [width*.822, height*.22], [width*.842, height*.405]]
-      : [[width*.06, height*.78], [width*.355, height*.59], [width*.38, height*.42]];
-    marks.forEach((mark, index) => {
-      const [start, end] = landmarks[index].map(project);
-      const [x, y] = labels[index];
-      const mx = (start[0] + end[0])/2, my = (start[1] + end[1])/2;
-      const labelWidth = compact ? Math.min(104, width * .29) : 100;
-      mark.classList.toggle("pg-shoulder", !fullBody && index === 0);
-      for (const path of mark.querySelectorAll(".pg-dimension,.pg-hit")) path.setAttribute("d", `M${start} L${end}`);
-      for (const point of mark.querySelectorAll(".pg-beacon,.pg-probe")) {
-        point.setAttribute("cx", mx);
-        point.setAttribute("cy", my);
+  function draw(plate, width, height) {
+    const [s, dx, dy] = position,
+      project = ([x, y]) => [dx + x * s, dy + y * s];
+    habitat.setAttribute("transform", `translate(${dx} ${dy}) scale(${s})`);
+    const [root, tip, lower] = plate.bill;
+    const lines = [plate.wing, [root, tip], [root, lower]];
+    spots.forEach((mark, index) => {
+      const selected = mark.dataset.measure === active;
+      const [a, b] = lines[index].map(project);
+      const cx = index === 1 ? b[0] : (a[0] + b[0]) / 2,
+        cy = index === 1 ? b[1] : (a[1] + b[1]) / 2;
+      let hx = cx,
+        hy = cy;
+      if (index === 2) {
+        hx -= 12;
+        hy -= 13;
       }
+      const onPlate =
+        hx >= 16 && hx <= width - 16 && hy >= 16 && hy <= height - 16;
+      mark.style.visibility = onPlate ? "visible" : "hidden";
+      if (!onPlate) return;
+      if (
+        index === 2 &&
+        Math.hypot(hx - project(tip)[0], hy - project(tip)[1]) < 32
+      )
+        hy -= 16;
+      const right = hx < width * 0.63,
+        gap = Math.min(width * 0.16, 105);
+      const lx = clamp(right ? hx + gap : hx - gap - 84, 9, width - 91);
+      const ly = clamp(
+        hy + (index === 2 ? -57 : index === 0 ? 25 : -36),
+        8,
+        height - 43,
+      );
+      const endX = right ? lx - 5 : lx + 80;
+      mark.querySelector(".pg-dimension").setAttribute("d", `M${a} L${b}`);
+      mark
+        .querySelector(".pg-leader")
+        .setAttribute(
+          "d",
+          selected
+            ? `M${cx} ${cy} L${endX + (right ? -12 : 12)} ${ly + 13} H${endX}`
+            : `M${cx} ${cy} L${hx} ${hy}`,
+        );
       mark.querySelectorAll(".pg-end").forEach((circle, i) => {
-        const [cx, cy] = i ? end : start;
-        circle.setAttribute("cx", cx);
-        circle.setAttribute("cy", cy);
+        circle.setAttribute("cx", i ? b[0] : a[0]);
+        circle.setAttribute("cy", i ? b[1] : a[1]);
       });
-      mark.querySelector(".pg-marker").setAttribute("transform", `translate(${x} ${y})`);
-      const anchor = compact ? x + labelWidth/2 : (x < mx ? x + labelWidth : x);
-      const leader = compact ? `M${mx} ${my} L${anchor} ${y}` : `M${mx} ${my} L${(anchor + mx)/2} ${y+21} H${anchor}`;
-      mark.querySelector(".pg-leader").setAttribute("d", leader);
-      mark.querySelector("rect").setAttribute("width", labelWidth);
+      const dot = mark.querySelector(".pg-beacon"),
+        target = mark.querySelector(".pg-target");
+      dot.setAttribute("cx", hx);
+      dot.setAttribute("cy", hy);
+      target.setAttribute("x", hx - 16);
+      target.setAttribute("y", hy - 16);
+      mark
+        .querySelector(".pg-marker")
+        .setAttribute("transform", `translate(${lx} ${ly})`);
     });
-    if (fullBody) drawLens(plate, width, height, compact);
-    else svg.querySelector(".pg-optics").style.display = "none";
+    drawLens(plate, width, height);
   }
 
-  function annotate() {
-    for (const mark of marks) {
-      const key = mark.dataset.measure, value = model.get("values")[key];
-      const text = value == null ? "Kiểm tra ô" : value.toLocaleString("vi-VN") + " mm";
-      const label = mark.querySelector(".pg-legend"), amount = mark.querySelector(".pg-annotation");
-      amount.textContent = text;
+  function frame(animate = false) {
+    cancelAnimationFrame(animation);
+    const plate = current(),
+      w = svg.clientWidth,
+      h = svg.clientHeight;
+    if (!plate || !w || !h) return;
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    const to = view(plate, w, h),
+      from = position;
+    if (!from || !animate || !motion()) {
+      position = to;
+      draw(plate, w, h);
+      return;
+    }
+    const start = performance.now();
+    function tick(now) {
+      const progress = clamp((now - start) / 350, 0, 1),
+        k = 1 - Math.pow(1 - progress, 3);
+      position = to.map((v, i) => from[i] + (v - from[i]) * k);
+      draw(plate, w, h);
+      if (progress < 1) animation = requestAnimationFrame(tick);
+    }
+    animation = requestAnimationFrame(tick);
+  }
+  function markValues() {
+    for (const mark of spots) {
+      const key = mark.dataset.measure,
+        selected = key === active;
+      const value =
+        selected && liveValue !== undefined
+          ? liveValue
+          : model.get("values")[key];
+      const amount = mark.querySelector(".pg-annotation"),
+        label = mark.querySelector(".pg-legend");
+      amount.textContent =
+        value == null ? "Kiểm tra ô" : value.toLocaleString("vi-VN") + " mm";
       label.id = `label-${uid}-${key}`;
       amount.id = `value-${uid}-${key}`;
-      mark.classList.toggle("pg-chosen", key === active);
+      mark.classList.toggle("pg-chosen", selected);
       mark.setAttribute("aria-labelledby", label.id + " " + amount.id);
-      mark.setAttribute("aria-description", names[key] + ". Chọn để sửa số đo.");
+      mark.setAttribute(
+        "aria-description",
+        names[key] + ". Giá trị từ ô nhập. Chọn để chỉnh.",
+      );
     }
-    draw();
+    const group = panel();
+    if (group) group.dataset.measure = active;
   }
-
-  function frameSpecimen(whole) {
-    if (whole === fullBody) return;
-    fullBody = whole;
-    changeSpecies();
-  }
-  framing.addEventListener("click", () => frameSpecimen(!fullBody), {signal:abort.signal});
-
-  function changeSpecies() {
-    const species = model.get("species"), plate = currentPlate();
-    if (!plate) return;
-    for (const button of choices.children) button.setAttribute("aria-pressed", String(button.dataset.species === species));
-    const nextFrame = fullBody ? "body" : "encounter";
-    if (el.dataset.species && (el.dataset.species !== species || el.dataset.frame !== nextFrame) && motionAllowed()) {
-      svg.querySelector(".pg-habitat").animate([{opacity:.7}, {opacity:1}], {duration:220});
-    }
-    el.dataset.species = species;
-    el.dataset.frame = nextFrame;
-    framing.textContent = fullBody ? "Xem chân dung" : "Đo trên toàn thân";
+  function framingLabel() {
+    el.dataset.frame = whole ? "body" : "encounter";
+    framing.textContent = whole ? "Xem chân dung" : "Đo trên toàn thân";
     framing.setAttribute("aria-label", framing.textContent);
-    el.querySelector("strong").textContent = plates[species].name;
-    el.querySelector("i").textContent = plates[species].latin;
-    photo.setAttribute("href", model.get(fullBody ? "art" : "encounters")[species]);
+    framing.setAttribute("aria-pressed", String(whole));
+  }
+  function choose(key, open) {
+    const changed = whole !== open || active !== key;
+    if (!changed) return;
+    const reframed = whole !== open;
+    active = key;
+    whole = open;
+    liveValue = undefined;
+    framingLabel();
+    markValues();
+    frame(reframed);
+  }
+  framing.addEventListener("click", () => choose(active, !whole), {
+    signal: abort.signal,
+  });
+  function species() {
+    const plate = current();
+    if (!plate) return;
+    const name = model.get("species");
+    el.dataset.species = name;
+    for (const b of choices.children)
+      b.setAttribute("aria-pressed", String(b.dataset.species === name));
+    el.querySelector(".pg-taxonomy strong").textContent = plate.name;
+    el.querySelector(".pg-taxonomy i").textContent = plate.latin;
+    el.querySelector(".pg-locality").textContent = plate.place;
+    const source = document.createElement("a"),
+      license = document.createElement("a");
+    source.href = plate.url;
+    source.textContent = plate.credit;
+    license.href = plate.licenseUrl;
+    license.textContent = plate.license;
+    for (const a of [source, license]) {
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+    }
+    el.querySelector(".pg-credit").replaceChildren(
+      "Ảnh ",
+      source,
+      " · ",
+      license,
+    );
     photo.setAttribute("width", plate.size[0]);
     photo.setAttribute("height", plate.size[1]);
-    draw();
+    photo.setAttribute("href", model.get("art")[name]);
+    framingLabel();
+    markValues();
+    frame();
   }
-
   function identify(event) {
     if (!panel()?.contains(event.target)) return;
-    const mark = event.target.closest("[data-measure],[data-field]");
-    const key = mark?.dataset.measure || mark?.dataset.field;
-    if (key && event.type === "focusin" && mark.dataset.field) frameSpecimen(true);
-    if (key && key !== active) { active = key; annotate(); }
+    const field = event.target.closest("[data-field]"),
+      mark = event.target.closest("[data-measure][role=button]");
+    if (
+      field &&
+      (event.type === "focusin" || !event.target.closest(".pg-slider-row"))
+    )
+      choose(field.dataset.field, event.type === "focusin" ? true : whole);
+    else if (mark && event.type === "focusin")
+      choose(mark.dataset.measure, whole);
   }
   function edit(event) {
-    const mark = event.target.closest("[data-measure]");
+    const mark = event.target.closest("[data-measure][role=button]");
     if (!mark) return;
     if (event.type === "keydown") {
       if (!["Enter", " "].includes(event.key)) return;
       event.preventDefault();
       event.stopPropagation();
     }
-    active = mark.dataset.measure;
-    frameSpecimen(true);
-    annotate();
-    panel()?.querySelector(`[data-field="${active}"] input[inputmode]`)?.focus();
+    choose(mark.dataset.measure, true);
+    panel()
+      ?.querySelector(`[data-field="${active}"] input[inputmode]`)
+      ?.focus({ preventScroll: el.clientWidth > 650 });
   }
-  const reset = () => { active = "bill_length_mm"; frameSpecimen(false); annotate(); };
-  for (const type of ["focusin", "pointerover", "pointerdown"]) el.ownerDocument.addEventListener(type, identify, {signal:abort.signal});
-  for (const type of ["click", "keydown"]) svg.addEventListener(type, edit, {signal:abort.signal});
-  const observer = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(draw); });
+  function preview(event) {
+    const field = event.target.closest("[data-field]");
+    if (!field || !panel()?.contains(field)) return;
+    const raw = event.target.value.trim().replace(",", ".");
+    liveValue =
+      !raw ||
+      !Number.isFinite(Number(raw)) ||
+      event.target.getAttribute("aria-invalid") === "true"
+        ? null
+        : Number(raw);
+    markValues();
+  }
+  function sync() {
+    liveValue = undefined;
+    markValues();
+  }
+  const reset = () => {
+    liveValue = undefined;
+    choose("bill_length_mm", false);
+    markValues();
+  };
+  for (const name of ["focusin", "pointerover"])
+    el.ownerDocument.addEventListener(name, identify, { signal: abort.signal });
+  el.ownerDocument.addEventListener("input", preview, { signal: abort.signal });
+  for (const name of ["keydown", "click"])
+    svg.addEventListener(name, edit, { signal: abort.signal });
+  const observer = new ResizeObserver(() => {
+    cancelAnimationFrame(resize);
+    resize = requestAnimationFrame(() => frame());
+  });
   observer.observe(svg);
-  model.on("change:species", changeSpecies);
-  model.on("change:values", annotate);
+  model.on("change:species", species);
+  model.on("change:values", sync);
   model.on("change:reset_count", reset);
-  changeSpecies();
-  annotate();
+  species();
   return () => {
     observer.disconnect();
-    cancelAnimationFrame(frame);
+    cancelAnimationFrame(resize);
+    cancelAnimationFrame(animation);
     abort.abort();
-    model.off("change:species", changeSpecies);
-    model.off("change:values", annotate);
+    model.off("change:species", species);
+    model.off("change:values", sync);
     model.off("change:reset_count", reset);
   };
 }
-export default {render};
+export default { render };
