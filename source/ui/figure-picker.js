@@ -37,7 +37,7 @@ function render({ model, el }) {
   sync();
   el.append(group);
   const abort = new AbortController();
-  let reflow, styleChanges;
+  let reflow, styleChanges, sizeFrame;
   if (model.get("fullscreen")) {
     // Some engines evaluate container queries at the unzoomed width of a notebook output.
     // The accessible working area is the panel's layout width in local CSS pixels.
@@ -52,8 +52,12 @@ function render({ model, el }) {
       }
       panel.toggleAttribute("data-compact", panel.clientWidth <= 850);
     };
-    reflow = new ResizeObserver(updateSize);
-    styleChanges = new MutationObserver(updateSize);
+    const scheduleSize = () => {
+      cancelAnimationFrame(sizeFrame);
+      sizeFrame = requestAnimationFrame(updateSize);
+    };
+    reflow = new ResizeObserver(scheduleSize);
+    styleChanges = new MutationObserver(scheduleSize);
     reflow.observe(el);
     updateSize();
   }
@@ -85,6 +89,7 @@ function render({ model, el }) {
   }
   return () => {
     abort.abort();
+    cancelAnimationFrame(sizeFrame);
     reflow?.disconnect();
     styleChanges?.disconnect();
     model.off("change:value", sync);
