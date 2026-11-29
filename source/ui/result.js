@@ -4,50 +4,67 @@ function render({ model, el }) {
     if (event.target.matches("summary, .pg-jump") && [" ", "Enter"].includes(event.key)) event.stopPropagation();
   });
   const abort = new AbortController();
-  // Independent widget comms can deliver a button click before a newer dropdown value.
-  // Forward it once the kernel has applied the choices visible when the user pressed Predict.
-  const pendingChoices = new Map();
-  let queuedPrediction = false;
+  // The form widgets and the button have independent Jupyter comms. Honor a click
+  // after the kernel has applied the visible selections and measurements.
+  const pendingInputs = new Map();
+  let queuedPrediction = false, enabling;
   const panel = () => el.closest(".pg-summary")?.closest(".penguin-panel");
-  function acknowledgeChoices() {
-    const applied = model.get("applied_choices");
-    for (const [label, choice] of pendingChoices) {
-      if (applied[label] === choice.value || choice.select.value !== choice.value) pendingChoices.delete(label);
+  function forwardPrediction() {
+    if (!queuedPrediction || pendingInputs.size) return;
+    const button = panel()?.querySelector(".pg-predict");
+    if (!button) return;
+    if (button.disabled) {
+      if (!enabling) {
+        enabling = new MutationObserver(forwardPrediction);
+        enabling.observe(button, {attributes:true, attributeFilter:["disabled"]});
+      }
+      return;
     }
-    if (queuedPrediction && !pendingChoices.size) {
-      queuedPrediction = false;
-      panel()?.querySelector(".pg-predict")?.click();
+    queuedPrediction = false;
+    enabling?.disconnect();
+    enabling = null;
+    button.click();
+  }
+  function acknowledgeInputs() {
+    const applied = model.get("applied_inputs");
+    for (const [key, value] of pendingInputs) {
+      if (applied[key] === value) pendingInputs.delete(key);
     }
+    forwardPrediction();
   }
   el.ownerDocument.addEventListener("input", event => {
     if (!panel()?.contains(event.target)) return;
     queuedPrediction = false;
     const select = event.target.closest(".pg-form select,.pg-command select");
-    if (!select) return;
-    const label = select.labels?.[0]?.textContent.trim();
-    if (!label) return;
-    if (select.closest(".pg-preset")) {
-      pendingChoices.clear();
-      if (select.selectedIndex === 0) return;
+    if (select) {
+      const label = select.labels?.[0]?.textContent.trim();
+      if (select.closest(".pg-preset")) {
+        pendingInputs.clear();
+        if (select.selectedIndex === 0) return;
+      }
+      if (label) pendingInputs.set(label, select.value);
+    } else if (event.target.matches(".pg-measure input")) {
+      const key = event.target.closest("[data-field]").dataset.field;
+      const raw = event.target.value.trim();
+      pendingInputs.set(key, raw ? Number(raw.replace(",", ".")) : null);
     }
-    pendingChoices.set(label, {select, value: select.value});
   }, {capture:true, signal:abort.signal});
   el.ownerDocument.addEventListener("click", event => {
     const group = panel();
     if (!group?.contains(event.target)) return;
     if (event.target.closest(".pg-reset")) {
       queuedPrediction = false;
-      pendingChoices.clear();
+      pendingInputs.clear();
     }
     if (!event.target.closest(".pg-predict")) return;
     queuedPrediction = false;
-    acknowledgeChoices();
-    if (!pendingChoices.size) return;
+    acknowledgeInputs();
+    if (!pendingInputs.size) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     queuedPrediction = true;
   }, {capture:true, signal:abort.signal});
-  model.on("change:applied_choices", acknowledgeChoices);
+  model.on("change:applied_inputs", acknowledgeInputs);
   function invalidateExport(event) {
     if (!event.target.closest(".pg-form select,.pg-form input,.pg-command select")) return;
     if (!el.closest(".penguin-panel")?.contains(event.target)) return;
@@ -77,7 +94,9 @@ function render({ model, el }) {
   function revealResult() {
     const title = output.querySelector(".pg-answer h3");
     if (title && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      output.querySelector(".pg-mass")?.animate([{opacity:.35}, {opacity:1}], {duration:240});
+      output.querySelector(".pg-mass")?.animate(
+        [{transform:"translateY(3px)"}, {transform:"translateY(0)"}], {duration:220, easing:"ease-out"}
+      );
     }
     if (title && reveal) { reveal = false; title.focus(); }
   }
@@ -132,7 +151,8 @@ function render({ model, el }) {
     model.off("change:value", show);
     model.off("change:announcement", announce);
     model.off("change:completed", revealResult);
-    model.off("change:applied_choices", acknowledgeChoices);
+    enabling?.disconnect();
+    model.off("change:applied_inputs", acknowledgeInputs);
     model.off("change:reset_count", closeDetails);
   };
 }

@@ -91,7 +91,7 @@ class Result(anywidget.AnyWidget):
     _esm = ASSETS / "result.js"
     value = traitlets.Unicode().tag(sync=True)
     announcement = traitlets.Unicode().tag(sync=True)
-    applied_choices = traitlets.Dict().tag(sync=True)
+    applied_inputs = traitlets.Dict().tag(sync=True)
     completed = traitlets.Int().tag(sync=True)
     reset_count = traitlets.Int().tag(sync=True)
 
@@ -280,13 +280,16 @@ class PredictionApp:
         self._input_changed(acknowledge=False)
         self._change_view()
         if not self._batch:
-            self._acknowledge_choices()
+            self._acknowledge_inputs()
 
-    def _acknowledge_choices(self):
+    def _acknowledge_inputs(self):
         # Native ipywidgets selects expose the display label as their DOM option value.
         choices = [self.preset, self.model_picker, self.protocol, self.level,
                    *(control for key, control in self.controls.items() if key in CATEGORICAL)]
-        self.result.applied_choices = {choice.description: choice.label for choice in choices}
+        values = {choice.description: choice.label for choice in choices}
+        values.update({key: self.controls[key].value if self.controls[key].valid else None
+                       for key in self.numeric_features})
+        self.result.applied_inputs = values
 
     def _show_notice(self, text):
         self.result.value = (f'<section class="pg-notice" lang="vi"><h3>Khối lượng dự đoán</h3>'
@@ -315,7 +318,7 @@ class PredictionApp:
             self._show_notice("Số liệu cá thể đã đổi. Bấm Dự đoán để cập nhật.")
         self._pending_chart()
         if acknowledge:
-            self._acknowledge_choices()
+            self._acknowledge_inputs()
 
     def _pending_chart(self):
         section = self.section.value
