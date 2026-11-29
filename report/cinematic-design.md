@@ -1,5 +1,7 @@
 # Palmer Penguins · Từ chân dung đến phép đo
 
+Bản đối chứng ở commit `3118861`. [Thiết kế và ảnh chụp hiện tại](field-plates.md)
+
 ![Cảnh mở đầu, kết quả OLS mặc định, 1366 × 768.](figures/cinematic/desktop.png)
 
 Adélie nghiêng đầu về phía người xem. Ánh sáng sớm chạm vào viền mắt và các sợi lông còn ướt. Tên loài và khối lượng nằm bên phải, trên khoảng biển mở giữa hai lớp núi. Bấm mỏ để thấy đúng vị trí đo trên toàn thân, soi hai đầu mỏ qua kính tròn và sửa giá trị mm. Nút **Xem chân dung** đưa người xem về góc gần. Ba phím chân dung đổi loài bằng chuột, chạm hoặc bàn phím. [Trước và sau](figures/cinematic/three-versions.webp) · [Điện thoại](figures/cinematic/mobile.webp) · [Ba loài và góc đo](figures/cinematic/specimens.webp)
