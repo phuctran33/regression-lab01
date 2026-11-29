@@ -4,37 +4,50 @@ function render({ model, el }) {
     if (event.target.matches("summary, .pg-jump") && [" ", "Enter"].includes(event.key)) event.stopPropagation();
   });
   const abort = new AbortController();
-  // A widget may still have a newer preset in its comm buffer when the user presses Predict.
-  // Wait for the kernel to acknowledge that exact row before forwarding the click.
-  let requestedPreset = null, queuedPrediction = false;
+  // Independent widget comms can deliver a button click before a newer dropdown value.
+  // Forward it once the kernel has applied the choices visible when the user pressed Predict.
+  const pendingChoices = new Map();
+  let queuedPrediction = false;
   const panel = () => el.closest(".pg-summary")?.closest(".penguin-panel");
-  el.ownerDocument.addEventListener("input", event => {
-    if (!panel()?.contains(event.target)) return;
-    if (event.target.matches(".pg-preset select")) {
-      requestedPreset = event.target.value;
-    } else {
-      requestedPreset = null;
+  function acknowledgeChoices() {
+    const applied = model.get("applied_choices");
+    for (const [label, choice] of pendingChoices) {
+      if (applied[label] === choice.value || choice.select.value !== choice.value) pendingChoices.delete(label);
     }
-    queuedPrediction = false;
-  }, {capture:true, signal:abort.signal});
-  el.ownerDocument.addEventListener("click", event => {
-    const group = panel();
-    if (!group?.contains(event.target) || !event.target.closest(".pg-predict") || requestedPreset === null) return;
-    if (requestedPreset !== model.get("applied_preset") && requestedPreset !== group.querySelector(".pg-preset select").options[0].value) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      queuedPrediction = true;
-    }
-  }, {capture:true, signal:abort.signal});
-  function acknowledgePreset() {
-    if (requestedPreset !== model.get("applied_preset")) return;
-    requestedPreset = null;
-    if (queuedPrediction) {
+    if (queuedPrediction && !pendingChoices.size) {
       queuedPrediction = false;
       panel()?.querySelector(".pg-predict")?.click();
     }
   }
-  model.on("change:applied_preset", acknowledgePreset);
+  el.ownerDocument.addEventListener("input", event => {
+    if (!panel()?.contains(event.target)) return;
+    queuedPrediction = false;
+    const select = event.target.closest(".pg-form select,.pg-command select");
+    if (!select) return;
+    const label = select.labels?.[0]?.textContent.trim();
+    if (!label) return;
+    if (select.closest(".pg-preset")) {
+      pendingChoices.clear();
+      if (select.selectedIndex === 0) return;
+    }
+    pendingChoices.set(label, {select, value: select.value});
+  }, {capture:true, signal:abort.signal});
+  el.ownerDocument.addEventListener("click", event => {
+    const group = panel();
+    if (!group?.contains(event.target)) return;
+    if (event.target.closest(".pg-reset")) {
+      queuedPrediction = false;
+      pendingChoices.clear();
+    }
+    if (!event.target.closest(".pg-predict")) return;
+    queuedPrediction = false;
+    acknowledgeChoices();
+    if (!pendingChoices.size) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    queuedPrediction = true;
+  }, {capture:true, signal:abort.signal});
+  model.on("change:applied_choices", acknowledgeChoices);
   function invalidateExport(event) {
     if (!event.target.closest(".pg-form select,.pg-form input,.pg-command select")) return;
     if (!el.closest(".penguin-panel")?.contains(event.target)) return;
@@ -119,7 +132,7 @@ function render({ model, el }) {
     model.off("change:value", show);
     model.off("change:announcement", announce);
     model.off("change:completed", revealResult);
-    model.off("change:applied_preset", acknowledgePreset);
+    model.off("change:applied_choices", acknowledgeChoices);
     model.off("change:reset_count", closeDetails);
   };
 }

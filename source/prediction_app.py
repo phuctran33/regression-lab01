@@ -91,7 +91,7 @@ class Result(anywidget.AnyWidget):
     _esm = ASSETS / "result.js"
     value = traitlets.Unicode().tag(sync=True)
     announcement = traitlets.Unicode().tag(sync=True)
-    applied_preset = traitlets.Unicode().tag(sync=True)
+    applied_choices = traitlets.Dict().tag(sync=True)
     completed = traitlets.Int().tag(sync=True)
     reset_count = traitlets.Int().tag(sync=True)
 
@@ -267,20 +267,33 @@ class PredictionApp:
         names = self.calibrated if conformal else self.models
         current = self.model_picker.value
         options = tuple((MODEL_NAMES.get(n, n), n) for n in names)
-        if self.model_picker.options != options:
-            self.model_picker.options = options
-            self.model_picker.value = current if current in names else next(iter(names), None)
-        self.level.disabled = not conformal
-        self.compare.disabled = len(names) < 2
-        self._input_changed()
+        was_batched = self._batch
+        self._batch = True
+        try:
+            if self.model_picker.options != options:
+                self.model_picker.options = options
+                self.model_picker.value = current if current in names else next(iter(names), None)
+            self.level.disabled = not conformal
+            self.compare.disabled = len(names) < 2
+        finally:
+            self._batch = was_batched
+        self._input_changed(acknowledge=False)
         self._change_view()
+        if not self._batch:
+            self._acknowledge_choices()
+
+    def _acknowledge_choices(self):
+        # Native ipywidgets selects expose the display label as their DOM option value.
+        choices = [self.preset, self.model_picker, self.protocol, self.level,
+                   *(control for key, control in self.controls.items() if key in CATEGORICAL)]
+        self.result.applied_choices = {choice.description: choice.label for choice in choices}
 
     def _show_notice(self, text):
         self.result.value = (f'<section class="pg-notice" lang="vi"><h3>Khối lượng dự đoán</h3>'
                              f'<p>{escape(text)}</p></section>')
         self.result.announcement = text
 
-    def _input_changed(self, _change=None):
+    def _input_changed(self, _change=None, *, acknowledge=True):
         if self._batch:
             return
         if _change and _change.owner in self.controls.values() and self.preset.index:
@@ -288,7 +301,6 @@ class PredictionApp:
         self.anatomy.species = self.controls["species"].value or ""
         self.anatomy.values = {key: (self.controls[key].value if self.controls[key].valid else None)
                                for key in self.numeric_features}
-        self.result.applied_preset = self.preset.value or ""
         self._revision += 1
         self._rendering = False
         self.predict_button.description = "Dự đoán"
@@ -302,6 +314,8 @@ class PredictionApp:
         else:
             self._show_notice("Số liệu cá thể đã đổi. Bấm Dự đoán để cập nhật.")
         self._pending_chart()
+        if acknowledge:
+            self._acknowledge_choices()
 
     def _pending_chart(self):
         section = self.section.value
