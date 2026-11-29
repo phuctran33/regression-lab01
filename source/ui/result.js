@@ -11,12 +11,29 @@ function render({ model, el }) {
     if (!link) return;
     if (event.target.closest(".pg-preset") && event.target.selectedIndex === 0) return;
     const field = event.target.closest("[data-field]")?.dataset.field;
-    if (field && event.target.validity.valid &&
-        event.target.valueAsNumber === JSON.parse(link.dataset.measurements)[field]) return;
+    const raw = event.target.value.trim();
+    if (field && /^[+-]?\d+(?:[.,]\d+)?$/.test(raw) &&
+        Number(raw.replace(",", ".")) === JSON.parse(link.dataset.measurements)[field]) return;
     link.remove();
   }
   el.ownerDocument.addEventListener("input", invalidateExport, {capture:true, signal:abort.signal});
   const output = document.createElement("div");
+  let reveal = false;
+  el.ownerDocument.addEventListener("click", event => {
+    if (!el.closest(".pg-summary")) return;
+    const panel = el.closest(".penguin-panel");
+    if (panel?.contains(event.target) && event.target.closest(".pg-switch")) {
+      panel.querySelector(".pg-view h3")?.focus();
+    }
+    const predict = event.target.closest(".pg-predict");
+    reveal = Boolean(predict && panel?.contains(predict) && panel.clientWidth <= 760 &&
+                     panel.querySelector('.pg-nav input[value="predict"]')?.checked);
+  }, {capture:true, signal:abort.signal});
+  el.ownerDocument.addEventListener("input", () => { reveal = false; }, {signal:abort.signal});
+  function revealResult() {
+    const title = output.querySelector(".pg-answer h3");
+    if (title && reveal) { reveal = false; title.focus(); }
+  }
   const status = document.createElement("div");
   status.className = "pg-sr-only";
   status.setAttribute("role", "status");
@@ -41,20 +58,15 @@ function render({ model, el }) {
     }
     const jump = event.target.closest(".pg-jump");
     if (!jump) return;
-    const targets = {chart: ".pg-view .pg-views input:checked", predict: ".pg-command button:not(.pg-reset)",
-                     result: ".pg-answer h3"};
+    const targets = {chart: ".pg-view .pg-views input:checked"};
     const panel = el.closest(".penguin-panel");
     const visible = [...panel.querySelectorAll(targets[jump.dataset.target])].find(node => node.getClientRects().length);
     (visible || panel.querySelector(".pg-view h3"))?.focus();
   });
   function show() {
     // Editing a measurement must not move the form underneath the pointer.
-    const previous = output.querySelector(".pg-answer, .pg-notice");
-    const height = previous ? output.getBoundingClientRect().height : 0;
     const wasOpen = output.querySelector("details")?.open;
     output.innerHTML = model.get("value");
-    const notice = output.querySelector(".pg-notice");
-    if (notice && height) notice.style.minHeight = height + "px";
     const details = output.querySelector("details");
     if (details && wasOpen) details.open = true;
   }
@@ -64,6 +76,7 @@ function render({ model, el }) {
   }
   model.on("change:value", show);
   model.on("change:announcement", announce);
+  model.on("change:completed", revealResult);
   model.on("change:reset_count", closeDetails);
   show();
   announce();
@@ -71,6 +84,7 @@ function render({ model, el }) {
     abort.abort();
     model.off("change:value", show);
     model.off("change:announcement", announce);
+    model.off("change:completed", revealResult);
     model.off("change:reset_count", closeDetails);
   };
 }

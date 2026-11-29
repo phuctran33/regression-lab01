@@ -24,7 +24,9 @@ def number(value, digits=1):
 def table(headers, rows):
     heading = "".join(f'<th scope="col">{escape(str(h))}</th>' for h in headers)
     body = "".join("<tr>" + "".join(f"<td>{escape(str(v))}</td>" for v in row) + "</tr>" for row in rows)
-    return f"<details><summary>Xem số liệu của biểu đồ</summary><table><thead><tr>{heading}</tr></thead><tbody>{body}</tbody></table></details>"
+    return (f'<details><summary>Xem số liệu của biểu đồ</summary><div class="pg-table-scroll" role="region" '
+            f'aria-label="Bảng số liệu · {escape(str(headers[0]))}" tabindex="0"><table><thead><tr>{heading}</tr>'
+            f'</thead><tbody>{body}</tbody></table></div></details>')
 
 
 class Mark(NamedTuple):
@@ -35,17 +37,21 @@ class Mark(NamedTuple):
     axis: int = 0
 
 
-def finish(fig, marks, *, categorical_x=False, categorical_y=False, selected=0):
+def finish(fig, marks, *, categorical_x=False, categorical_y=False, selected=0, takeaway=""):
     """Draw the same artists on wide and narrow canvases, retaining both sets of labels."""
     def tick(value, _position):
         return number(value, 0 if float(value).is_integer() else 1).replace("-", "−")
 
+    fig.set_facecolor("#fffefb")
     for ax in fig.axes:
+        ax.set_facecolor("#fffefb")
+        ax.xaxis.label.set_color("#254746")
+        ax.yaxis.label.set_color("#254746")
         ax.spines[["top", "right", "left"]].set_visible(False)
         ax.spines["bottom"].set_color("#a0b4c3")
         ax.tick_params(colors="#384f65", labelsize=9, length=0, pad=5)
         ax.set_axisbelow(True)
-        ax.grid(axis="x" if categorical_y else "y", color="#d8e3eb", linewidth=.7)
+        ax.grid(axis="x" if categorical_y else "y", color="#d3dfd9", linewidth=.65)
         if not categorical_y:
             ax.yaxis.set_major_formatter(FuncFormatter(tick))
         if not categorical_x:
@@ -67,21 +73,24 @@ def finish(fig, marks, *, categorical_x=False, categorical_y=False, selected=0):
 
     wide, wide_coords = capture()
 
-    fig.set_size_inches(3.05, 4.55 if len(fig.axes) > 1 else 3.25)
+    fig.set_size_inches(3.25, 4.7 if len(fig.axes) > 1 else 3.35)
     for ax in fig.axes:
+        ax.tick_params(labelsize=10, pad=3)
+        ax.xaxis.label.set_size(10.5)
+        ax.yaxis.label.set_size(10.5)
         if not categorical_x:
             ax.xaxis.set_major_locator(MaxNLocator(4))
         legend = ax.get_legend()
         if legend is not None and len(legend.get_texts()) > 1:
             ax.legend(loc="lower left", bbox_to_anchor=(0, 1.02, 1, .1), mode="expand",
-                      ncols=2, frameon=False, fontsize=8, handlelength=1.3,
+                      ncols=2, frameon=False, fontsize=9.5, handlelength=1.15,
                       handletextpad=.35, borderaxespad=0, columnspacing=.7)
         if ax.get_aspect() == 1:
             ax.xaxis.set_major_locator(MaxNLocator(3))
             ax.yaxis.set_major_locator(MaxNLocator(4))
     compact, compact_coords = capture()
     return wide, compact, dict(labels=[[m.title, m.detail] for m in marks], wide=wide_coords,
-                              compact=compact_coords, selected=int(selected))
+                              compact=compact_coords, selected=int(selected), takeaway=takeaway)
 
 
 def trend_plot(selected, feature, labels, point, values, estimate, trends, support, radius):

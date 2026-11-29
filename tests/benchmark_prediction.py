@@ -2,7 +2,9 @@
 import argparse
 import json
 import re
+from statistics import median
 from time import perf_counter
+from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -51,12 +53,12 @@ def measure(page, url, repetitions):
         expect(plot).to_have_attribute("alt", re.compile(alt))
 
     def restore():
-        app.get_by_role("button", name="Khôi phục mặc định").evaluate("b=>b.click()")
+        app.get_by_role("button", name="Đặt lại").evaluate("b=>b.click()")
         expect(plot).to_have_attribute("alt", re.compile("Dự đoán theo"))
         expect(mass).to_have_text("3.571,7 g")
 
     for _ in range(repetitions):
-        app.get_by_role("spinbutton").first.fill("196")
+        app.locator(".pg-measure input[inputmode=decimal]").first.fill("196")
         result.wait_for(state="detached")
         for label, action in (("predict", predict), ("model_and_predict", change_model),
                               ("compare_tab", lambda: tab("So sánh mô hình", "Conformal")),
@@ -87,17 +89,59 @@ def measure(page, url, repetitions):
     return times
 
 
+def presentation_trials(browser, url, count):
+    trials = []
+    for _ in range(count):
+        context = browser.new_context(viewport={"width":1366, "height":768}, service_workers="block")
+        external = []
+        def local_only(route):
+            address = route.request.url
+            if address.startswith(("blob:", "data:")) or urlsplit(address).netloc == urlsplit(url).netloc:
+                route.continue_()
+            else:
+                external.append(address)
+                route.abort()
+        context.route("**/*", local_only)
+        page = context.new_page()
+        try:
+            start = perf_counter()
+            page.goto(url, wait_until="commit", timeout=180_000)
+            app = page.locator(".penguin-panel")
+            mass = app.locator(".pg-mass")
+            expect(mass).to_have_text("3.571,7 g", timeout=180_000)
+            opened = perf_counter()-start
+            app.locator('[data-field="flipper_length_mm"] input:not([type=range])').fill("196")
+            expect(mass).to_have_count(0)
+            start = perf_counter()
+            app.get_by_role("button", name="Dự đoán", exact=True).click()
+            expect(mass).to_have_text("3.559,2 g")
+            predicted = perf_counter()-start
+            start = perf_counter()
+            app.locator('.pg-nav label:has(input[value="verify"])').click()
+            expect(app.locator(".pg-chart img")).to_have_attribute("alt", re.compile("67/69"))
+            trials.append(dict(open_s=round(opened,3), predict_ms=round(1000*predicted),
+                               chart_ms=round(1000*(perf_counter()-start))))
+            assert not external, external
+        finally:
+            context.close()
+    return dict(trials=trials, median={k:median(row[k] for row in trials) for k in trials[0]})
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("url", help="URL of a disposable notebook in a local JupyterLab with --expose-app-in-browser")
     parser.add_argument("--repetitions", default=3, type=int)
+    parser.add_argument("--presentation", action="store_true", help="Measure fresh offline Voilà sessions")
     args = parser.parse_args()
     if args.repetitions < 1:
         parser.error("--repetitions must be positive")
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chromium")
         try:
-            page = browser.new_page(viewport={"width": 1366, "height": 768})
-            print(json.dumps({"engine": browser.version, **measure(page, args.url, args.repetitions)}, indent=2))
+            if args.presentation:
+                measurement = presentation_trials(browser, args.url, args.repetitions)
+            else:
+                measurement = measure(browser.new_page(viewport={"width":1366,"height":768}), args.url, args.repetitions)
+            print(json.dumps({"engine": browser.version, **measurement}, indent=2))
         finally:
             browser.close()

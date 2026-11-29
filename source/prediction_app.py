@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 import traitlets
 
-from .analysis.uncertainty import LEVELS, MODULES, fit_calibrated, interval_summary, proper_calibration_split
+from .analysis.uncertainty import MODULES, fit_calibrated, interval_summary, proper_calibration_split
 from .evaluation import fit_ols_inference, ols_prediction_intervals
 from .modeling import CATEGORICAL, FEATURES, TARGET, regression_metrics
 from . import prediction_evidence as evidence
@@ -44,8 +44,13 @@ class Measurement(anywidget.AnyWidget):
 class Anatomy(anywidget.AnyWidget):
     _esm = ASSETS / "anatomy.js"
     svg = traitlets.Unicode((ASSETS / "anatomy.svg").read_text()).tag(sync=True)
+    art = traitlets.Dict({
+        name: "data:image/webp;base64," + b64encode((ASSETS / "specimens" / (name.lower()+".webp")).read_bytes()).decode("ascii")
+        for name in ("Adelie", "Chinstrap", "Gentoo")
+    }).tag(sync=True)
     species = traitlets.Unicode().tag(sync=True)
     values = traitlets.Dict().tag(sync=True)
+    reset_count = traitlets.Int().tag(sync=True)
 
 
 class FigurePicker(anywidget.AnyWidget):
@@ -62,12 +67,14 @@ class Chart(anywidget.AnyWidget):
     compact = traitlets.Bytes().tag(sync=True)
     inspection = traitlets.Dict().tag(sync=True)
     description = traitlets.Unicode().tag(sync=True)
+    reset_count = traitlets.Int().tag(sync=True)
 
 
 class Result(anywidget.AnyWidget):
     _esm = ASSETS / "result.js"
     value = traitlets.Unicode().tag(sync=True)
     announcement = traitlets.Unicode().tag(sync=True)
+    completed = traitlets.Int().tag(sync=True)
     reset_count = traitlets.Int().tag(sync=True)
 
 
@@ -100,11 +107,11 @@ class PredictionApp:
                 self.performance["full", name] = regression_metrics(test[TARGET], prediction)
             for name, fitted in self.calibrated.items():
                 self.calibration_scores[name] = np.abs(calibration[TARGET] - fitted.predictor.predict(calibration[FEATURES]))
-                for level in LEVELS:
-                    point, low, high = fitted.interval(test[FEATURES], level)
+                point = fitted.predictor.predict(test[FEATURES])
+                metrics = regression_metrics(test[TARGET], point)
+                for level, radius in fitted.radii.items():
                     self.performance[name, level] = {
-                        **regression_metrics(test[TARGET], point),
-                        **interval_summary(test[TARGET], low, high),
+                        **metrics, **interval_summary(test[TARGET], point-radius, point+radius),
                     }
                 self.predictions["conformal", name] = point
                 self.residuals["conformal", name] = test[TARGET] - point
@@ -113,9 +120,9 @@ class PredictionApp:
         self._revision = 0
         self._rendering = False
         self.rendered = False
-        modes = [("Benchmark · toàn bộ train", "full")]
+        modes = [("Benchmark", "full")]
         if self.calibrated:
-            modes.insert(0, ("Dự đoán cá thể · conformal", "conformal"))
+            modes.insert(0, ("Khoảng cá thể", "conformal"))
         self.protocol = widgets.Dropdown(options=modes, description="Chế độ")
         self.level = widgets.Dropdown(options=[("90%", .90), ("95%", .95)], value=.95,
                                       description="Mức bao phủ")
@@ -128,7 +135,7 @@ class PredictionApp:
         self.view = FigurePicker(options=views)
         self.compare = widgets.Checkbox(value=len(models) > 1 and not self.calibrated,
                                         description="So sánh các mô hình sẵn sàng", indent=False)
-        self.predict_button = widgets.Button(description="Dự đoán")
+        self.predict_button = widgets.Button(description="Dự đoán").add_class("pg-predict")
         self.result = Result()
         self.chart = Chart().add_class("pg-chart")
         self.caption = Result()
@@ -147,8 +154,8 @@ class PredictionApp:
 
         self.defaults = {key: c.value for key, c in self.controls.items()}
         self.presets = evidence.demo_rows(train)
-        self.preset = widgets.Dropdown(description="Cá thể mẫu", options=["Tùy chỉnh", *self.presets]).add_class("pg-preset")
-        self.reset_button = widgets.Button(description="Khôi phục mặc định").add_class("pg-reset")
+        self.preset = widgets.Dropdown(description="Chọn cá thể mẫu", options=["Tùy chỉnh", *self.presets]).add_class("pg-preset")
+        self.reset_button = widgets.Button(description="Đặt lại").add_class("pg-reset")
         sections = [("Dự đoán cá thể", "predict")]
         if self.residuals:
             sections.append(("So sánh mô hình", "compare"))
@@ -162,29 +169,28 @@ class PredictionApp:
             '<header class="pg-heading" lang="vi">'
             f'<img class="pg-shore" src="data:image/jpeg;base64,{shore}" alt="">'
             '<div><h2 lang="en">Palmer <em>Penguins</em></h2>'
-            '<p>Ước lượng khối lượng từ ba số đo, loài và giới tính.</p></div></header>')
+            '<p>Dự đoán khối lượng từ số đo, loài và giới tính.</p></div>'
+            '<button type="button" class="pg-preview" aria-label="Xem mẫu vật"><img alt=""></button></header>')
         self.anatomy = Anatomy()
-        specimen = widgets.HTML('<h3>Cá thể khảo sát</h3>')
-        self.form_predict = widgets.Button(description="Tính từ số đo").add_class("pg-form-predict")
-        traitlets.dlink((self.predict_button, "disabled"), (self.form_predict, "disabled"))
-        self.form_predict.on_click(self._render)
-        jump = Result(value='<button type="button" class="pg-jump" data-target="predict">Đến nút dự đoán</button>'
-                            '<button type="button" class="pg-jump" data-target="result">Đọc kết quả dự đoán</button>')
         self.form = widgets.VBox([
-            specimen, self.preset,
+            self.preset,
             widgets.Box([self.controls["species"], self.controls["sex"]]).add_class("pg-pair"),
             *[self.controls[f] for f in self.numeric_features],
-            self.form_predict, jump.add_class("pg-jump-host"),
         ]).add_class("pg-form")
-        settings = widgets.Box([self.protocol, self.model_picker, self.level,
-                                self.predict_button, self.reset_button]).add_class("pg-command")
+        settings = widgets.Box([self.model_picker, self.protocol, self.level, self.predict_button,
+                                self.reset_button]).add_class("pg-command")
+        self.switch_mode = widgets.Button(description="Chuyển sang Khoảng cá thể").add_class("pg-switch")
+        self.switch_mode.on_click(lambda _: setattr(self.protocol, "value", "conformal"))
         self.figure_title = widgets.HTML("<h3>Xu hướng khối lượng</h3>")
+        self.reading = widgets.HTML().add_class("pg-takeaway")
         self.figure_panel = widgets.VBox([
-            self.figure_title, self.view, self.reliability, self.feature_picker, self.compare, self.chart, self.caption,
+            self.figure_title, self.reading, self.switch_mode, self.view, self.reliability, self.feature_picker,
+            self.compare, self.chart, self.caption,
         ]).add_class("pg-view")
-        self.body = widgets.Box([self.result.add_class("pg-summary"), self.form, self.anatomy, self.figure_panel]).add_class("pg-layout")
+        self.body = widgets.Box([self.form, settings, self.result.add_class("pg-summary"), self.anatomy,
+                                 self.figure_panel]).add_class("pg-layout")
         self.glossary = Result(value=(ASSETS / "glossary.html").read_text(encoding="utf-8"))
-        self.panel = widgets.VBox([header, self.section, settings, self.body, self.glossary],
+        self.panel = widgets.VBox([header, self.section, self.body, self.glossary],
                                   layout=widgets.Layout(width="100%", max_width="1140px", margin="0"))
         self.panel.add_class("penguin-panel")
         self.protocol.observe(self._change_protocol, names="value")
@@ -235,15 +241,17 @@ class PredictionApp:
         self._input_changed()
         self._change_view()
         self._render()
-        for output in (self.result, self.caption, self.glossary):
+        for output in (self.result, self.caption, self.glossary, self.anatomy, self.chart):
             output.reset_count += 1
 
     def _change_protocol(self, _change=None):
         conformal = self.protocol.value == "conformal"
         names = self.calibrated if conformal else self.models
         current = self.model_picker.value
-        self.model_picker.options = [(MODEL_NAMES.get(n, n), n) for n in names]
-        self.model_picker.value = current if current in names else next(iter(names), None)
+        options = tuple((MODEL_NAMES.get(n, n), n) for n in names)
+        if self.model_picker.options != options:
+            self.model_picker.options = options
+            self.model_picker.value = current if current in names else next(iter(names), None)
         self.level.disabled = not conformal
         self.compare.disabled = len(names) < 2
         self._input_changed()
@@ -266,11 +274,6 @@ class PredictionApp:
         self._rendering = False
         self.predict_button.description = "Dự đoán"
         self.rendered = False
-        with self.chart.hold_sync():
-            self.chart.value = b""
-            self.chart.compact = b""
-            self.chart.inspection = {}
-        self.caption.value = '<p class="pg-plot-placeholder" lang="vi">Biểu đồ chờ kết quả dự đoán.</p>'
         invalid = any(not self.controls[key].valid for key in self.numeric_features)
         self.predict_button.disabled = invalid or not self.models
         if not self.models:
@@ -278,11 +281,29 @@ class PredictionApp:
         elif invalid:
             self._show_notice("Kiểm tra số đo được đánh dấu trước khi dự đoán.")
         else:
-            self._show_notice("Bấm Dự đoán để cập nhật kết quả và biểu đồ.")
+            self._show_notice("Số liệu cá thể đã đổi. Bấm Dự đoán để cập nhật.")
+        self._pending_chart()
+
+    def _pending_chart(self):
+        section = self.section.value
+        individual = ((section == "predict" and self.view.value == "trend")
+                      or (section == "compare" and self.protocol.value == "conformal"))
+        if individual or not self.model_picker.value:
+            with self.chart.hold_sync():
+                self.chart.description = ""
+                self.chart.value, self.chart.compact, self.chart.inspection = b"", b"", {}
+            self.reading.value = "Bấm Dự đoán để xem biểu đồ của cá thể này."
+            self.caption.value = ""
+        else:
+            revision = self._revision
+            plot = self._analysis_plot(None, self.model_picker.value)
+            if revision == self._revision:
+                self._publish_chart(*plot)
 
     def _change_view(self, _change=None):
         if self._batch:
             return
+        self._revision += 1
         section = self.section.value
         predict = section == "predict"
         trend = predict and self.view.value == "trend"
@@ -294,6 +315,7 @@ class PredictionApp:
                  "verify": "Bao phủ và độ rộng" if self.reliability.value == "width" else "Khoảng dự đoán trên tập test",
                  "method": "Từ sai số hiệu chỉnh đến khoảng cá thể"}[section]
         self.figure_title.value = f'<h3 tabindex="-1">{title}</h3>'
+        self.switch_mode.layout.display = "" if section in ("verify", "method") and not conformal else "none"
         self.form.layout.display = "" if predict else "none"
         self.anatomy.layout.display = "" if predict else "none"
         if predict:
@@ -306,6 +328,8 @@ class PredictionApp:
         self.compare.layout.display = "" if trend else "none"
         if self.rendered or self._rendering:
             self._render()
+        else:
+            self._pending_chart()
 
     def _analysis_plot(self, point, name):
         section = self.section.value
@@ -327,7 +351,7 @@ class PredictionApp:
                     return (b"", b"", {}), "Benchmark", "Bảng đối chiếu CV và bootstrap chưa có cho tập dữ liệu này."
                 plot = evidence.benchmark_plot(self.benchmark, self.models, len(self.test))
             elif section in ("verify", "method") and mode != "conformal":
-                return (b"", b"", {}), "Hướng dẫn", "Chọn chế độ Dự đoán cá thể · conformal và bấm Dự đoán để xem kết quả hiệu chỉnh."
+                return (b"", b"", {}), "Benchmark dùng toàn bộ tập huấn luyện. Chuyển chế độ để xem các khoảng đã hiệu chỉnh.", ""
             elif section == "method":
                 plot = evidence.method_plot(self.calibration_scores[name], name, level, len(self.train), len(self.test))
             elif section == "verify" and self.reliability.value == "width":
@@ -405,22 +429,10 @@ class PredictionApp:
             self.result.value = result
             spoken = f"{name}, khối lượng dự đoán {number(estimate[name])} g."
             self.result.announcement = f"{spoken} {interval_text} {alt}".strip()
-            help_key = self.section.value if self.section.value != "predict" else self.view.value
-            help_text = {
-                "compare": ("Độ rộng và MAE", "Độ rộng là khoảng cách giữa hai cận. MAE là trung bình độ lệch tuyệt đối trên test.") if conformal else ("ΔMAE và CI bootstrap", "Mỗi lượt bootstrap lấy lại cùng ID cho cả hai mô hình. CI chứa 0 nếu dữ liệu tương thích với chênh lệch bằng 0."),
-                "verify": ("Mục tiêu và bao phủ thực nghiệm", "Mục tiêu là mức chọn trước khi hiệu chỉnh. Bao phủ thực nghiệm là tỷ lệ khối lượng thật nằm giữa hai cận trên các cá thể test."),
-                "method": ("Hiệu chỉnh khoảng", "Xếp sai số tuyệt đối trên các mẫu hiệu chỉnh độc lập với bước fit. Hạng được chọn xác định bán kính."),
-                "actual": ("MAE, RMSE và R²", "MAE là độ lớn sai lệch trung bình. RMSE cho trọng số lớn hơn với sai lệch lớn. R² so sai số bình phương với mốc dự đoán trung bình."),
-                "hist": ("Dấu của phần dư", "Thực tế trừ dự đoán. Phần dư dương là trường hợp mô hình dự đoán thấp."),
-                "box": ("Cách đọc hộp", "Hai mép hộp là Q1 và Q3. Vạch giữa là trung vị sai số tuyệt đối của loài."),
-                "trend": ("Cách đọc xu hướng", "Mỗi dự đoán trên đường chỉ thay một biến. Điểm quan sát train có thể khác nhau ở cả năm biến."),
-            }[help_key]
-            self.caption.value = (f'<div lang="vi" class="pg-caption">{caption}'
-                                  f'<details class="pg-help"><summary>{help_text[0]}</summary>{help_text[1]}</details></div>')
-            with self.chart.hold_sync():
-                self.chart.description = alt
-                self.chart.value, self.chart.compact, self.chart.inspection = image
+            self._publish_chart(image, alt, caption)
             self.rendered = True
+            if _button is self.predict_button:
+                self.result.completed += 1
         except ValueError:
             if revision != self._revision:
                 return
@@ -432,9 +444,38 @@ class PredictionApp:
                 self.predict_button.description = "Dự đoán"
                 self.predict_button.disabled = False
 
+    def _publish_chart(self, image, alt, caption):
+        conformal = self.protocol.value == "conformal"
+        takeaway = image[2].get("takeaway") or alt
+        reading = f"<p>{escape(takeaway)}</p>"
+        if conformal and self.section.value == "method":
+            n = len(self.calibration_scores[self.model_picker.value])
+            stages = ((len(self.train)-n, "huấn luyện"), (n, "hiệu chỉnh"), (len(self.test), "kiểm tra"))
+            reading = '<ol class="pg-stages">' + ''.join(
+                f'<li><strong>{count}</strong> {label}</li>' for count, label in stages) + '</ol>' + reading
+        self.reading.value = reading
+        help_key = self.section.value if self.section.value != "predict" else self.view.value
+        help_text = {
+            "compare": ("Độ rộng và MAE", "Độ rộng là khoảng cách giữa hai cận. MAE là trung bình độ lệch tuyệt đối trên test.") if conformal else ("ΔMAE và CI bootstrap", "Mỗi lượt bootstrap lấy lại cùng ID cho cả hai mô hình. CI chứa 0 nếu dữ liệu tương thích với chênh lệch bằng 0."),
+            "verify": ("Mục tiêu và bao phủ thực nghiệm", "Mục tiêu là mức chọn trước khi hiệu chỉnh. Bao phủ thực nghiệm là tỷ lệ khối lượng thật nằm giữa hai cận trên các cá thể test."),
+            "method": ("Hiệu chỉnh khoảng", "Xếp sai số tuyệt đối trên các mẫu hiệu chỉnh độc lập với bước fit. Hạng được chọn xác định bán kính."),
+            "actual": ("MAE, RMSE và R²", "MAE là độ lớn sai lệch trung bình. RMSE cho trọng số lớn hơn với sai lệch lớn. R² so sai số bình phương với mốc dự đoán trung bình."),
+            "hist": ("Dấu của phần dư", "Thực tế trừ dự đoán. Phần dư dương là trường hợp mô hình dự đoán thấp."),
+            "box": ("Cách đọc hộp", "Hai mép hộp là Q1 và Q3. Vạch giữa là trung vị sai số tuyệt đối của loài."),
+            "trend": ("Cách đọc xu hướng", "Mỗi dự đoán trên đường chỉ thay một biến. Điểm quan sát train có thể khác nhau ở cả năm biến."),
+        }[help_key]
+        caption = caption.removeprefix(alt).lstrip()
+        self.caption.value = (f'<div lang="vi" class="pg-caption">{caption}'
+                              f'<details class="pg-help"><summary>{help_text[0]}</summary>{help_text[1]}</details></div>')
+        if not image[0] and not caption:
+            self.caption.value = ""
+        with self.chart.hold_sync():
+            self.chart.description = alt
+            self.chart.value, self.chart.compact, self.chart.inspection = image
+
     def _interval_html(self, title, bounds, point):
         low, high = bounds
-        numbers = f'<span class="pg-bounds">{number(low)} g đến {number(high)} g</span>'
+        numbers = f'<span class="pg-bounds">{number(low)}–{number(high)} g</span>'
         if not all(isfinite(v) for v in bounds):
             return f'<div class="pg-band">{title}{numbers}</div>'
         # All models use the same graduated mass axis. Extend it for extrapolated limits.
@@ -460,10 +501,10 @@ class PredictionApp:
         if bounds is not None:
             level = self.level.value
             interval_text = f"Khoảng cá thể {level:.0%} từ {number(bounds[0])} đến {number(bounds[1])} g."
-            band = self._interval_html(f"Khoảng cá thể {level:.0%}", bounds, estimate[name])
-            evidence = (f'<div><dt>Bao phủ thực nghiệm</dt><dd>{number(100 * info["coverage"])}%'
-                        f'<small>{info["n"] - info["outside"]}/{info["n"]} cá thể test nằm trong khoảng</small></dd></div>')
-            detail = (f'Mô hình học từ {len(support)} cá thể và hiệu chỉnh trên {len(self.train) - len(support)} cá thể khác. '
+            band = self._interval_html(f"Khoảng cá thể · mục tiêu {level:.0%}", bounds, estimate[name])
+            evidence = (f'<div><dt>Bao phủ thực nghiệm</dt><dd>{info["n"] - info["outside"]}/{info["n"]} '
+                        f'cá thể test nằm trong khoảng ({number(100 * info["coverage"])}%)</dd></div>')
+            detail = (f'Split conformal dùng mô hình học từ {len(support)} cá thể và hiệu chỉnh trên {len(self.train) - len(support)} cá thể khác. '
                       f'Mức {level:.0%} là mục tiêu bao phủ chung cho các cá thể có thể trao đổi được. '
                       f'Độ rộng {number(info["width_g"])} g cố định với mô hình và mức đã chọn. '
                       f'Tỷ lệ quan sát dùng {info["n"]} mẫu test, có thể khác giữa các loài.')
@@ -481,8 +522,8 @@ class PredictionApp:
             elif self.calibrated:
                 detail += ' Chọn chế độ dự đoán cá thể để xem khoảng conformal.'
         if info is not None:
-            evidence += (f'<div><dt>Sai số tuyệt đối trung bình</dt><dd>{number(info["MAE (g)"])} g'
-                         f'<small>Trên {len(self.test)} cá thể test</small></dd></div>')
+            evidence += (f'<div><dt>MAE trên tập test</dt><dd>{number(info["MAE (g)"])} g'
+                         '</dd></div>')
         species = point["species"].iloc[0]
         sex = point["sex"].iloc[0]
         result = (f'<section class="pg-answer" lang="vi"><div class="pg-readout"><div class="pg-point">'

@@ -1,6 +1,7 @@
 """Launch the notebook prediction interface locally with python -m source.present."""
 import os
 import sys
+from base64 import b64encode
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -24,6 +25,7 @@ def presentation_notebook():
             cell.source = "%%capture\n" + cell.source
         notebook.cells.append(cell)
     notebook.metadata.kernelspec = dict(name="python3", display_name="Python 3", language="python")
+    notebook.metadata.palmer_preview = b64encode((ROOT / "source/ui/specimens/preview.webp").read_bytes()).decode("ascii")
     notebook.metadata.pop("widgets", None)
     return notebook
 

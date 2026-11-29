@@ -82,6 +82,7 @@ def interval_plot(rows, level, selected):
         ax.plot([row.low, row.high], [y, y], "|", color=color, ms=11)
         ax.plot(row.pred, y, marker=marker, color=color, ms=8)
         if name == selected:
+            ax.axhspan(y-.33, y+.33, color="#ebf2ec", zorder=0)
             ax.plot(row.pred, y, "o", mfc="none", mec="#163b39", ms=13)
     ax.set_yticks(range(len(rows)), rows.index)
     ax.invert_yaxis()
@@ -95,7 +96,9 @@ def interval_plot(rows, level, selected):
              number(100*r.coverage)+"%", number(r.mae)] for n, r in rows.iterrows()]
     marks = [Mark(r.pred, i, f"{n} · mục tiêu {level:.0%}", f"{number(r.pred)} g · Khoảng {number(r.low)}–{number(r.high)} g · Rộng {number(r.width)} g · Bao phủ {number(100*r.coverage)}% · MAE {number(r.mae)} g")
              for i, (n, r) in enumerate(rows.iterrows())]
-    return finish(fig, marks, categorical_y=True, selected=rows.index.get_loc(selected)), alt, alt + note + table(
+    takeaway = (f"Điểm dự đoán chênh tối đa {number(rows.pred.max()-rows.pred.min())} g. "
+                f"Độ rộng khoảng từ {number(rows.width.min())} đến {number(rows.width.max())} g.")
+    return finish(fig, marks, categorical_y=True, selected=rows.index.get_loc(selected), takeaway=takeaway), alt, alt + note + table(
         ["Mô hình", "Điểm (g)", "Cận dưới (g)", "Cận trên (g)", "Rộng (g)", "Bao phủ test", "MAE (g)"], data)
 
 
@@ -141,9 +144,16 @@ def heldout_plot(rows, name, level):
     data = [[i, number(r.actual), number(r.pred), number(r.low), number(r.high),
              "Trong" if r.inside else "Ngoài"] for i, r in rows.iterrows()]
     note = " Dấu × đánh dấu cá thể ngoài khoảng. Thứ tự trên trục ngang và trong bảng xếp theo dự đoán, từ nhẹ đến nặng."
-    marks = [Mark(j, r.actual, f"{name} · ID {idx} · {r.species}", f"Thực {number(r.actual)} g · Dự đoán {number(r.pred)} g · Phần dư {number(r.residual)} g · |Sai số| {number(abs(r.residual))} g · Khoảng {level:.0%} {number(r.low)}–{number(r.high)} g · Rộng {number(r.high-r.low)} g · {'Trong' if r.inside else 'Ngoài'} khoảng")
+    marks = [Mark(j, r.actual, f"{name} · ID {idx} · {r.species}",
+                  f"ID {idx} · {'Trong' if r.inside else 'Ngoài'} khoảng · Thực {number(r.actual)} g · "
+                  f"Dự đoán {number(r.pred)} g · Khoảng {number(r.low)}–{number(r.high)} g")
              for j, (idx, r) in enumerate(rows.iterrows(), 1)]
-    return finish(fig, marks), alt, alt + note + table(["ID", "Thực (g)", "Dự đoán (g)", "Dưới (g)", "Trên (g)", "Vị trí"], data)
+    takeaway = f"{inside.sum()}/{len(rows)} trong khoảng · {sum(~inside)} ngoài khoảng ({name}, mục tiêu {level:.0%})."
+    image = finish(fig, marks, takeaway=takeaway)
+    image[2]["extra"] = [f"Phần dư {number(r.residual)} g · Sai số tuyệt đối {number(abs(r.residual))} g · "
+                         f"Độ rộng {number(r.high-r.low)} g" for r in rows.itertuples()]
+    image[2]["outside"] = np.flatnonzero(~inside).tolist()
+    return image, alt, alt + note + table(["ID", "Thực (g)", "Dự đoán (g)", "Dưới (g)", "Trên (g)", "Vị trí"], data)
 
 
 def actual_plot(rows, name, metrics, protocol):
@@ -172,10 +182,13 @@ def benchmark_plot(data, names, n):
     fig, ax = canvas()
     names = list(names)
     contrasts = [(name, data["paired_delta_mae"][name]) for name in names if name in data["paired_delta_mae"]]
-    ax.axvline(0, color="#384f65", lw=1.3, ls="--")
+    ax.axvline(0, color="#263c38", lw=2.2, ls="--", label="ΔMAE = 0")
+    legend(ax, 1)
     for i, (name, c) in enumerate(contrasts):
-        ax.hlines(i, c["ci_low_g"], c["ci_high_g"], color="#23646a", lw=3)
-        ax.plot(c["delta_g"], i, "D", color="#214568")
+        color, _, marker = STYLES.get(name, ("#23646a", "-", "o"))
+        ax.hlines(i, c["ci_low_g"], c["ci_high_g"], color=color, lw=2.6)
+        ax.plot([c["ci_low_g"], c["ci_high_g"]], [i,i], "|", color=color, ms=9)
+        ax.plot(c["delta_g"], i, marker=marker, color=color, ms=7)
     ax.set_yticks(range(len(contrasts)), [name for name, _ in contrasts])
     ax.invert_yaxis()
     ax.margins(y=.3)
@@ -194,7 +207,8 @@ def benchmark_plot(data, names, n):
     paired = [[name, *[number(c[k], 2) for k in ("delta_g", "ci_low_g", "ci_high_g")]] for name, c in contrasts]
     marks = [Mark(c["delta_g"], i, f"{n} so với OLS", f"ΔMAE {number(c['delta_g'],2)} g · CI 95% [{number(c['ci_low_g'],2)}; {number(c['ci_high_g'],2)}] g")
              for i, (n, c) in enumerate(contrasts)]
-    return finish(fig, marks, categorical_y=True), alt, (alt + " Δ âm là giảm MAE. Đọc cả độ lớn theo gram và độ bất định. Chọn chế độ conformal để so khoảng cho cùng một cá thể. "
+    takeaway = ("Chưa thấy mô hình nào giảm MAE rõ rệt so với OLS." if contrasts and containing == len(contrasts) else alt)
+    return finish(fig, marks, categorical_y=True, takeaway=takeaway), alt, (alt + " Δ âm là giảm MAE. "
         "CV cố định giữ cấu hình đã chọn. Nested CV chọn lại trong từng fold train." + details +
         table(["So với OLS", "ΔMAE (g)", "CI dưới (g)", "CI trên (g)"], paired))
 
@@ -224,6 +238,6 @@ def method_plot(scores, name, level, n_train, n_test):
     flow = '<ol class="pg-method">' + ''.join(f"<li><strong>{title}</strong> {text}</li>" for title,text in steps) + "</ol>"
     marks = [Mark(i, v, f"{name} · hạng {i}/{n}", f"Sai số hiệu chỉnh {number(v)} g" + (" · Bán kính đã chọn" if i == k else ""))
              for i, v in enumerate(scores, 1)]
-    return finish(fig, marks, selected=min(k,n)-1), alt, (alt + flow + "Bao phủ biên áp dụng trên các cá thể có thể trao đổi được với mẫu hiệu chỉnh. "
+    return finish(fig, marks, selected=min(k,n)-1), alt, (alt + "<details><summary>Bảy bước, công thức chọn hạng và giả định</summary>" + flow + "Bao phủ biên áp dụng trên các cá thể có thể trao đổi được với mẫu hiệu chỉnh. "
         "Tỷ lệ có thể khác theo loài. Dữ liệu ít khiến tỷ lệ quan sát dao động. Tập test đã được nhóm đánh giá trước đây. "
-        "Đổi predictor cần hiệu chỉnh lại khoảng." + table(["Hạng", "|Phần dư| (g)"], [(i, number(v)) for i,v in enumerate(scores,1)]))
+        "Đổi predictor cần hiệu chỉnh lại khoảng.</details>" + table(["Hạng", "|Phần dư| (g)"], [(i, number(v)) for i,v in enumerate(scores,1)]))

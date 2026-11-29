@@ -161,3 +161,38 @@ class PredictionEvidenceTests(TestCase):
         self.assertIn("4/4", app.chart.description)
         self.assertIn("Nested CV",app.caption.value)
         self.assertIsNone(ev.verified_benchmark(self.test.iloc[::-1], {"OLS":app.predictions["full","OLS"]}))
+
+    def test_population_charts_follow_the_fit_even_with_an_unfinished_specimen(self):
+        app = self.app
+        app.protocol.value = "full"
+        app.section.value = "compare"
+        chart = bytes(app.chart.value)
+        self.assertTrue(chart.startswith(b"\x89PNG"))
+        self.assertIn("4/4", app.chart.description)
+        app.controls["bill_length_mm"].valid = False
+        app.model_picker.value = "M2"
+        self.assertEqual(chart, bytes(app.chart.value))
+        self.assertIn("Nested CV", app.caption.value)
+        self.assertNotIn("data:text/csv", app.result.value)
+        app.section.value = "verify"
+        self.assertEqual(app.chart.value, b"")
+        self.assertEqual(app.switch_mode.layout.display, "")
+        app.switch_mode.click()
+        app.level.value = .90
+        self.assertIn("62/69 trong khoảng · 7 ngoài khoảng", app.reading.value)
+        app.level.value = .95
+        self.assertIn("68/69 trong khoảng · 1 ngoài khoảng", app.reading.value)
+        self.assertTrue(app.predict_button.disabled)
+        self.assertFalse(app.rendered)
+
+    def test_decimal_edit_reaches_the_actual_predictor_and_export(self):
+        app = self.app
+        app.controls["bill_length_mm"].value = 44.7
+        app.predict_button.click()
+        uri = re.search(r'href="data:text/csv;charset=utf-8,([^"]+)"', app.result.value)
+        row, = csv.DictReader(StringIO(unquote(unescape(uri[1])).lstrip("\ufeff")))
+        frame = pd.DataFrame([{**app.defaults, "bill_length_mm": 44.7}])
+        point, lower, upper = app.calibrated["OLS"].interval(frame, .95)
+        self.assertEqual(float(row["bill_length_mm"]), 44.7)
+        np.testing.assert_allclose([float(row[k]) for k in ("prediction_g","lower_g","upper_g")],
+                                   [point[0], lower[0], upper[0]])

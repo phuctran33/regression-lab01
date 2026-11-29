@@ -7,8 +7,10 @@ function render({ model, el }) {
     <div class="pg-plot-stage"><img alt=""><span class="pg-halo" aria-hidden="true"></span>
       <span class="pg-point-tag" aria-hidden="true" hidden></span></div>
     <div class="pg-inspect-tools"><div class="pg-picker-field"><label>Điểm dữ liệu</label><select></select></div>
+      <button type="button" class="pg-pin" aria-pressed="false">Ghim điểm</button>
       <button type="button" class="pg-expand">Mở rộng biểu đồ</button></div>
-    <p class="pg-tip"></p><span class="pg-sr-only" role="status" aria-live="polite"></span>`;
+    <p class="pg-tip"></p><details class="pg-point-detail"><summary>Phần dư, sai số và độ rộng</summary><p></p></details>
+    <span class="pg-sr-only" role="status" aria-live="polite"></span>`;
   const dialog = document.createElement("dialog");
   dialog.className = "pg-chart-dialog";
   dialog.setAttribute("aria-label", "Biểu đồ mở rộng");
@@ -33,6 +35,14 @@ function render({ model, el }) {
   const expand = frame.querySelector(".pg-expand");
   const tip = frame.querySelector(".pg-tip");
   const status = frame.querySelector("[role=status]");
+  const pin = frame.querySelector(".pg-pin");
+  let pinned = false;
+  function setPinned(value) {
+    pinned = value;
+    pin.setAttribute("aria-pressed", String(value));
+    pin.textContent = value ? "Bỏ ghim" : "Ghim điểm";
+    tag.hidden = !value;
+  }
   let payload, currentBytes, url, positions = [], index = 0;
   function locate(i, announce = false, reveal = false) {
     if (!positions.length || !payload.labels[i]) return;
@@ -49,6 +59,9 @@ function render({ model, el }) {
     tag.dataset.side = x > .5 ? "left" : "right";
     tag.dataset.below = String(y < .15);
     tip.textContent = detail;
+    const extra = frame.querySelector(".pg-point-detail");
+    extra.hidden = !payload.extra?.[i];
+    extra.querySelector("p").textContent = payload.extra?.[i] || "";
     if (announce) status.textContent = title + ". " + detail;
   }
   function update() {
@@ -69,8 +82,10 @@ function render({ model, el }) {
     const next = model.get("inspection");
     if (payload !== next) {
       payload = next;
+      setPinned(false);
       index = payload.selected || 0;
-      const options = (payload.labels || []).map(([title], i) => new Option((i+1) + ". " + title, i));
+      const options = (payload.labels || []).map(([title], i) =>
+        new Option((i+1) + ". " + title + (payload.outside?.includes(i) ? " · × Ngoài khoảng" : ""), i));
       picker.replaceChildren(...options);
       tag.hidden = true;
       tip.textContent = status.textContent = "";
@@ -89,6 +104,7 @@ function render({ model, el }) {
     locate(index);
   }
   function point(event) {
+    if (pinned && event.type === "pointermove") return;
     const box = stage.getBoundingClientRect();
     const px = event.clientX-box.left, py = event.clientY-box.top;
     let best = -1, distance = event.type === "pointerdown" ? 34 : 23;
@@ -96,15 +112,19 @@ function render({ model, el }) {
       const d = Math.hypot(x*box.width-px, y*box.height-py);
       if (d < distance) { best = i; distance = d; }
     });
-    if (best >= 0) locate(best, event.type === "pointerdown", true);
-    else tag.hidden = true;
+    if (best >= 0) {
+      const same = best === index;
+      locate(best, event.type === "pointerdown", true);
+      if (event.type === "pointerdown") setPinned(!pinned || !same);
+    } else if (!pinned) tag.hidden = true;
   }
   stage.addEventListener("pointermove", point);
   stage.addEventListener("pointerdown", point);
-  stage.addEventListener("pointerleave", () => { tag.hidden = true; });
+  stage.addEventListener("pointerleave", () => { if (!pinned) tag.hidden = true; });
+  pin.addEventListener("click", () => setPinned(!pinned));
   picker.addEventListener("change", () => locate(+picker.value, true, true));
   frame.addEventListener("keydown", e => {
-    if (e.key === "Escape") tag.hidden = true;
+    if (e.key === "Escape") setPinned(false);
     else e.stopPropagation();
   });
   expand.addEventListener("click", () => {
@@ -122,10 +142,21 @@ function render({ model, el }) {
     update();
     if (!frame.hidden) expand.focus();
   });
-  const ro = new ResizeObserver(update);
+  let resizeFrame;
+  const ro = new ResizeObserver(() => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(update);
+  });
+  function reset() {
+    if (dialog.open) dialog.close();
+    setPinned(false);
+    frame.querySelector(".pg-point-detail").open = false;
+    locate(payload?.selected || 0);
+  }
   ro.observe(stage);
   model.on("change", update);
+  model.on("change:reset_count", reset);
   update();
-  return () => { ro.disconnect(); model.off("change", update); if (url) URL.revokeObjectURL(url); };
+  return () => { ro.disconnect(); cancelAnimationFrame(resizeFrame); model.off("change", update); model.off("change:reset_count", reset); if (url) URL.revokeObjectURL(url); };
 }
 export default { render };
