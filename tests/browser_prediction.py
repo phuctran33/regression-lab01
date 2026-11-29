@@ -119,6 +119,14 @@ def exercise(page, url, axe_path, evidence_dir=None, presentation=False, touch=F
         page.wait_for_timeout(150)
         assert app.evaluate("node => node.scrollWidth <= node.clientWidth + 1"), width
 
+    atlas = app.locator(".pg-atlas")
+    expect(atlas).to_have_attribute("data-frame", "encounter")
+    first_plate = atlas.locator(".pg-scene image").get_attribute("href")
+    atlas.get_by_role("button", name="Đo trên toàn thân").click()
+    expect(atlas).to_have_attribute("data-frame", "body")
+    assert atlas.locator(".pg-scene image").get_attribute("href") != first_plate
+    atlas.get_by_role("button", name="Xem chân dung").click()
+    expect(atlas).to_have_attribute("data-frame", "encounter")
     audit("desktop")
     shot("prediction-dashboard")
     for width,height in ((1920,1080),(1440,900),(1366,768),(1280,720)):
@@ -139,12 +147,22 @@ def exercise(page, url, axe_path, evidence_dir=None, presentation=False, touch=F
             app.locator(".pg-heading").evaluate("header => header.scrollIntoView({block:'start'})")
             pos = pick("Chọn cá thể mẫu").bounding_box()
             assert 0 <= pos["y"] <= 844-pos["height"], pos
-            preview = app.get_by_role("button", name="Xem các phép đo trên mẫu Adélie")
-            expect(preview).to_be_visible()
-            expect(preview.locator("img")).to_have_js_property("complete", True)
-            assert preview.locator("img").evaluate("n => n.naturalWidth") > 0
-            preview.click()
-            expect(app.locator(".pg-atlas .pg-chosen")).to_be_focused()
+            scene = app.locator(".pg-atlas")
+            assert scene.locator("image").get_attribute("href").startswith("data:image/webp;base64,")
+            portraits = scene.get_by_role("group", name="Chọn loài để quan sát")
+            expect(portraits.get_by_role("button")).to_have_count(3)
+            for species, title in (("Gentoo", "Gentoo"), ("Chinstrap", "Chinstrap"), ("Adelie", "Adélie")):
+                choice = portraits.get_by_role("button", name="Quan sát " + title)
+                expect(choice.locator("img")).to_have_js_property("complete", True)
+                assert choice.locator("img").evaluate("img => img.naturalWidth") > 0
+                choice.click()
+                expect(scene).to_have_attribute("data-species", species)
+                expect(choice).to_have_attribute("aria-pressed", "true")
+                expect(pick("Loài")).to_have_value(species)
+            mark = scene.locator('[data-measure="bill_depth_mm"]')
+            mark.locator(".pg-target").click()
+            expect(app.locator('[data-field="bill_depth_mm"] input[inputmode=decimal]')).to_be_focused()
+            expect(scene.locator(".pg-optics")).to_be_visible()
     viewport_check(1440,900)
     atlas = app.locator(".pg-atlas")
     expect(atlas).to_have_attribute("data-species","Adelie")
@@ -358,6 +376,8 @@ def exercise(page, url, axe_path, evidence_dir=None, presentation=False, touch=F
     select("Mức bao phủ",1)
     expect(app.locator(".pg-takeaway")).to_contain_text("hạng 54/55")
     expect(app.locator(".pg-stages")).to_contain_text("218 huấn luyện")
+    expect(app.locator(".pg-split")).to_contain_text("342 cá thể có nhãn")
+    expect(app.locator(".pg-calibrate li")).to_have_count(5)
     expect(rows()).to_have_count(55)
     caption.locator("summary").first.click()
     glossary=app.get_by_text("Tra cứu thuật ngữ thống kê",exact=True)
@@ -432,7 +452,7 @@ def exercise(page, url, axe_path, evidence_dir=None, presentation=False, touch=F
     viewport_check(390,844)
     if touch:
         field.focus()
-        atlas.locator('[data-measure="bill_length_mm"] text').first.tap()
+        atlas.locator('[data-measure="bill_length_mm"] .pg-target').tap()
         expect(app.locator('[data-field="bill_length_mm"] input[inputmode=decimal]')).to_be_focused()
         chip = stage.locator(".pg-halo")
         target = chip.evaluate("""e=>({x:e.parentElement.clientWidth*parseFloat(e.style.left)/100,

@@ -42,16 +42,16 @@ def finish(fig, marks, *, categorical_x=False, categorical_y=False, selected=0, 
     def tick(value, _position):
         return number(value, 0 if float(value).is_integer() else 1).replace("-", "−")
 
-    fig.set_facecolor("#fffefb")
+    fig.set_facecolor("#f8f8f2")
     for ax in fig.axes:
-        ax.set_facecolor("#fffefb")
-        ax.xaxis.label.set_color("#254746")
-        ax.yaxis.label.set_color("#254746")
+        ax.set_facecolor("#f8f8f2")
+        ax.xaxis.label.set_color("#283e49")
+        ax.yaxis.label.set_color("#283e49")
         ax.spines[["top", "right", "left"]].set_visible(False)
         ax.spines["bottom"].set_color("#a0b4c3")
         ax.tick_params(colors="#384f65", labelsize=9, length=0, pad=5)
         ax.set_axisbelow(True)
-        ax.grid(axis="x" if categorical_y else "y", color="#d3dfd9", linewidth=.65)
+        ax.grid(axis="x" if categorical_y else "y", color="#d5dcd9", linewidth=.65)
         if not categorical_y:
             ax.yaxis.set_major_formatter(FuncFormatter(tick))
         if not categorical_x:

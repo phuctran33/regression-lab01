@@ -26,11 +26,21 @@ MODEL_NAMES = {"OLS": "OLS · Tuyến tính", "M1": "M1 · Ridge", "M2": "M2 · 
 SEX = {"female": "Cái", "male": "Đực"}
 
 
+def _image_url(filename):
+    image = (ASSETS / "expedition" / filename).read_bytes()
+    return "data:image/webp;base64," + b64encode(image).decode("ascii")
+
+
 class Measurement(anywidget.AnyWidget):
     _esm = ASSETS / "measurement.js"
-    _font = b64encode((ASSETS / "fonts/bricolage-600.woff2").read_bytes()).decode("ascii")
-    _css = (f"@font-face{{font-family:PalmerDisplay;src:url(data:font/woff2;base64,{_font}) "
-            "format('woff2');font-weight:600;font-display:swap}" + (ASSETS / "panel.css").read_text(encoding="utf-8"))
+    _css = "".join(
+        f"@font-face{{font-family:{family};src:url(data:font/woff2;base64,"
+        + b64encode((ASSETS / "expedition" / filename).read_bytes()).decode("ascii")
+        + ") format('woff2');font-weight:200 900;font-display:swap}"
+        for family, filename in (("PalmerTitle", "playfair.woff2"), ("PalmerSans", "source.woff2"))
+    ) + ".penguin-panel{" + "".join(
+        f"--pg-{name}:url('{_image_url(name + '.webp')}');" for name in ("closeup", "sound", "relief")
+    ) + "}" + (ASSETS / "panel.css").read_text(encoding="utf-8")
     description = traitlets.Unicode().tag(sync=True)
     field = traitlets.Unicode().tag(sync=True)
     min = traitlets.Float().tag(sync=True)
@@ -45,8 +55,15 @@ class Anatomy(anywidget.AnyWidget):
     _esm = ASSETS / "anatomy.js"
     svg = traitlets.Unicode((ASSETS / "anatomy.svg").read_text()).tag(sync=True)
     art = traitlets.Dict({
-        name: "data:image/webp;base64," + b64encode((ASSETS / "specimens" / (name.lower()+".webp")).read_bytes()).decode("ascii")
+        name: _image_url(name.lower() + ".webp")
         for name in ("Adelie", "Chinstrap", "Gentoo")
+    }).tag(sync=True)
+    available_species = traitlets.List().tag(sync=True)
+    encounters = traitlets.Dict({
+        name: _image_url(name.lower() + "-encounter.webp") for name in ("Adelie", "Chinstrap", "Gentoo")
+    }).tag(sync=True)
+    portraits = traitlets.Dict({
+        name: _image_url(name.lower() + "-detail.webp") for name in ("Adelie", "Chinstrap", "Gentoo")
     }).tag(sync=True)
     species = traitlets.Unicode().tag(sync=True)
     values = traitlets.Dict().tag(sync=True)
@@ -74,6 +91,7 @@ class Result(anywidget.AnyWidget):
     _esm = ASSETS / "result.js"
     value = traitlets.Unicode().tag(sync=True)
     announcement = traitlets.Unicode().tag(sync=True)
+    applied_preset = traitlets.Unicode().tag(sync=True)
     completed = traitlets.Int().tag(sync=True)
     reset_count = traitlets.Int().tag(sync=True)
 
@@ -164,14 +182,14 @@ class PredictionApp:
         self.section = FigurePicker(fullscreen=True, options=sections, value="predict", legend="Không gian phân tích").add_class("pg-nav")
         self.reliability = FigurePicker(options=[("Cá thể test", "individual"), ("Bao phủ và độ rộng", "width")],
                                         value="individual", legend="Kiểm chứng khoảng")
-        shore = b64encode((ASSETS / "palmer-shore.jpg").read_bytes()).decode("ascii")
         header = widgets.HTML(
-            '<header class="pg-heading" lang="vi">'
-            f'<img class="pg-shore" src="data:image/jpeg;base64,{shore}" alt="">'
-            '<div><h2 lang="en">Palmer <em>Penguins</em></h2>'
-            '<p>Dự đoán khối lượng từ số đo, loài và giới tính.</p></div>'
-            '<button type="button" class="pg-preview" aria-label="Xem mẫu vật"><img alt=""></button></header>')
-        self.anatomy = Anatomy()
+            '<header class="pg-heading" lang="vi"><svg viewBox="0 0 42 34" aria-hidden="true" fill="none" '
+            'stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">'
+            '<path d="M3 30c4-5 7-11 10-18C16 5 21 3 26 5c4 1 7 4 8 7l6 3-7 1c-3 2-6 4-9 9l-3 5M9 28c3-4 7-6 10-8"/>'
+            '<circle cx="28" cy="10" r="2.2"/><path d="m34 13 5 2"/></svg>'
+            '<h2 lang="en">Palmer Penguins</h2></header>')
+        mast = widgets.HBox([header, self.section]).add_class("pg-mast")
+        self.anatomy = Anatomy(available_species=[value for _, value in self.controls["species"].options])
         self.form = widgets.VBox([
             self.preset,
             widgets.Box([self.controls["species"], self.controls["sex"]]).add_class("pg-pair"),
@@ -181,7 +199,7 @@ class PredictionApp:
                                 self.reset_button]).add_class("pg-command")
         self.switch_mode = widgets.Button(description="Chuyển sang Khoảng cá thể").add_class("pg-switch")
         self.switch_mode.on_click(lambda _: setattr(self.protocol, "value", "conformal"))
-        self.figure_title = widgets.HTML("<h3>Xu hướng khối lượng</h3>")
+        self.figure_title = widgets.HTML().add_class("pg-chapter")
         self.reading = widgets.HTML().add_class("pg-takeaway")
         self.figure_panel = widgets.VBox([
             self.figure_title, self.reading, self.switch_mode, self.view, self.reliability, self.feature_picker,
@@ -190,8 +208,8 @@ class PredictionApp:
         self.body = widgets.Box([self.form, settings, self.result.add_class("pg-summary"), self.anatomy,
                                  self.figure_panel]).add_class("pg-layout")
         self.glossary = Result(value=(ASSETS / "glossary.html").read_text(encoding="utf-8"))
-        self.panel = widgets.VBox([header, self.section, self.body, self.glossary],
-                                  layout=widgets.Layout(width="100%", max_width="1140px", margin="0"))
+        self.panel = widgets.VBox([mast, self.body, self.glossary],
+                                  layout=widgets.Layout(width="100%", max_width="100%", margin="0"))
         self.panel.add_class("penguin-panel")
         self.protocol.observe(self._change_protocol, names="value")
         self._change_protocol()
@@ -270,6 +288,7 @@ class PredictionApp:
         self.anatomy.species = self.controls["species"].value or ""
         self.anatomy.values = {key: (self.controls[key].value if self.controls[key].valid else None)
                                for key in self.numeric_features}
+        self.result.applied_preset = self.preset.value or ""
         self._revision += 1
         self._rendering = False
         self.predict_button.description = "Dự đoán"
@@ -314,7 +333,11 @@ class PredictionApp:
                  "compare": "Khoảng dự đoán theo mô hình" if conformal else "Chênh lệch MAE so với OLS",
                  "verify": "Bao phủ và độ rộng" if self.reliability.value == "width" else "Khoảng dự đoán trên tập test",
                  "method": "Từ sai số hiệu chỉnh đến khoảng cá thể"}[section]
-        self.figure_title.value = f'<h3 tabindex="-1">{title}</h3>'
+        for chapter in ("predict", "compare", "verify", "method"):
+            self.body.remove_class(f"pg-page-{chapter}")
+        self.body.add_class(f"pg-page-{section}")
+        cutaway = '<div class="pg-cutaway" aria-hidden="true"></div>' if not predict else ""
+        self.figure_title.value = f'{cutaway}<h3 tabindex="-1">{title}</h3>'
         self.switch_mode.layout.display = "" if section in ("verify", "method") and not conformal else "none"
         self.form.layout.display = "" if predict else "none"
         self.anatomy.layout.display = "" if predict else "none"
@@ -449,10 +472,27 @@ class PredictionApp:
         takeaway = image[2].get("takeaway") or alt
         reading = f"<p>{escape(takeaway)}</p>"
         if conformal and self.section.value == "method":
-            n = len(self.calibration_scores[self.model_picker.value])
-            stages = ((len(self.train)-n, "huấn luyện"), (n, "hiệu chỉnh"), (len(self.test), "kiểm tra"))
-            reading = '<ol class="pg-stages">' + ''.join(
-                f'<li><strong>{count}</strong> {label}</li>' for count, label in stages) + '</ol>' + reading
+            name, level = self.model_picker.value, self.level.value
+            n = len(self.calibration_scores[name])
+            train_n, test_n = len(self.train), len(self.test)
+            total, proper = train_n + test_n, train_n - n
+            rank = ceil((n + 1) * level)
+            radius = number(self.calibrated[name].radii[level])
+            inside = test_n - self.performance[name, level]["outside"]
+            reading = (
+                f'<div class="pg-split"><h4>{total} cá thể có nhãn</h4>'
+                f'<div class="pg-allocation" style="--train:{100 * train_n / total:.3f}%" aria-hidden="true"><i></i></div>'
+                f'<div class="pg-allocation-key"><span>{train_n} train</span><span>{test_n} test giữ riêng</span></div>'
+                f'<div class="pg-suballocation" style="--train:{100 * train_n / total:.3f}%;--fit:{100 * proper / train_n:.3f}%" aria-hidden="true"><i></i></div>'
+                '<ol class="pg-stages">'
+                f'<li><strong>{proper}</strong> huấn luyện</li><li><strong>{n}</strong> hiệu chỉnh</li>'
+                f'<li><strong>{test_n}</strong> kiểm tra</li></ol></div>'
+                '<ol class="pg-calibrate">'
+                f'<li>Fit {escape(name)} trên {proper} cá thể.</li><li>Tính {n} sai số tuyệt đối trên tập hiệu chỉnh.</li>'
+                f'<li>Lấy sai số hạng {rank} làm bán kính <b>{radius} g</b>.</li>'
+                f'<li>Lập khoảng dự đoán điểm ± {radius} g.</li>'
+                f'<li>Đếm được <b>{inside}/{test_n}</b> cá thể test nằm trong khoảng.</li></ol>'
+            ) + reading
         self.reading.value = reading
         help_key = self.section.value if self.section.value != "predict" else self.view.value
         help_text = {

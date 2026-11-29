@@ -1,117 +1,205 @@
+// Coordinates in each original illustration. A single projection registers every overlay with the photograph-like plate.
 const plates = {
-  // Landmarks in each original plate: shoulder, flipper tip, exposed upper bill base,
-  // bill tip and lower bill base. Both views use the same image and coordinates.
-  Adelie: {name:"Adélie", latin:"Pygoscelis adeliae", size:[1086,1448], eyeX:833, wing:[[586,428],[325,1034]], bill:[[989,107],[1074,142],[989,157]]},
-  Chinstrap: {name:"Chinstrap", latin:"Pygoscelis antarcticus", size:[1199,1312], eyeX:948, wing:[[614,397],[310,978]], bill:[[1065,85],[1186,124],[1065,145]]},
-  Gentoo: {name:"Gentoo", latin:"Pygoscelis papua", size:[1024,1536], eyeX:719, wing:[[519,525],[313,1109]], bill:[[846,101],[992,135],[846,157]]}
+  Adelie: {name: "Adélie", latin: "Pygoscelis adeliae", size: [1922, 818], eye: [1337, 156],
+    wing: [[1229, 312], [1166, 595]], bill: [[1407, 143], [1464, 165], [1407, 178]]},
+  Chinstrap: {name: "Chinstrap", latin: "Pygoscelis antarcticus", size: [1921, 819], eye: [1340, 151],
+    wing: [[1209, 288], [1097, 590]], bill: [[1405, 146], [1467, 165], [1405, 173]]},
+  Gentoo: {name: "Gentoo", latin: "Pygoscelis papua", size: [1921, 819], eye: [1357, 124],
+    wing: [[1265, 269], [1155, 578]], bill: [[1403, 124], [1492, 140], [1403, 147]]},
 };
-const notes = {
-  flipper_length_mm:"Chiều dài cánh bơi từ vai đến chóp cánh.",
-  bill_length_mm:"Chiều dài mỏ từ chân phần sống mỏ lộ ra đến chóp.",
-  bill_depth_mm:"Độ sâu mỏ theo chiều đứng tại gốc phần mỏ lộ ra."
+// Each encounter has its own landmarks; the shoulder marker leads to the complete wing on the wide plate.
+const encounters = {
+  Adelie: {size: [1942, 809], eye: [439, 304],
+    bill: [[642, 297], [747, 420], [642, 379]], wing: [[192, 514], [192, 514]]},
+  Chinstrap: {size: [1942, 809], eye: [446, 306],
+    bill: [[633, 309], [715, 452], [633, 409]], wing: [[219, 535], [219, 535]]},
+  Gentoo: {size: [1942, 809], eye: [478, 263],
+    bill: [[683, 272], [802, 398], [683, 366]], wing: [[187, 537], [187, 537]]},
 };
+const names = {flipper_length_mm: "Chiều dài cánh bơi", bill_length_mm: "Chiều dài mỏ", bill_depth_mm: "Độ sâu mỏ"};
+const motionAllowed = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 function render({model, el}) {
-  const id = crypto.getRandomValues(new Uint32Array(2)).join("-");
+  const uid = crypto.getRandomValues(new Uint32Array(2)).join("-");
   el.classList.add("pg-atlas");
-  el.innerHTML = '<figure><figcaption><span><strong></strong> <i></i></span><small>Minh họa loài · không theo tỷ lệ</small></figcaption>' +
-    model.get("svg").replaceAll("__ID__", id) + '<p class="pg-anatomy-note"></p></figure>';
-  const svg = el.querySelector("svg"), panel = () => el.closest(".penguin-panel");
+  el.innerHTML = '<figure>' + model.get("svg").replaceAll("__ID__", uid) +
+    '<figcaption><span class="pg-location">Quần đảo Palmer</span><strong></strong><i></i></figcaption>' +
+    '<button type="button" class="pg-framing"></button>' +
+    '<div class="pg-species-choices" role="group" aria-label="Chọn loài để quan sát"></div>' +
+    '<small class="pg-art-note">Minh họa loài · vị trí đo không theo tỷ lệ</small></figure>';
+  const svg = el.querySelector("svg");
+  const photo = svg.querySelector("image");
+  const marks = [...svg.querySelectorAll("[data-measure]")];
+  const choices = el.querySelector(".pg-species-choices");
   const abort = new AbortController();
-  let active = "flipper_length_mm";
-  function updatePreview() {
-    const species = model.get("species"), preview = panel()?.querySelector(".pg-preview");
-    if (!plates[species] || !preview || preview.dataset.species === species) return;
-    preview.dataset.species = species;
-    preview.querySelector("img").src = model.get("art")[species];
-    preview.setAttribute("aria-label", "Xem các phép đo trên mẫu " + plates[species].name);
-    preview.onclick = () => svg.querySelector(".pg-chosen")?.focus();
+  const panel = () => el.closest(".penguin-panel");
+  const framing = el.querySelector(".pg-framing");
+  let active = "bill_length_mm", fullBody = false, frame;
+  const currentPlate = () => (fullBody ? plates : encounters)[model.get("species")];
+
+  for (const [species, plate] of Object.entries(plates)) {
+    if (!model.get("available_species").includes(species)) continue;
+    const button = document.createElement("button"), thumb = document.createElement("img");
+    button.type = "button";
+    button.dataset.species = species;
+    button.setAttribute("aria-label", "Quan sát " + plate.name);
+    thumb.src = model.get("portraits")[species];
+    thumb.alt = "";
+    button.append(thumb, document.createTextNode(plate.name));
+    button.addEventListener("click", () => {
+      const select = panel()?.querySelector(".pg-pair select");
+      if (!select || select.value === species) return;
+      select.value = species;
+      select.dispatchEvent(new Event("input", {bubbles: true}));
+      select.dispatchEvent(new Event("change", {bubbles: true}));
+    }, {signal: abort.signal});
+    choices.append(button);
   }
-  function geometry() {
-    const species = model.get("species"), plate = plates[species];
-    el.dataset.species = species;
-    el.querySelector("strong").textContent = plate?.name || species;
-    el.querySelector("i").textContent = plate?.latin || "";
-    svg.style.visibility = plate ? "visible" : "hidden";
-    if (!plate) return;
-    const [w,h] = plate.size, scale = 284/h, left = 238-w*scale/2;
-    const [base,tip] = plate.bill, zoom = 141/(tip[0]-plate.eyeX);
-    const tx = 581-tip[0]*zoom, ty = 142-base[1]*zoom;
-    const body = ([x,y]) => [left+x*scale, 6+y*scale];
-    const lens = ([x,y]) => [tx+x*zoom, ty+y*zoom];
-    const image = svg.querySelector("image");
-    image.setAttribute("width",w); image.setAttribute("height",h);
-    image.setAttribute("href", model.get("art")[species]);
-    updatePreview();
-    svg.querySelector(".pg-whole").setAttribute("transform",`translate(${left} 6) scale(${scale})`);
-    svg.querySelector(".pg-magnified").setAttribute("transform",`translate(${tx} ${ty}) scale(${zoom})`);
-    const head = body(tip);
-    svg.querySelector(".pg-body-bill").setAttribute("d", `M${body(base)} L${head}`);
-    svg.querySelector(".pg-lens-link").setAttribute("d",`M${head} L402 109`);
-    const [shoulder,end] = plate.wing.map(body);
-    const [top,point,bottom] = plate.bill.map(lens);
-    function dimension(key, from, to, guide, hit) {
-      const group = svg.querySelector('[data-measure="'+key+'"]');
-      group.querySelector(".pg-rule").setAttribute("d",`M${from} L${to}`);
-      group.querySelector(".pg-hit").setAttribute("d",hit);
-      group.querySelector(".pg-guide").setAttribute("d",guide);
-      group.querySelectorAll("circle").forEach((circle,i) => {
-        const [x,y] = i ? to : from;
-        circle.setAttribute("cx",x); circle.setAttribute("cy",y);
+
+  function drawLens(plate, width, height, compact) {
+    const lens = svg.querySelector(".pg-optics");
+    const visible = active !== "flipper_length_mm";
+    lens.style.display = visible ? "" : "none";
+    if (!visible) return;
+    const [root, tip, base] = plate.bill;
+    const radius = compact ? Math.min(35, width * .105) : Math.min(72, width * .06);
+    const cx = width * (compact ? .17 : .906), cy = height * (compact ? .64 : .73);
+    const scale = (2 * radius * .81) / (tip[0] - plate.eye[0]);
+    const dx = cx - (plate.eye[0] + tip[0]) / 2 * scale, dy = cy - plate.eye[1] * scale;
+    for (const circle of svg.querySelectorAll(".pg-lens-clip,.pg-lens-ring")) {
+      circle.setAttribute("cx", cx);
+      circle.setAttribute("cy", cy);
+      circle.setAttribute("r", radius);
+    }
+    svg.querySelector(".pg-magnified").setAttribute("transform", `translate(${dx} ${dy}) scale(${scale})`);
+    const end = active === "bill_length_mm" ? tip : base;
+    svg.querySelector(".pg-lens-rule").setAttribute("d",
+      `M${dx + root[0]*scale} ${dy + root[1]*scale} L${dx + end[0]*scale} ${dy + end[1]*scale}`);
+  }
+
+  function draw() {
+    const plate = currentPlate(), width = svg.clientWidth, height = svg.clientHeight;
+    if (!plate || !width || !height) return;
+    const compact = width < 650, [iw, ih] = plate.size;
+    const scale = Math.max(width / iw, height / ih);
+    const anchor = compact ? .65 : .52;
+    const dx = compact && !fullBody
+      ? Math.max(width - iw * scale, Math.min(0, width * .25 - plate.eye[0] * scale))
+      : (width - iw * scale) * anchor;
+    const dy = (height - ih * scale) * .48;
+    const project = ([x, y]) => [dx + x * scale, dy + y * scale];
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svg.querySelector(".pg-habitat").setAttribute("transform", `translate(${dx} ${dy}) scale(${scale})`);
+    const [base, tip, lower] = plate.bill;
+    const landmarks = [plate.wing, [base, tip], [base, lower]];
+    const labels = compact ? [[9, height-51], [width*.36, height-51], [width*.70, height-51]]
+      : fullBody ? [[width*.471, height*.61], [width*.822, height*.22], [width*.842, height*.405]]
+      : [[width*.06, height*.78], [width*.355, height*.59], [width*.38, height*.42]];
+    marks.forEach((mark, index) => {
+      const [start, end] = landmarks[index].map(project);
+      const [x, y] = labels[index];
+      const mx = (start[0] + end[0])/2, my = (start[1] + end[1])/2;
+      const labelWidth = compact ? Math.min(104, width * .29) : 100;
+      mark.classList.toggle("pg-shoulder", !fullBody && index === 0);
+      for (const path of mark.querySelectorAll(".pg-dimension,.pg-hit")) path.setAttribute("d", `M${start} L${end}`);
+      for (const point of mark.querySelectorAll(".pg-beacon,.pg-probe")) {
+        point.setAttribute("cx", mx);
+        point.setAttribute("cy", my);
+      }
+      mark.querySelectorAll(".pg-end").forEach((circle, i) => {
+        const [cx, cy] = i ? end : start;
+        circle.setAttribute("cx", cx);
+        circle.setAttribute("cy", cy);
       });
-    }
-    const mid = [(shoulder[0]+end[0])/2,(shoulder[1]+end[1])/2];
-    dimension("flipper_length_mm",shoulder,end,`M12 171 H114 L${mid}`,`M${shoulder} L${end}`);
-    const a = [top[0],top[1]-26], b = [point[0],point[1]-26];
-    dimension("bill_length_mm",a,b,`M${top} L${a} M${point} L${b} M508 53 V91 L${a}`,`M${top} L${point} M${a} L${b}`);
-    const x = 595;
-    dimension("bill_depth_mm",[x,top[1]],[x,bottom[1]],
-      `M${top} H${x} M${bottom} H${x} M${x} ${(top[1]+bottom[1])/2} H608`,
-      `M${top} L${bottom} M${x} ${top[1]} V${bottom[1]}`);
+      mark.querySelector(".pg-marker").setAttribute("transform", `translate(${x} ${y})`);
+      const anchor = compact ? x + labelWidth/2 : (x < mx ? x + labelWidth : x);
+      const leader = compact ? `M${mx} ${my} L${anchor} ${y}` : `M${mx} ${my} L${(anchor + mx)/2} ${y+21} H${anchor}`;
+      mark.querySelector(".pg-leader").setAttribute("d", leader);
+      mark.querySelector("rect").setAttribute("width", labelWidth);
+    });
+    if (fullBody) drawLens(plate, width, height, compact);
+    else svg.querySelector(".pg-optics").style.display = "none";
   }
+
   function annotate() {
-    for (const mark of svg.querySelectorAll("[data-measure]")) {
+    for (const mark of marks) {
       const key = mark.dataset.measure, value = model.get("values")[key];
+      const text = value == null ? "Kiểm tra ô" : value.toLocaleString("vi-VN") + " mm";
+      const label = mark.querySelector(".pg-legend"), amount = mark.querySelector(".pg-annotation");
+      amount.textContent = text;
+      label.id = `label-${uid}-${key}`;
+      amount.id = `value-${uid}-${key}`;
       mark.classList.toggle("pg-chosen", key === active);
-      mark.querySelector(".pg-annotation").textContent = value == null ? "Kiểm tra ô" : value.toLocaleString("vi-VN")+" mm";
-      mark.setAttribute("aria-description", "Chọn để sửa số đo");
+      mark.setAttribute("aria-labelledby", label.id + " " + amount.id);
+      mark.setAttribute("aria-description", names[key] + ". Chọn để sửa số đo.");
     }
-    el.querySelector(".pg-anatomy-note").textContent = notes[active];
+    draw();
   }
-  function identify(e) {
-    if (!panel()?.contains(e.target)) return;
-    const marker = e.target.closest("[data-measure],[data-field]");
-    const key = marker?.dataset.measure || marker?.dataset.field;
-    if (notes[key] && active !== key) { active = key; annotate(); }
+
+  function frameSpecimen(whole) {
+    if (whole === fullBody) return;
+    fullBody = whole;
+    changeSpecies();
   }
-  function edit(e) {
-    const mark = e.target.closest("[data-measure],[data-shortcut]");
+  framing.addEventListener("click", () => frameSpecimen(!fullBody), {signal:abort.signal});
+
+  function changeSpecies() {
+    const species = model.get("species"), plate = currentPlate();
+    if (!plate) return;
+    for (const button of choices.children) button.setAttribute("aria-pressed", String(button.dataset.species === species));
+    const nextFrame = fullBody ? "body" : "encounter";
+    if (el.dataset.species && (el.dataset.species !== species || el.dataset.frame !== nextFrame) && motionAllowed()) {
+      svg.querySelector(".pg-habitat").animate([{opacity:.7}, {opacity:1}], {duration:220});
+    }
+    el.dataset.species = species;
+    el.dataset.frame = nextFrame;
+    framing.textContent = fullBody ? "Xem chân dung" : "Đo trên toàn thân";
+    framing.setAttribute("aria-label", framing.textContent);
+    el.querySelector("strong").textContent = plates[species].name;
+    el.querySelector("i").textContent = plates[species].latin;
+    photo.setAttribute("href", model.get(fullBody ? "art" : "encounters")[species]);
+    photo.setAttribute("width", plate.size[0]);
+    photo.setAttribute("height", plate.size[1]);
+    draw();
+  }
+
+  function identify(event) {
+    if (!panel()?.contains(event.target)) return;
+    const mark = event.target.closest("[data-measure],[data-field]");
+    const key = mark?.dataset.measure || mark?.dataset.field;
+    if (key && event.type === "focusin" && mark.dataset.field) frameSpecimen(true);
+    if (key && key !== active) { active = key; annotate(); }
+  }
+  function edit(event) {
+    const mark = event.target.closest("[data-measure]");
     if (!mark) return;
-    if (e.type === "keydown") {
-      if (!["Enter"," "].includes(e.key)) return;
-      e.preventDefault(); e.stopPropagation();
+    if (event.type === "keydown") {
+      if (!["Enter", " "].includes(event.key)) return;
+      event.preventDefault();
+      event.stopPropagation();
     }
-    panel()?.querySelector('[data-field="'+(mark.dataset.measure || mark.dataset.shortcut)+'"] input[inputmode=decimal]')?.focus();
+    active = mark.dataset.measure;
+    frameSpecimen(true);
+    annotate();
+    panel()?.querySelector(`[data-field="${active}"] input[inputmode]`)?.focus();
   }
-  for (const type of ["focusin","pointerover","pointerdown"])
-    el.ownerDocument.addEventListener(type,identify,{signal:abort.signal});
-  el.addEventListener("click",edit,{signal:abort.signal}); el.addEventListener("keydown",edit,{signal:abort.signal});
-  let resizeFrame;
-  function sizePlate() {
-    // The notebook can render the anatomy view before attaching its sibling header.
-    updatePreview();
-    const narrow = svg.clientWidth > 0 && svg.clientWidth < 480;
-    if (narrow === svg.classList.contains("pg-compact")) return;
-    svg.setAttribute("viewBox", narrow ? "0 0 350 482" : "0 0 710 302");
-    svg.classList.toggle("pg-compact", narrow);
-  }
-  const resize = new ResizeObserver(() => {
-    cancelAnimationFrame(resizeFrame);
-    resizeFrame = requestAnimationFrame(sizePlate);
-  });
-  resize.observe(svg);
-  function reset() { active = "flipper_length_mm"; annotate(); }
-  model.on("change:species",geometry); model.on("change:values",annotate); model.on("change:reset_count",reset);
-  geometry(); annotate();
-  return () => { resize.disconnect(); cancelAnimationFrame(resizeFrame); abort.abort(); model.off("change:species",geometry); model.off("change:values",annotate); model.off("change:reset_count",reset); };
+  const reset = () => { active = "bill_length_mm"; frameSpecimen(false); annotate(); };
+  for (const type of ["focusin", "pointerover", "pointerdown"]) el.ownerDocument.addEventListener(type, identify, {signal:abort.signal});
+  for (const type of ["click", "keydown"]) svg.addEventListener(type, edit, {signal:abort.signal});
+  const observer = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(draw); });
+  observer.observe(svg);
+  model.on("change:species", changeSpecies);
+  model.on("change:values", annotate);
+  model.on("change:reset_count", reset);
+  changeSpecies();
+  annotate();
+  return () => {
+    observer.disconnect();
+    cancelAnimationFrame(frame);
+    abort.abort();
+    model.off("change:species", changeSpecies);
+    model.off("change:values", annotate);
+    model.off("change:reset_count", reset);
+  };
 }
 export default {render};

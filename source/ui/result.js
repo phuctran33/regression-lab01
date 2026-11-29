@@ -4,6 +4,37 @@ function render({ model, el }) {
     if (event.target.matches("summary, .pg-jump") && [" ", "Enter"].includes(event.key)) event.stopPropagation();
   });
   const abort = new AbortController();
+  // A widget may still have a newer preset in its comm buffer when the user presses Predict.
+  // Wait for the kernel to acknowledge that exact row before forwarding the click.
+  let requestedPreset = null, queuedPrediction = false;
+  const panel = () => el.closest(".pg-summary")?.closest(".penguin-panel");
+  el.ownerDocument.addEventListener("input", event => {
+    if (!panel()?.contains(event.target)) return;
+    if (event.target.matches(".pg-preset select")) {
+      requestedPreset = event.target.value;
+    } else {
+      requestedPreset = null;
+    }
+    queuedPrediction = false;
+  }, {capture:true, signal:abort.signal});
+  el.ownerDocument.addEventListener("click", event => {
+    const group = panel();
+    if (!group?.contains(event.target) || !event.target.closest(".pg-predict") || requestedPreset === null) return;
+    if (requestedPreset !== model.get("applied_preset") && requestedPreset !== group.querySelector(".pg-preset select").options[0].value) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      queuedPrediction = true;
+    }
+  }, {capture:true, signal:abort.signal});
+  function acknowledgePreset() {
+    if (requestedPreset !== model.get("applied_preset")) return;
+    requestedPreset = null;
+    if (queuedPrediction) {
+      queuedPrediction = false;
+      panel()?.querySelector(".pg-predict")?.click();
+    }
+  }
+  model.on("change:applied_preset", acknowledgePreset);
   function invalidateExport(event) {
     if (!event.target.closest(".pg-form select,.pg-form input,.pg-command select")) return;
     if (!el.closest(".penguin-panel")?.contains(event.target)) return;
@@ -32,6 +63,9 @@ function render({ model, el }) {
   el.ownerDocument.addEventListener("input", () => { reveal = false; }, {signal:abort.signal});
   function revealResult() {
     const title = output.querySelector(".pg-answer h3");
+    if (title && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      output.querySelector(".pg-mass")?.animate([{opacity:.35}, {opacity:1}], {duration:240});
+    }
     if (title && reveal) { reveal = false; title.focus(); }
   }
   const status = document.createElement("div");
@@ -85,6 +119,7 @@ function render({ model, el }) {
     model.off("change:value", show);
     model.off("change:announcement", announce);
     model.off("change:completed", revealResult);
+    model.off("change:applied_preset", acknowledgePreset);
     model.off("change:reset_count", closeDetails);
   };
 }
