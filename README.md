@@ -45,7 +45,7 @@ Trong JupyterLab, chọn kernel Python của môi trường vừa tạo và ch�
 | Kiểm chứng khoảng | Cận, dự đoán và khối lượng thật của 69 cá thể. So sánh độ bao phủ và độ rộng ở hai mức 90% và 95%. |
 | Phương pháp | Bảy bước tách tập, fit, hiệu chỉnh và kiểm chứng. Mở bảng để đọc 55 sai số đã xếp hạng. |
 
-**Đặt lại** đưa toàn bộ ứng dụng về ví dụ OLS ban đầu. Các hình có mô tả và bảng đọc được bằng bàn phím. Giữ `report/comparison.json` trong bản bàn giao để hiện CV và bootstrap đã đối chiếu. [Demo hai phút](report/section-3-4-application.md#demo-hai-phút) · [Ảnh trên trình duyệt](report/field-plates.md)
+**Đặt lại** đưa toàn bộ ứng dụng về ví dụ OLS ban đầu. Các hình có mô tả và bảng đọc được bằng bàn phím. Giữ `report/comparison.json` trong bản bàn giao để hiện CV và bootstrap đã đối chiếu. [Demo hai phút](report/section-3-4-application.md#demo-hai-phút) · [Ảnh trên trình duyệt](report/wildlife-editorial.md)
 
 ## Trình diễn độc lập
 
@@ -57,11 +57,11 @@ python -m source.present
 
 Mở địa chỉ localhost mà Voilà in ra (mặc định `http://127.0.0.1:8866`). Chờ kết quả OLS đầu tiên rồi chọn **Toàn màn hình** nếu muốn chiếu. Mỗi phiên dùng cùng dữ liệu, mô hình và widget như mục 5 của notebook. Sau khi cài môi trường, ứng dụng chạy ngoại tuyến. Dùng **Ctrl+C** trong terminal để dừng.
 
-Chọn loài qua ba ảnh nhỏ dưới chân dung. Chạm vào mỏ hoặc chọn một số đo để xem vị trí trên toàn thân. Ba ô nhập dùng chung một thước chia theo miền train của phép đo đang chọn. Có thể gõ hoặc dán 44,7 và 44.7. Khi bấm **Dự đoán**, khối lượng và hai cận hiện cạnh ảnh. Trên điện thoại, ứng dụng đưa tiêu điểm tới kết quả.
+Chọn loài qua ba ảnh nhỏ phía trên tên loài. Chạm vào mỏ hoặc chọn một số đo để xem vị trí trên toàn thân. Ba ô nhập dùng chung một thước chia theo miền train của phép đo đang chọn. Có thể gõ hoặc dán 44,7 và 44.7. Khi bấm **Dự đoán**, khối lượng và hai cận hiện cùng mẫu vật, ngay trên thước gram. Trên điện thoại, ứng dụng đưa tiêu điểm tới kết quả.
 
-Trên biểu đồ, chạm, trỏ hoặc chọn **Điểm dữ liệu** để đọc một quan sát. **Ghim điểm** giữ ID khi di chuyển chuột. **Tải CSV** lưu đầu vào, mô hình, dự đoán, khoảng và kết quả kiểm chứng. [Hướng dẫn tương tác](report/section-3-4-application.md) · [Ảnh thực địa, tác giả và giấy phép](report/field-plates.md)
+Trên biểu đồ, chạm, trỏ hoặc chọn **Điểm dữ liệu** để đọc một quan sát. **Ghim điểm** giữ ID khi di chuyển chuột. **Tải CSV** lưu đầu vào, mô hình, dự đoán, khoảng và kết quả kiểm chứng. [Hướng dẫn tương tác](report/section-3-4-application.md) · [Ảnh thực địa, tác giả và giấy phép](report/figures/wildlife/credits.md)
 
-![Giao diện Voilà với ảnh Adélie ở vịnh Hope và kết quả OLS mặc định.](report/figures/field-plates/desktop.png)
+![Giao diện Voilà với ảnh Adélie của Christopher Michel và kết quả OLS mặc định.](report/figures/wildlife/desktop.png)
 
 ## Phân công mô hình
 

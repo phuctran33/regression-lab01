@@ -1,5 +1,7 @@
 # Palmer Penguins · Sổ ảnh thực địa
 
+Phiên bản đối chứng `73b03bb`. [Giao diện Wildlife Editorial và kết quả kiểm tra mới](wildlife-editorial.md)
+
 ![Giao diện chạy trong Voilà với ảnh Adélie của Godot13.](figures/field-plates/desktop.png)
 
 Chạm vào mỏ Adélie để mở kính đo. Ảnh chân dung và toàn thân cùng lấy từ tấm ảnh chụp ở vịnh Hope. Ba ô nhập dùng chung một thước mm. Khối lượng và khoảng cá thể giữ nguyên vị trí khi khung ảnh thay đổi. [Điện thoại](figures/field-plates/mobile.webp) · [Ba loài và góc toàn thân](figures/field-plates/specimens.webp)
