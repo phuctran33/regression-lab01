@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="vi">
+ <meta charset="utf-8"/>
+ <meta content="width=device-width,initial-scale=1" name="viewport"/>
+ <title>
+  Palmer Penguins · Ba bản thử bố cục
+ </title>
+ <style>
+  @font-face {
+  font-family:Source;
+  src:url(../../../source/ui/expedition/source.woff2)}
+@font-face {
+  font-family:Playfair;
+  src:url(../../../source/ui/expedition/playfair.woff2)}
+
+* {
+  box-sizing:border-box}
+body {
+  margin:0;
+  font:18px/1.35 Source,Arial,sans-serif;
+  background:#12232d}
+button {
+  font:inherit;
+  cursor:pointer;
+  color:inherit}
+button:focus-visible {
+  outline:3px solid #f7b66f}
+main {
+  display:none;
+  height:100vh;
+  min-height:650px;
+  position:relative;
+  isolation:isolate;
+  overflow:hidden}
+main.current {
+  display:block}
+header {
+  height:66px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 4.4vw;
+  position:relative;
+  z-index:2}
+header b {
+  font:600 23px Playfair,Georgia,serif}
+nav {
+  display:flex;
+  gap:29px}
+h1,p {
+  margin:0}
+.a,.c {
+  color:#fdfaf2}
+ .a {
+  background:#273b45 url(../../../source/ui/expedition/adelie.webp) 50% 60%/cover no-repeat}
+.a:before {
+  content:'';
+  position:absolute;
+  inset:0;
+  background:linear-gradient(90deg,#0e2533e8,transparent 57%);
+  z-index:-1}
+.a header {
+  border-bottom:1px solid #ffffff52}
+.a section {
+  position:absolute;
+  top:19%;
+  left:5%}
+.a h1 {
+  font:400 clamp(84px,8vw,130px)/1 Playfair,Georgia,serif;
+  letter-spacing:-.055em}
+.a i {
+  font:italic 27px Georgia}
+.a aside {
+  position:absolute;
+  bottom:24%;
+  left:5%;
+  font-size:18px}
+.a aside strong {
+  display:block;
+  font:500 56px/1.2 Source}
+.a .mark {
+  position:absolute;
+  left:69%;
+  top:39%;
+  background:#152e39;
+  color:#fff9e9;
+  border:1px solid #eed0a0;
+  padding:7px 14px;
+  border-radius:24px}
+.a .mark:before {
+  content:'';
+  position:absolute;
+  width:60px;
+  left:-60px;
+  top:50%;
+  height:1px;
+  background:#f7c485}
+.a footer {
+  position:absolute;
+  inset:auto 0 0;
+  display:flex;
+  align-items:center;
+  justify-content:space-evenly;
+  gap:2vw;
+  padding:28px 4vw;
+  background:#ebeae2;
+  color:#152d35}
+.a footer button {
+  border:0;
+  border-left:1px solid #afb2a8;
+  background:transparent;
+  padding:4px 24px;
+  text-align:left}
+.a footer strong {
+  display:block;
+  font-size:24px}
+
+.b {
+  background:#c5e3e6 url(../../../source/ui/expedition/relief.webp) center/cover no-repeat;
+  color:#102f43}
+.b header {
+  background:#e6efeae8}
+.b h1 {
+  position:absolute;
+  left:5%;
+  top:15%;
+  font:540 60px/1.05 Source;
+  max-width:360px;
+  letter-spacing:-.04em}
+.route {
+  position:absolute;
+  inset:16% 0 17%;
+  width:100%;
+  height:70%;
+  pointer-events:none}
+.b .station {
+  position:absolute;
+  border:3px solid #93492f;
+  background:#fcf8e6;
+  border-radius:50%;
+  width:42px;
+  height:42px;
+  font-weight:700}
+.station:nth-of-type(1) {
+  left:22%;
+  top:56%}
+.station:nth-of-type(2) {
+  left:54%;
+  top:39%}
+.station:nth-of-type(3) {
+  left:78%;
+  top:28%}
+.lens {
+  position:absolute;
+  right:7%;
+  bottom:15%;
+  height:24vw;
+  width:24vw;
+  max-height:360px;
+  max-width:360px;
+  border-radius:50%;
+  border:7px solid #f8f3e8;
+  background:#124 url(../../../source/ui/expedition/adelie.webp) 70% 50%/300% auto;
+  box-shadow:0 7px 17px #071e3b66}
+.b article {
+  position:absolute;
+  bottom:5%;
+  left:5%;
+  background:#f7f4e8;
+  padding:18px 34px;
+  min-width:42%;
+  border-left:5px solid #b15d2e}
+.b article strong {
+  font:400 48px/1.1 Playfair,Georgia}
+.b small {
+  display:block}
+
+.c {
+  background:#181b28}
+.c header {
+  height:56px}
+.c .frame {
+  height:61%;
+  background:linear-gradient(90deg,#221a27ab,transparent 65%),url(../../../source/ui/expedition/closeup.webp) center/cover}
+.c h1 {
+  font:400 clamp(80px,8vw,135px)/.98 Playfair,Georgia;
+  letter-spacing:-.05em;
+  max-width:7em;
+  padding:55px 4vw 12px}
+.c .frame p {
+  margin:12px 4vw;
+  max-width:380px;
+  font:italic 22px Georgia}
+.c .sequence {
+  display:grid;
+  grid-template-columns:1.6fr 1fr 1fr;
+  gap:3px;
+  padding:3px 0;
+  height:22%}
+.c .sequence button {
+  text-align:left;
+  display:flex;
+  align-items:end;
+  padding:16px 4vw;
+  background-color:#273a45;
+  background-position:60% 56%;
+  background-size:cover;
+  border:0;
+  text-shadow:0 1px 6px #000}
+.c .sequence b {
+  background:#181d28cf;
+  padding:6px 10px}
+.c .chapter {
+  padding:10px 4vw}
+.c .chapter b {
+  font-size:24px}
+.c .frame[data-tab="2"] {
+  background-image:linear-gradient(90deg,#162737c9,transparent 75%),url(../../../source/ui/expedition/adelie.webp)}
+.c .frame[data-tab="3"] {
+  background-image:linear-gradient(90deg,#0b2732de,transparent 75%),url(../../../source/ui/expedition/relief.webp)}
+ </style>
+ <main class="a">
+  <header>
+   <b>
+    Palmer Penguins
+   </b>
+   <nav>
+    Quan sát   /   So sánh   /   Phương pháp
+   </nav>
+  </header>
+  <section>
+   <p>
+    Quần đảo Palmer
+   </p>
+   <h1>
+    Adélie
+   </h1>
+   <i>
+    Pygoscelis adeliae
+   </i>
+  </section>
+  <aside>
+   OLS · Khối lượng dự đoán
+   <strong>
+    3.571,7 g
+   </strong>
+   2.935,5–4.208,0 g · mục tiêu 95%
+  </aside>
+  <button class="mark">
+   Cánh bơi · 197 mm
+  </button>
+  <footer>
+   <b>
+    Phép đo cá thể
+   </b>
+   <button data-val="Cánh bơi · 197 mm">
+    Cánh bơi
+    <strong>
+     197 mm
+    </strong>
+   </button>
+   <button data-val="Dài mỏ · 44,5 mm">
+    Dài mỏ
+    <strong>
+     44,5 mm
+    </strong>
+   </button>
+   <button data-val="Sâu mỏ · 17,3 mm">
+    Sâu mỏ
+    <strong>
+     17,3 mm
+    </strong>
+   </button>
+  </footer>
+ </main>
+ <main class="b">
+  <header>
+   <b>
+    Palmer · Sổ khảo sát
+   </b>
+   <span>
+    Tuyến minh họa   /   Ba vị trí đo
+   </span>
+  </header>
+  <h1>
+   Theo dấu
+   <br/>
+   một cá thể
+  </h1>
+  <svg class="route" preserveaspectratio="none" viewbox="0 0 1000 500">
+   <path d="M-40 430 Q140 395 230 303 T550 176 Q700 185 790 103 T1050 -10" fill="none" stroke="#faf3dc" stroke-width="9">
+   </path>
+   <path d="M-40 430 Q140 395 230 303 T550 176 Q700 185 790 103 T1050 -10" fill="none" stroke="#a3502a" stroke-dasharray="11 4" stroke-width="4">
+   </path>
+  </svg>
+  <button class="station">
+   1
+  </button>
+  <button class="station">
+   2
+  </button>
+  <button class="station">
+   3
+  </button>
+  <div class="lens">
+  </div>
+  <article>
+   <small>
+    Adélie · Vị trí đo
+   </small>
+   <strong id="reading">
+    Cánh bơi · 197 mm
+   </strong>
+   <p>
+    OLS   3.571,7 g   /   Khoảng 95%   2.935,5–4.208,0 g
+   </p>
+  </article>
+ </main>
+ <main class="c">
+  <header>
+   <b>
+    Palmer Penguins
+   </b>
+   <span>
+    Phim tương tác   /   Quần đảo Palmer
+   </span>
+  </header>
+  <div class="frame">
+   <h1>
+    Qua eo biển
+   </h1>
+   <p>
+    Dải đen dưới cằm là dấu hiệu nhận diện Chinstrap.
+   </p>
+  </div>
+  <div class="sequence">
+   <button style="background-image:url(../../../source/ui/expedition/closeup.webp)">
+    <b>
+     Nhận diện
+    </b>
+   </button>
+   <button style="background-image:url(../../../source/ui/expedition/adelie.webp)">
+    <b>
+     Đọc số đo
+    </b>
+   </button>
+   <button style="background-image:url(../../../source/ui/expedition/relief.webp)">
+    <b>
+     Kiểm chứng
+    </b>
+   </button>
+  </div>
+  <div class="chapter">
+   <b>
+    Quan sát theo chương
+   </b>
+   Chọn khung hình để đổi góc nhìn.
+  </div>
+ </main>
+ <script>
+  function showConcept() {
+  const hash = location.hash.slice(1);
+  const selected = ["a", "b", "c"].includes(hash) ? hash : "a";
+  for (const main of document.querySelectorAll("main")) {
+    main.classList.toggle("current", main.classList.contains(selected));
+  }
+}
+showConcept();
+addEventListener("hashchange", showConcept);
+
+const marks = ["Cánh bơi · 197 mm", "Dài mỏ · 44,5 mm", "Sâu mỏ · 17,3 mm"];
+const marker = document.querySelector(".mark");
+document.querySelectorAll("[data-val]").forEach((button, index) => {
+  button.onclick = () => {
+    marker.textContent = button.dataset.val;
+    marker.style.top = index ? "24%" : "39%";
+  };
+});
+marker.onclick = () => document.querySelector('[data-val="Dài mỏ · 44,5 mm"]').click();
+document.querySelectorAll(".station").forEach((station, index) => {
+  station.onclick = () => {
+    document.querySelector("#reading").textContent = marks[index];
+    document.querySelector(".lens").style.backgroundPosition = ["70% 50%", "75% 28%", "76% 27%"][index];
+  };
+});
+const titles = ["Qua eo biển", "Đọc đôi cánh", "69 cá thể"];
+const notes = [
+  "Dải đen dưới cằm là dấu hiệu nhận diện Chinstrap.",
+  "Đo từ vai đến chóp cánh bơi.",
+  "Kiểm chứng khoảng dự đoán với khối lượng thật.",
+];
+document.querySelectorAll(".sequence button").forEach((button, index) => {
+  button.onclick = () => {
+    const frame = document.querySelector(".frame");
+    frame.dataset.tab = index + 1;
+    frame.querySelector("h1").textContent = titles[index];
+    frame.querySelector("p").textContent = notes[index];
+  };
+});
+ </script>
+</html>

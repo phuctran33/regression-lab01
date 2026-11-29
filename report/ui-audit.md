@@ -1,5 +1,7 @@
 # Nghiệm thu triển lãm Palmer Penguins
 
+Bảng dưới ghi lại lần nghiệm thu bản Natural History Exhibit tại `edc17b1`. [Ảnh, số liệu và giới hạn của bản điện ảnh](cinematic-design.md)
+
 **Điểm tự đánh giá theo 21 tiêu chí là 97/100.** Bản đối chứng là `main` ở `687e9cc`, đã có OLS và M1–M4. Điểm 82/100 là mốc review người dùng cung cấp. Bảng 19 khía cạnh ở dưới chấm lại ảnh và hành vi của cả hai bản. Giảng viên quyết định điểm chính thức. [Dữ liệu nghiệm thu][qa] · [Kịch bản hai phút][demo]
 
 ## Ảnh từ ứng dụng thật

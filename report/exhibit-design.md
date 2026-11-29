@@ -1,5 +1,7 @@
 # Thiết kế triển lãm Palmer Penguins
 
+Hồ sơ thiết kế của bản `edc17b1`. [Hồ sơ của bản điện ảnh](cinematic-design.md)
+
 Giảng viên có thể chọn một cá thể, nhìn vị trí lấy số đo trên hình chim, chạy dự đoán và kiểm tra một trường hợp sai lệch trên dữ liệu thật. Màn hình sử dụng ánh sáng lạnh của một tủ mẫu vật. Phần số liệu có nền đơn sắc để đọc được khi chiếu.
 
 ## Bảng tham chiếu thị giác

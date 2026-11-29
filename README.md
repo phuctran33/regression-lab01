@@ -45,7 +45,7 @@ Trong JupyterLab, chọn kernel Python của môi trường vừa tạo và ch�
 | Kiểm chứng khoảng | Cận, dự đoán và khối lượng thật của 69 cá thể. So sánh độ bao phủ và độ rộng ở hai mức 90% và 95%. |
 | Phương pháp | Bảy bước tách tập, fit, hiệu chỉnh và kiểm chứng. Mở bảng để đọc 55 sai số đã xếp hạng. |
 
-**Đặt lại** đưa toàn bộ ứng dụng về ví dụ OLS ban đầu. Các hình có mô tả và bảng đọc được bằng bàn phím. Giữ `report/comparison.json` trong bản bàn giao để hiện CV và bootstrap đã đối chiếu. [Demo hai phút](report/section-3-4-application.md#demo-hai-phút) · [Ảnh và nghiệm thu](report/ui-audit.md)
+**Đặt lại** đưa toàn bộ ứng dụng về ví dụ OLS ban đầu. Các hình có mô tả và bảng đọc được bằng bàn phím. Giữ `report/comparison.json` trong bản bàn giao để hiện CV và bootstrap đã đối chiếu. [Demo hai phút](report/section-3-4-application.md#demo-hai-phút) · [Ảnh và nghiệm thu](report/cinematic-design.md)
 
 ## Trình diễn độc lập
 
@@ -57,7 +57,9 @@ python -m source.present
 
 Mở địa chỉ localhost mà Voilà in ra (mặc định `http://127.0.0.1:8866`). Chờ kết quả OLS đầu tiên rồi chọn **Toàn màn hình** nếu muốn chiếu. Mỗi phiên dùng cùng dữ liệu, mô hình và widget như mục 5 của notebook. Sau khi cài môi trường, ứng dụng chạy ngoại tuyến. Dùng **Ctrl+C** trong terminal để dừng.
 
-Chọn một cá thể mẫu, rồi bấm vào cánh bơi hoặc đường đo trên cận cảnh mỏ để sửa đúng ô. Có thể gõ hoặc dán 44,7 và 44.7. Sau khi bấm **Dự đoán**, đọc khối lượng, khoảng mục tiêu và tỷ lệ bao phủ trên test ở dải xanh. Trên biểu đồ, trỏ, chạm hoặc chọn **Điểm dữ liệu** để đọc quan sát. **Ghim điểm** giữ quan sát khi di chuyển chuột. **Mở rộng biểu đồ** giữ điểm đang xem. **Tải CSV** lưu một dòng gồm đầu vào, mô hình, dự đoán, khoảng và kết quả kiểm chứng hiện hành. [Hướng dẫn đọc và xuất kết quả](report/section-3-4-application.md) · [Ba mẫu vật và lựa chọn thiết kế](report/exhibit-design.md)
+Chọn Adélie, Chinstrap hoặc Gentoo ngay trên cảnh mở đầu. Bấm một nhãn đo để chuyển sang toàn thân và sửa đúng ô. Khi chọn mỏ, kính tròn cho thấy hai đầu của phép đo. Có thể gõ hoặc dán 44,7 và 44.7. Sau khi bấm **Dự đoán**, đọc khối lượng, khoảng mục tiêu và tỷ lệ bao phủ trên test ngay bên cạnh mẫu vật. Trên biểu đồ, trỏ, chạm hoặc chọn **Điểm dữ liệu** để đọc quan sát. **Ghim điểm** giữ quan sát khi di chuyển chuột. **Mở rộng biểu đồ** giữ điểm đang xem. **Tải CSV** lưu một dòng gồm đầu vào, mô hình, dự đoán, khoảng và kết quả kiểm chứng hiện hành. [Hướng dẫn đọc và xuất kết quả](report/section-3-4-application.md) · [Ba mẫu vật và lựa chọn thiết kế](report/cinematic-design.md)
+
+![Màn hình trình diễn, OLS trên cá thể Adélie mặc định.](report/figures/cinematic/desktop.png)
 
 ## Phân công mô hình
 

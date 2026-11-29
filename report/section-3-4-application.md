@@ -1,16 +1,16 @@
 ## 3.4 Ứng dụng dự đoán khối lượng
 
-Chạy `python -m source.present` trong môi trường đã cài requirements rồi mở địa chỉ localhost mà Voilà in ra. Trong JupyterLab, chạy toàn bộ `source/lab01.ipynb` từ kernel mới và đến mục 5. Hai cách mở dùng chung widget, dữ liệu và predictor. [Hướng dẫn cài](../README.md#chạy-notebook) · [Các phép kiểm hai entry point](ui-audit.md)
+Chạy `python -m source.present` trong môi trường đã cài requirements rồi mở địa chỉ localhost mà Voilà in ra. Trong JupyterLab, chạy toàn bộ `source/lab01.ipynb` từ kernel mới và đến mục 5. Hai cách mở dùng chung widget, dữ liệu và predictor. [Hướng dẫn cài](../README.md#chạy-notebook) · [Các phép kiểm hai entry point](cinematic-design.md)
 
 ### Từ mẫu vật đến khối lượng
 
 1. Mở danh sách **Chọn cá thể mẫu**. Ba ví dụ theo loài là các hàng train đầy đủ gần trung vị nhất theo ba số đo chuẩn hóa trong loài. Hai ví dụ khác lấy cá thể nhẹ nhất và cánh bơi dài nhất trong các hàng đầy đủ.
-2. Chỉnh loài, giới tính, chiều dài cánh bơi, chiều dài mỏ và độ sâu mỏ. Chọn **Sơ đồ** bên cạnh một ô để xem vị trí đo. Chọn đường đo, giá trị mm hoặc cánh bơi trên hình để về đúng ô. Trên điện thoại có thể chạm chim nhỏ ở đầu trang.
-3. Chọn mô hình, chế độ và mức mục tiêu. Bấm **Dự đoán**. Dải xanh hiển thị khối lượng theo gram, hai cận, MAE và tỷ lệ bao phủ thực nghiệm khi có. Trên màn hình hẹp, lần bấm này đưa tiêu điểm tới kết quả.
+2. Chỉnh loài, giới tính, chiều dài cánh bơi, chiều dài mỏ và độ sâu mỏ. Chọn **Sơ đồ** bên cạnh một ô để xem vị trí đo. Chọn đường đo, giá trị mm hoặc cánh bơi trên hình để về đúng ô. Trên điện thoại, ba chân dung dưới cảnh biển đổi loài. Nút **Đo trên toàn thân** chuyển từ cận cảnh sang tư thế đo.
+3. Chọn mô hình, chế độ và mức mục tiêu. Bấm **Dự đoán**. Kết quả bên cạnh mẫu vật hiển thị khối lượng theo gram, hai cận, MAE và tỷ lệ bao phủ thực nghiệm khi có. Trên màn hình hẹp, lần bấm này đưa tiêu điểm tới kết quả.
 4. Mở **Xem biểu đồ**, chọn điểm, trỏ hoặc chạm vào dấu để xem thông tin. **Ghim điểm** giữ quan sát khi di chuyển chuột. **Mở rộng biểu đồ** giữ ID đã chọn. Nhấn **Esc** để quay về nút mở hình. Các bảng có thể cuộn bằng bàn phím.
-5. **Tải CSV** xuất một bản ghi UTF-8 chứa năm đầu vào, predictor, chế độ, số mẫu fit, kết quả, hai cận và các metric phù hợp. **Đặt lại** đưa toàn bộ ứng dụng về ví dụ OLS mặc định. [Màn hình laptop](figures/application/viewport-1366.png) · [Màn hình điện thoại](figures/application/viewport-390.png)
+5. **Tải CSV** xuất một bản ghi UTF-8 chứa năm đầu vào, predictor, chế độ, số mẫu fit, kết quả, hai cận và các metric phù hợp. **Đặt lại** đưa toàn bộ ứng dụng về ví dụ OLS mặc định. [Màn hình laptop](figures/cinematic/desktop.png) · [Màn hình điện thoại](figures/cinematic/mobile.webp)
 
-Ba mẫu vật có minh họa riêng. Khi chuyển loài, cận cảnh mỏ lấy từ đúng hình toàn thân đó. Đường đo đang chọn có màu đồng, nét đậm và hiện số mm. Tỷ lệ bản vẽ mang tính minh họa. [Hình ba loài, nguồn và giấy phép](exhibit-design.md)
+Ba mẫu vật có minh họa riêng. Khi chuyển loài, cận cảnh mỏ lấy từ đúng hình toàn thân đó. Đường đo đang chọn có màu đồng, nét đậm và hiện số mm. Các ảnh là minh họa được tạo cho ứng dụng. Phép đo lấy giá trị từ đầu vào. [Hình ba loài, nguồn và giấy phép](cinematic-design.md)
 
 Gõ hoặc dán `44,7` hay `44.7` đều cho 44,7 mm. Ô sai giữ nguyên nội dung và báo lỗi tại chỗ. Giá trị phải nằm trong miền train và theo bước của trường. Một số đo hợp lệ nhưng nằm ngoài miền train riêng của loài vẫn có thể dự đoán, kèm cảnh báo. Các khoảng theo từng biến chưa đủ để kết luận một tổ hợp đầu vào là phổ biến.
 
@@ -31,9 +31,9 @@ Sửa một cá thể làm kết quả và CSV của cá thể đó chờ tính 
 | Màn | Cách kiểm |
 | --- | --- |
 | Dự đoán cá thể | Xu hướng thay một biến và giữ nguyên bốn biến còn lại. Các chấm nền thuộc train. Histogram dùng phần dư có dấu bằng thực tế trừ dự đoán. Boxplot theo loài dùng sai số tuyệt đối. Hình thực tế–dự đoán dùng đường y = x. |
-| So sánh mô hình | Năm khoảng dùng chung trục gram. Dấu giữa là dự đoán điểm, độ dài đoạn là độ rộng khoảng. Ở Benchmark, xem hai phía đường ΔMAE = 0 rồi mở bảng năm mô hình. [Benchmark](figures/application/benchmark-five.png) |
-| Kiểm chứng khoảng | Chọn một ID có dấu × và đọc số thực, số dự đoán, cận dưới và cận trên. Có thể mở thêm phần dư, sai số tuyệt đối và độ rộng. Với M2 mức 90%, ID 119 có khối lượng 3.325,0 g, dưới cận 3.445,3 g. [ID 119](figures/application/outside.png) |
-| Phương pháp | Đọc ba cỡ tập, lần theo đường sai số hiệu chỉnh rồi mở bảy bước, công thức hạng và giả định. Với 55 điểm, mức 90% dùng hạng 51 và mức 95% dùng hạng 54. [Hình phương pháp](figures/application/method.png) |
+| So sánh mô hình | Năm khoảng dùng chung trục gram. Dấu giữa là dự đoán điểm, độ dài đoạn là độ rộng khoảng. Ở Benchmark, xem hai phía đường ΔMAE = 0 rồi mở bảng năm mô hình. [Benchmark](figures/cinematic/benchmark.webp) |
+| Kiểm chứng khoảng | Chọn một ID có dấu × và đọc số thực, số dự đoán, cận dưới và cận trên. Có thể mở thêm phần dư, sai số tuyệt đối và độ rộng. Với M2 mức 90%, ID 119 có khối lượng 3.325,0 g, dưới cận 3.445,3 g. [ID 119](figures/cinematic/outside.png) |
+| Phương pháp | Đọc nhánh 342 → 273 train + 69 test, rồi 273 → 218 học + 55 hiệu chỉnh. Lần theo đường sai số hiệu chỉnh rồi mở bảy bước, công thức hạng và giả định. Với 55 điểm, mức 90% dùng hạng 51 và mức 95% dùng hạng 54. [Hình phương pháp](figures/cinematic/method.webp) |
 
 ### Demo hai phút
 
