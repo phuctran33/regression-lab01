@@ -12,6 +12,8 @@ Ba prototype có thể mở trực tiếp bằng trình duyệt từ bản clone
 
 Bản `3118861` có chủ thể lớn và ánh sáng kịch tính. Bản `73b03bb` đọc số rõ nhưng đường chia ảnh và bảng nhập chiếm giữa màn hình. Ở bản này, tên loài và khối lượng dùng cùng một lề trong ảnh. Trên điện thoại, số liệu chuyển xuống ngay dưới ảnh để nhường chỗ cho mắt và mỏ. So với Utsubo, chủ thể được đặt lệch để giữ địa hình thật. Khoảng trời sau tên loài lấy gợi ý từ *Into the Amazon*. Đường đo mảnh và cách nhóm số liệu với mẫu vật lấy gợi ý từ ảnh *Le Rorqual Commun*. Collage Paul Nicklen, Gentoo và *Frenzy* được dùng để đối chiếu ánh sáng cũng như tỷ lệ giữa chữ và ảnh. [Hai bản cũ và bản chạy thật](figures/wildlife/before-after.webp) · [Utsubo](https://utsubo.com/) · [Into the Amazon](https://bestawards.co.nz/digital/large-scale-websites/gladeye/into-the-amazon-national-geographic/) · [Below the Surface](https://developers.openai.com/showcase/below-the-surface)
 
+Trang case study của Gladeye không tải được trong phiên đối chiếu. Phần đánh giá B dùng ảnh đã cung cấp cùng hồ sơ Best Awards. Ảnh của *Le Rorqual Commun* và trang *Below the Surface* được xem riêng.
+
 ## Ba vòng chỉnh trên trình duyệt
 
 1. Mặt chim và núi băng chìm vào lớp tối ở bản đầu. Mở vùng sáng quanh mặt, đưa ba lựa chọn loài về phía tiêu đề và hạ nhãn mỏ trên điện thoại để lộ mắt.
@@ -28,3 +30,11 @@ Bản `3118861` có chủ thể lớn và ánh sáng kịch tính. Bản `73b03b
 | [Phương pháp](figures/wildlife/method.webp) | 342 cá thể có nhãn chia thành 273 train và 69 test. 218 cá thể dùng để học và 55 dùng để hiệu chỉnh. Hai ngưỡng 90% và 95% dựa trên sai số xếp hạng 51 và 54. |
 
 Mức bao phủ là mục tiêu chung của quy trình split conformal dưới giả định trao đổi được. Bằng chứng thực nghiệm là tỷ lệ trên 69 cá thể test. [Ba trang phân tích trên điện thoại](figures/wildlife/analysis-mobile.webp) · [Cách tái lập trong notebook và Voilà](section-3-4-application.md)
+
+## Kiểm thử và hiệu năng
+
+Cả 40 unit test và 14 nhóm nghiệm thu đã đạt, gồm notebook từ kernel mới và fit/predict cả năm mô hình. Evaluation tạo lại tệp `report/comparison.json` giống từng byte với `73b03bb`. Chromium đã chạy hết luồng JupyterLab và Voilà. WebKit 18.4 và Firefox đã chạy hết luồng tương tác của Voilà. Các phiên độc lập chặn mọi yêu cầu ngoài localhost. Trong mười lần thử WebKit liên tiếp, đổi nhanh cánh bơi từ 196 sang 198 mm rồi bấm dự đoán đều xuất CSV cho 198 mm và OLS 3.584,3 g. [Kết quả kiểm tra](wildlife-checks.json)
+
+Ở cả ba loài, 18 tổ hợp loài, phép đo và kích thước 1366 hoặc 390 px đều có đường đo và thước đúng biến, chữ tránh mắt chim. Tại 320 × 720, nút Dự đoán bắt đầu ở y = 640 px. axe ghi nhận 0 vi phạm tự động trong 12 trạng thái của mỗi phiên Chromium và WebKit. Với 462 vùng chữ đo trên hai khung ảnh, tương phản tối thiểu là 5,33∶1 cho chữ thường và 4,13∶1 cho chữ lớn. Orca đọc OLS 3.574,2 g cùng hai cận sau khi nhập mỏ dài 44,7 mm. Khi đóng hình bằng Escape, tiêu điểm trở về nút mở rộng. [Ảnh đo trên điện thoại](figures/wildlife/anatomy-mobile.webp)
+
+Ba phiên Chromium mới ở 1366 × 768 cho trung vị 14,082 giây từ mở Voilà đến kết quả đầu, 185 ms cho dự đoán kế tiếp và 242 ms để mở biểu đồ kiểm chứng. Thời gian mở gồm khởi động kernel và fit mô hình trên máy thử. Ba ảnh chính là WebP 3063 × 2062, 2938 × 2938 và 3200 × 2133, tổng 1.916.654 byte. Các viewport, cảm ứng và zoom 200% được thử trong trình duyệt. Điện thoại và máy chiếu vật lý chưa được kiểm tra.

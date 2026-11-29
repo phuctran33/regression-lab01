@@ -1,0 +1,266 @@
+{
+  "application_commit": "ad33a83e113e75c2aa273244d052e2c90b70f5ae",
+  "comparison_baseline": "73b03bb2633c2c2105b3e693db6e67a432451688",
+  "unit": {
+    "passed": 40,
+    "seconds": 44.122
+  },
+  "acceptance": [
+    "shared_data_protocol",
+    "requirements_versions",
+    "m1_cli",
+    "m1_configured",
+    "m2_cli",
+    "m2_configured",
+    "m3_cli",
+    "m3_configured",
+    "m4_cli",
+    "m4_configured",
+    "unit_suite",
+    "shared_ols_baseline",
+    "notebook_and_prediction_app",
+    "five_real_models_in_app"
+  ],
+  "evaluation": {
+    "recomputed_byte_identical": true,
+    "sha256": "f9bab94b4e82e0cd6a1149ff7c83f42ad6387774b225745efa5830de974cd503",
+    "models": [
+      "OLS",
+      "M1",
+      "M2",
+      "M3",
+      "M4"
+    ],
+    "protocols": [
+      "benchmark",
+      "conformal"
+    ],
+    "nominal_coverage": [
+      0.9,
+      0.95
+    ]
+  },
+  "browsers": {
+    "standalone_chromium": {
+      "engine": "chromium 159.0.8154.6",
+      "flow": "PASS",
+      "first_prediction_s": 14.11,
+      "axe_states": [
+        "desktop",
+        "invalid",
+        "intervals",
+        "test-intervals",
+        "expanded",
+        "coverage-width",
+        "method",
+        "benchmark",
+        "actual",
+        "species-errors",
+        "mobile",
+        "dark"
+      ],
+      "axe_reported_violations": 0,
+      "axe_rules_requiring_manual_review": [
+        "color-contrast"
+      ]
+    },
+    "jupyterlab_chromium": {
+      "engine": "chromium 159.0.8154.6",
+      "flow": "PASS",
+      "first_prediction_s": 17.56,
+      "axe_states": [
+        "desktop",
+        "invalid",
+        "intervals",
+        "test-intervals",
+        "expanded",
+        "coverage-width",
+        "method",
+        "benchmark",
+        "actual",
+        "species-errors",
+        "mobile",
+        "dark"
+      ],
+      "axe_reported_violations": 0,
+      "axe_rules_requiring_manual_review": []
+    },
+    "standalone_webkit": {
+      "engine": "webkit 18.4",
+      "flow": "PASS",
+      "first_prediction_s": 15.39,
+      "axe_states": [
+        "desktop",
+        "invalid",
+        "intervals",
+        "test-intervals",
+        "expanded",
+        "coverage-width",
+        "method",
+        "benchmark",
+        "actual",
+        "species-errors",
+        "mobile",
+        "dark"
+      ],
+      "axe_reported_violations": 0,
+      "axe_rules_requiring_manual_review": [
+        "color-contrast"
+      ]
+    },
+    "standalone_firefox": {
+      "engine": "firefox 159.0",
+      "flow": "PASS",
+      "first_prediction_s": 14.13
+    }
+  },
+  "offline_external_requests_in_standalone_flows": 0,
+  "field_photos": {
+    "adelie-detail.webp": {
+      "width": 180,
+      "height": 125,
+      "bytes": 2132
+    },
+    "adelie.webp": {
+      "width": 3063,
+      "height": 2062,
+      "bytes": 692320
+    },
+    "arrival.webp": {
+      "width": 850,
+      "height": 460,
+      "bytes": 21344
+    },
+    "chinstrap-detail.webp": {
+      "width": 180,
+      "height": 125,
+      "bytes": 2236
+    },
+    "chinstrap.webp": {
+      "width": 2938,
+      "height": 2938,
+      "bytes": 682318
+    },
+    "gentoo-detail.webp": {
+      "width": 180,
+      "height": 125,
+      "bytes": 2738
+    },
+    "gentoo.webp": {
+      "width": 3200,
+      "height": 2133,
+      "bytes": 542016
+    }
+  },
+  "fold_y_css_px": {
+    "1920": {
+      "preset": 943,
+      "mass": 648,
+      "button": 938,
+      "bird": 0
+    },
+    "1440": {
+      "preset": 771,
+      "mass": 514,
+      "button": 766,
+      "bird": 0
+    },
+    "1366": {
+      "preset": 639,
+      "mass": 388,
+      "button": 634,
+      "bird": 0
+    },
+    "1280": {
+      "preset": 591,
+      "mass": 347,
+      "button": 586,
+      "bird": 0
+    },
+    "768": {
+      "preset": 630,
+      "mass": 440,
+      "button": 808,
+      "bird": 62
+    },
+    "430": {
+      "preset": 502,
+      "mass": 329,
+      "button": 662,
+      "bird": 60
+    },
+    "390": {
+      "preset": 477,
+      "mass": 306,
+      "button": 637,
+      "bird": 60
+    },
+    "320": {
+      "preset": 480,
+      "mass": 304,
+      "button": 640,
+      "bird": 60
+    }
+  },
+  "anatomy": {
+    "desktop_and_touch_viewport_combinations": 18,
+    "visible_selected_dimensions": 18,
+    "label_overlaps_eye": 0
+  },
+  "rapid_webkit": {
+    "cycles": 10,
+    "last_flipper_mm": 198,
+    "last_display_g": 3584.3,
+    "csv_inputs_and_predicted_mass_checked": true
+  },
+  "pixel_contrast": {
+    "samples": 462,
+    "minimum_by_required_ratio": {
+      "3": 4.13,
+      "4.5": 5.33
+    },
+    "below_threshold": 0,
+    "measured_widths": [
+      390,
+      1366
+    ],
+    "species": 3,
+    "frames": 2
+  },
+  "screen_reader": {
+    "software": "Orca 43.1, AT-SPI, Chromium 156.0.8078.114",
+    "bill_length_mm": 44.7,
+    "spoken_prediction_g": 3574.2,
+    "spoken_bounds_g": [
+      2937.9,
+      4210.5
+    ],
+    "focus_after_escape": "Mở rộng biểu đồ"
+  },
+  "performance": {
+    "engine": "159.0.8154.6",
+    "trials": [
+      {
+        "open_s": 14.913,
+        "predict_ms": 221,
+        "chart_ms": 230
+      },
+      {
+        "open_s": 14.002,
+        "predict_ms": 185,
+        "chart_ms": 242
+      },
+      {
+        "open_s": 14.082,
+        "predict_ms": 150,
+        "chart_ms": 244
+      }
+    ],
+    "median": {
+      "open_s": 14.082,
+      "predict_ms": 185,
+      "chart_ms": 242
+    }
+  },
+  "scope": "Local machine, installed dependencies, Chromium and Firefox on macOS and WebKit engine 18.4. Viewports and touch are browser-emulated. No physical projector or phone session."
+}
