@@ -9,7 +9,7 @@ function render({ model, el }) {
     <div class="pg-inspect-tools"><div class="pg-picker-field"><label>Điểm dữ liệu</label><select></select></div>
       <button type="button" class="pg-pin" aria-pressed="false">Ghim điểm</button>
       <button type="button" class="pg-expand">Mở rộng biểu đồ</button></div>
-    <p class="pg-tip"></p><details class="pg-point-detail"><summary>Phần dư, sai số và độ rộng</summary><p></p></details>
+    <div class="pg-tip"></div><details class="pg-point-detail"><summary>Phần dư, sai số và độ rộng</summary><p></p></details>
     <span class="pg-sr-only" role="status" aria-live="polite"></span>`;
   const dialog = document.createElement("dialog");
   dialog.className = "pg-chart-dialog";
@@ -43,7 +43,7 @@ function render({ model, el }) {
     pin.textContent = value ? "Bỏ ghim" : "Ghim điểm";
     tag.hidden = !value;
   }
-  let payload, currentBytes, url, positions = [], index = 0;
+  let payload, currentBytes, url, positions = [], index = 0, lastObservation;
   function locate(i, announce = false, reveal = false) {
     if (!positions.length || !payload.labels[i]) return;
     index = i;
@@ -53,16 +53,39 @@ function render({ model, el }) {
     halo.style.top = (100*y) + "%";
     const [title, detail] = payload.labels[i];
     if (reveal) tag.hidden = false;
-    tag.textContent = title;
+    const observation = payload.observations?.[i];
+    frame.classList.toggle("pg-observation", Boolean(observation));
+    if (observation && observation !== lastObservation) {
+      const heading = document.createElement("b");
+      heading.textContent = observation.heading + " · " + observation.status;
+      const values = document.createElement("dl");
+      for (const [label, value] of observation.values) {
+        const pair = document.createElement("div");
+        const term = document.createElement("dt");
+        const amount = document.createElement("dd");
+        term.textContent = label;
+        amount.textContent = value;
+        pair.append(term, amount);
+        values.append(pair);
+      }
+      tip.replaceChildren(heading, values);
+      const short = document.createElement("small");
+      short.textContent = observation.values.slice(0, 3).map(([k, v]) => k + " " + v).join(" · ")
+        + " · Khoảng " + observation.values[3][1] + " – " + observation.values[4][1];
+      tag.replaceChildren(heading.cloneNode(true), short);
+    } else if (!observation) {
+      tag.textContent = title;
+      tip.textContent = detail;
+    }
+    lastObservation = observation;
     tag.style.left = (100*x) + "%";
     tag.style.top = (100*y) + "%";
     tag.dataset.side = x > .5 ? "left" : "right";
     tag.dataset.below = String(y < .15);
-    tip.textContent = detail;
     const extra = frame.querySelector(".pg-point-detail");
     extra.hidden = !payload.extra?.[i];
     extra.querySelector("p").textContent = payload.extra?.[i] || "";
-    if (announce) status.textContent = title + ". " + detail;
+    if (announce) status.textContent = observation ? observation.heading + ". " + observation.status + ". " + observation.values.map(pair => pair.join(" ")).join(". ") : title + ". " + detail;
   }
   function update() {
     const panel = el.closest(".penguin-panel");

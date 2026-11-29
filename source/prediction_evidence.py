@@ -132,8 +132,8 @@ def heldout_plot(rows, name, level):
     fig, ax = canvas()
     x = np.arange(1, len(rows)+1)
     inside = rows.inside.to_numpy()
-    ax.fill_between(x, rows.low, rows.high, color="#c4e1df", label="Khoảng cá thể")
-    ax.plot(x, rows.pred, color="#194964", lw=1.6, label="Dự đoán")
+    ax.fill_between(x, rows.low, rows.high, color="#c4d9d9", label="Khoảng cá thể")
+    ax.plot(x, rows.pred, color="#234d60", lw=1.6, label="Dự đoán")
     ax.scatter(x[inside], rows.actual[inside], s=13, facecolor="white", edgecolor="#245c65", label="Trong khoảng")
     ax.scatter(x[~inside], rows.actual[~inside], s=40, color="#994015", marker="x", label="Ngoài khoảng")
     ax.set(xlabel="Thứ tự theo dự đoán tăng dần", ylabel="Khối lượng (g)")
@@ -152,6 +152,13 @@ def heldout_plot(rows, name, level):
     image = finish(fig, marks, takeaway=takeaway)
     image[2]["extra"] = [f"Phần dư {number(r.residual)} g · Sai số tuyệt đối {number(abs(r.residual))} g · "
                          f"Độ rộng {number(r.high-r.low)} g" for r in rows.itertuples()]
+    image[2]["observations"] = [
+        {"heading": f"ID {idx} · {r.species}", "status": "Trong khoảng" if r.inside else "Ngoài khoảng",
+         "values": [(label, number(value) + " g") for label, value in (
+             ("Thực tế", r.actual), ("Dự đoán", r.pred), ("Sai số tuyệt đối", abs(r.residual)),
+             ("Cận dưới", r.low), ("Cận trên", r.high), ("Phần dư", r.residual))]}
+        for idx, r in rows.iterrows()
+    ]
     image[2]["outside"] = np.flatnonzero(~inside).tolist()
     return image, alt, alt + note + table(["ID", "Thực (g)", "Dự đoán (g)", "Dưới (g)", "Trên (g)", "Vị trí"], data)
 

@@ -163,6 +163,13 @@ def exercise(page, url, axe_path, evidence_dir=None, presentation=False, touch=F
                 expect(scene).to_have_attribute("data-species", species)
                 expect(choice).to_have_attribute("aria-pressed", "true")
                 expect(pick("Loài")).to_have_value(species)
+                if width == 390:
+                    for key in ("bill_length_mm", "bill_depth_mm", "flipper_length_mm"):
+                        entry = app.locator(f'[data-field="{key}"] input[inputmode=decimal]')
+                        entry.focus()
+                        marker = scene.locator(f'[data-measure="{key}"]')
+                        expect(marker.locator(".pg-annotation")).to_be_visible()
+                        expect(marker.locator(".pg-annotation")).to_have_text(entry.input_value() + " mm")
             mark = scene.locator('[data-measure="bill_depth_mm"]')
             mark.locator(".pg-target").click()
             expect(app.locator('[data-field="bill_depth_mm"] input[inputmode=decimal]')).to_be_focused()
@@ -337,6 +344,10 @@ def exercise(page, url, axe_path, evidence_dir=None, presentation=False, touch=F
     expected_id=checked.nth(idx).locator("td").first.inner_text()
     inspector.select_option(index=idx)
     expect(app.locator(".pg-tip")).to_contain_text("Ngoài khoảng")
+    expect(app.locator(".pg-tip dt")).to_have_text(
+        ["Thực tế", "Dự đoán", "Sai số tuyệt đối", "Cận dưới", "Cận trên", "Phần dư"]
+    )
+    expect(app.locator(".pg-tip dd")).to_have_count(6)
     expect(inspector.locator("option:checked")).to_contain_text("ID "+expected_id)
     stage = app.locator(".pg-plot-stage")
     coords = app.locator(".pg-halo").evaluate("""e => ({
@@ -495,7 +506,9 @@ def exercise(page, url, axe_path, evidence_dir=None, presentation=False, touch=F
     shot("prediction-narrow")
     viewport_check(1366,768)
     app.evaluate("e=>e.style.zoom='200%'")
-    assert app.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+    # Compact chart images and the specimen use ResizeObserver after the zoom reflow.
+    page.wait_for_function("""e => e.scrollWidth <= e.clientWidth + 1""",
+                           arg=app.element_handle(), timeout=5000)
     expect(button).to_be_visible()
     app.evaluate("e=>e.style.removeProperty('zoom')")
     page.emulate_media(forced_colors="active")

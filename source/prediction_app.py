@@ -27,7 +27,7 @@ SEX = {"female": "Cái", "male": "Đực"}
 
 
 def _image_url(filename):
-    image = (ASSETS / "field-plates" / filename).read_bytes()
+    image = (ASSETS / "wildlife" / filename).read_bytes()
     return "data:image/webp;base64," + b64encode(image).decode("ascii")
 
 
@@ -40,7 +40,7 @@ class Measurement(anywidget.AnyWidget):
         for family, style, filename in (("PalmerTitle", "normal", "playfair.woff2"),
                                         ("PalmerTitle", "italic", "playfair-italic.woff2"),
                                         ("PalmerSans", "normal", "source.woff2"))
-    ) + (ASSETS / "panel.css").read_text(encoding="utf-8")
+    ) + "".join((ASSETS / style).read_text(encoding="utf-8") for style in ("panel.css", "wildlife.css"))
     description = traitlets.Unicode().tag(sync=True)
     field = traitlets.Unicode().tag(sync=True)
     min = traitlets.Float().tag(sync=True)
@@ -59,7 +59,7 @@ class Anatomy(anywidget.AnyWidget):
         for name in ("Adelie", "Chinstrap", "Gentoo")
     }).tag(sync=True)
     available_species = traitlets.List().tag(sync=True)
-    plates = traitlets.Dict(json.loads((ASSETS / "field-plates/collection.json").read_text(encoding="utf-8"))).tag(sync=True)
+    plates = traitlets.Dict(json.loads((ASSETS / "wildlife/collection.json").read_text(encoding="utf-8"))).tag(sync=True)
     portraits = traitlets.Dict({
         name: _image_url(name.lower() + "-detail.webp") for name in ("Adelie", "Chinstrap", "Gentoo")
     }).tag(sync=True)
@@ -189,8 +189,8 @@ class PredictionApp:
         mast = widgets.HBox([header, self.section]).add_class("pg-mast")
         self.anatomy = Anatomy(available_species=[value for _, value in self.controls["species"].options])
         self.form = widgets.VBox([
-            self.preset,
-            widgets.Box([self.controls["species"], self.controls["sex"]]).add_class("pg-pair"),
+            widgets.VBox([self.preset, widgets.Box([self.controls["species"], self.controls["sex"]])
+                          .add_class("pg-pair")]).add_class("pg-identity"),
             widgets.Box([self.controls[f] for f in self.numeric_features]).add_class("pg-calipers"),
         ]).add_class("pg-form")
         settings = widgets.Box([self.model_picker, self.protocol, self.level, self.predict_button,
@@ -199,14 +199,14 @@ class PredictionApp:
         self.switch_mode.on_click(lambda _: setattr(self.protocol, "value", "conformal"))
         self.figure_title = widgets.HTML().add_class("pg-chapter")
         self.reading = widgets.HTML().add_class("pg-takeaway")
-        self.figure_panel = widgets.VBox([
-            self.figure_title, self.reading, self.switch_mode, self.view, self.reliability, self.feature_picker,
-            self.compare, self.chart, self.caption,
-        ]).add_class("pg-view")
+        introduction = widgets.VBox([self.figure_title, self.reading, self.switch_mode, self.view,
+                                     self.reliability, self.feature_picker, self.compare]).add_class("pg-intro")
+        self.figure_panel = widgets.VBox([introduction, self.chart, self.caption]).add_class("pg-view")
         field = widgets.Box([self.anatomy, self.result.add_class("pg-summary"), self.form, settings]).add_class("pg-field")
         self.body = widgets.Box([field, self.figure_panel]).add_class("pg-layout")
         self.glossary = Result(value=(ASSETS / "glossary.html").read_text(encoding="utf-8"))
-        self.panel = widgets.VBox([mast, self.body, self.glossary],
+        shell = widgets.Box([mast, self.body]).add_class("pg-shell")
+        self.panel = widgets.VBox([shell, self.glossary],
                                   layout=widgets.Layout(width="100%", max_width="100%", margin="0"))
         self.panel.add_class("penguin-panel")
         self.protocol.observe(self._change_protocol, names="value")
@@ -416,7 +416,8 @@ class PredictionApp:
         self._revision += 1
         revision = self._revision
         self._rendering = True
-        self.predict_button.disabled = True
+        # An input and a second activation can arrive while a previous figure is drawing.
+        # Native disabled buttons drop that activation, even when the new input is valid.
         self.predict_button.description = "Đang tính…"
         self.result.announcement = "Đang tính dự đoán và vẽ biểu đồ."
         try:
@@ -561,7 +562,7 @@ class PredictionApp:
             interval_text = f"Khoảng cá thể {level:.0%} từ {number(bounds[0])} đến {number(bounds[1])} g."
             band = self._interval_html(f"Khoảng cá thể · mục tiêu {level:.0%}", bounds, estimate[name])
             evidence = (f'<div><dt>Bao phủ thực nghiệm</dt><dd><b>{info["n"] - info["outside"]}/{info["n"]}</b> '
-                        f'<span>cá thể test nằm trong khoảng ({number(100 * info["coverage"])}%)</span></dd></div>')
+                        f'<span>({number(100 * info["coverage"])}%)</span></dd></div>')
             detail = (f'Split conformal dùng mô hình học từ {len(support)} cá thể và hiệu chỉnh trên {len(self.train) - len(support)} cá thể khác. '
                       f'Mức {level:.0%} là mục tiêu bao phủ chung cho các cá thể có thể trao đổi được. '
                       f'Độ rộng {number(info["width_g"])} g cố định với mô hình và mức đã chọn. '

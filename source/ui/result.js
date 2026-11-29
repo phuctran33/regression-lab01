@@ -96,7 +96,7 @@ function render({ model, el }) {
       panel.querySelector(".pg-view h3")?.focus();
     }
     const predict = event.target.closest(".pg-predict");
-    reveal = Boolean(predict && panel?.contains(predict) && panel.clientWidth <= 760 &&
+    reveal = Boolean(predict && panel?.contains(predict) && panel.clientWidth <= 850 &&
                      panel.querySelector('.pg-nav input[value="predict"]')?.checked);
   }, {capture:true, signal:abort.signal});
   el.ownerDocument.addEventListener("input", () => { reveal = false; }, {signal:abort.signal});
@@ -126,14 +126,15 @@ function render({ model, el }) {
       const radio = el.closest(".penguin-panel").querySelector('.pg-nav input[value="predict"]');
       radio.click();
       radio.focus();
-      const form = el.closest(".penguin-panel").querySelector(".pg-form");
+      const preset = el.closest(".penguin-panel").querySelector(".pg-preset select");
+      if (!preset) return;
       const focusField = () => {
-        if (!form.getClientRects().length || !radio.checked) return;
+        if (!preset.getClientRects().length || !radio.checked) return;
         observer.disconnect();
-        if (document.activeElement === radio) form.querySelector("select")?.focus();
+        if (document.activeElement === radio) preset.focus();
       };
       const observer = new ResizeObserver(focusField);
-      observer.observe(form);
+      observer.observe(preset);
       focusField();
       setTimeout(() => observer.disconnect(), 3000);
       return;

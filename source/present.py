@@ -25,7 +25,7 @@ def presentation_notebook():
             cell.source = "%%capture\n" + cell.source
         notebook.cells.append(cell)
     notebook.metadata.kernelspec = dict(name="python3", display_name="Python 3", language="python")
-    notebook.metadata.palmer_preview = b64encode((ROOT / "source/ui/field-plates/arrival.webp").read_bytes()).decode("ascii")
+    notebook.metadata.palmer_preview = b64encode((ROOT / "source/ui/wildlife/arrival.webp").read_bytes()).decode("ascii")
     notebook.metadata.pop("widgets", None)
     return notebook
 

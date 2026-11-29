@@ -49,9 +49,9 @@ def finish(fig, marks, *, categorical_x=False, categorical_y=False, selected=0, 
         ax.yaxis.label.set_color("#283633")
         ax.spines[["top", "right", "left"]].set_visible(False)
         ax.spines["bottom"].set_color("#8a9690")
-        ax.tick_params(colors="#42504b", labelsize=9, length=0, pad=5)
+        ax.tick_params(colors="#3d5052", labelsize=9.5, length=0, pad=5)
         ax.set_axisbelow(True)
-        ax.grid(axis="x" if categorical_y else "y", color="#d8dad0", linewidth=.65)
+        ax.grid(axis="x" if categorical_y else "y", color="#d8dad0", linewidth=.58)
         if not categorical_y:
             ax.yaxis.set_major_formatter(FuncFormatter(tick))
         if not categorical_x:

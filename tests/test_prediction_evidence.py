@@ -66,7 +66,14 @@ class PredictionEvidenceTests(TestCase):
         app.section.value = "verify"
         inspection = app.chart.inspection
         expected = ev.test_rows(self.test, app.predictions["conformal", "M2"], app.calibrated["M2"].radii[.9])
-        for (idx, row), (title, detail) in zip(expected.iterrows(), inspection["labels"], strict=True):
+        for (idx, row), (title, detail), reading in zip(
+                expected.iterrows(), inspection["labels"], inspection["observations"], strict=True):
+            self.assertEqual(reading["heading"], f"ID {idx} · {row.species}")
+            self.assertEqual(reading["status"], "Trong khoảng" if row.inside else "Ngoài khoảng")
+            values = dict(reading["values"])
+            for key, value in (("Thực tế", row.actual), ("Dự đoán", row.pred), ("Cận dưới", row.low),
+                               ("Cận trên", row.high), ("Sai số tuyệt đối", abs(row.residual)), ("Phần dư", row.residual)):
+                self.assertEqual(values[key], number(value) + " g")
             self.assertEqual(title, f"M2 · ID {idx} · {row.species}")
             self.assertIn(number(row.actual), detail)
             self.assertIn(number(row.low), detail)

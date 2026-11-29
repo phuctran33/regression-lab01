@@ -13,9 +13,9 @@ function render({ model, el }) {
     '<figure><div class="pg-aperture">' +
     model.get("svg").replaceAll("__ID__", uid) +
     "</div>" +
-    '<figcaption><div class="pg-taxonomy"><strong></strong><i></i></div>' +
+    '<figcaption><div class="pg-taxonomy"><strong></strong><i></i><button type="button" class="pg-framing"></button></div>' +
     '<div class="pg-species-choices" role="group" aria-label="Chọn loài để quan sát"></div></figcaption>' +
-    '<div class="pg-imprint"><button type="button" class="pg-framing"></button><span class="pg-source"><span class="pg-locality"></span> · <span class="pg-credit"></span></span></div></figure>';
+    '<div class="pg-imprint"><span class="pg-source"><span class="pg-locality"></span> · <span class="pg-credit"></span></span><small class="pg-anatomy-note">Ảnh chỉ vị trí đo. Số mm lấy từ ô nhập.</small></div></figure>';
   const svg = el.querySelector("svg"),
     photo = svg.querySelector("image"),
     habitat = svg.querySelector(".pg-habitat");
@@ -62,24 +62,19 @@ function render({ model, el }) {
   function view(plate, width, height) {
     const [iw, ih] = plate.size,
       [l, t, r, b] = plate.extent;
+    const compact = width <= 720;
+    const horizontal = whole ? (l + r) / 2 : plate.eye[0];
+    const vertical = whole ? (t + b) / 2 : plate.eye[1];
     const scale = whole
-      ? Math.min((width * 0.9) / (r - l), (height * 0.88) / (b - t))
-      : Math.max(
-          width / iw,
-          height / ih,
-          Math.min(width * 0.29, height * 0.48) / plate.headWidth,
-        );
-    const x = whole ? (l + r) / 2 : plate.eye[0],
-      y = whole ? (t + b) / 2 : plate.eye[1];
-    function origin(size, image, anchor, fraction) {
-      if (image * scale < size) return (size - image * scale) / 2;
-      return clamp(size * fraction - anchor * scale, size - image * scale, 0);
+      ? Math.min(width * (compact ? 0.63 : 0.53) / (r-l), height * 0.86 / (b-t))
+      : Math.max(width / iw, height / ih,
+          Math.min(width * (compact ? 0.29 : 0.19), height * (compact ? 0.39 : 0.37)) / plate.headWidth);
+    function origin(size, pixels, anchor, fraction) {
+      const offset = size * fraction - anchor * scale;
+      return pixels * scale >= size ? clamp(offset, size - pixels * scale, 0) : offset;
     }
-    return [
-      scale,
-      origin(width, iw, x, whole ? 0.49 : 0.39),
-      origin(height, ih, y, whole ? 0.5 : 0.35),
-    ];
+    return [scale, origin(width, iw, horizontal, compact ? 0.64 : 0.69),
+            origin(height, ih, vertical, whole ? 0.50 : compact ? 0.40 : 0.24)];
   }
 
   function drawLens(plate, width, height) {
@@ -87,10 +82,10 @@ function render({ model, el }) {
     const visible = whole && active !== "flipper_length_mm";
     lens.style.display = visible ? "" : "none";
     if (!visible) return;
-    const [root, tip, base] = plate.bill,
+    const [root, tip] = plate.bill,
       [ex, ey] = plate.eye;
-    const radius = Math.min(67, height * 0.143, width * 0.11),
-      cx = width * 0.824,
+    const radius = Math.min(77, height * 0.15, width * 0.116),
+      cx = width * 0.855,
       cy = height * 0.73;
     const scale = (1.52 * radius) / Math.hypot(tip[0] - ex, tip[1] - ey);
     const dx = cx - ((ex + tip[0]) / 2) * scale,
@@ -107,57 +102,91 @@ function render({ model, el }) {
     lens
       .querySelector("use")
       .setAttribute("transform", `translate(${dx} ${dy}) scale(${scale})`);
-    const end = active === "bill_length_mm" ? tip : base;
+    const [start, end] = active === "bill_length_mm" ? [root, tip] : plate.depth;
     lens
       .querySelector("path")
       .setAttribute(
         "d",
-        `M${dx + root[0] * scale} ${dy + root[1] * scale} L${dx + end[0] * scale} ${dy + end[1] * scale}`,
+        `M${dx + start[0] * scale} ${dy + start[1] * scale} L${dx + end[0] * scale} ${dy + end[1] * scale}`,
       );
   }
 
+  // Sample the local photograph once per species. A light sky takes dark ink,
+  // while the same annotation over shaded feathers takes light ink.
+  const samples = new Map();
+  function prepareSample(name) {
+    if (samples.has(name)) return;
+    samples.set(name, null);
+    const image = new Image();
+    image.onload = () => {
+      if (abort.signal.aborted) return;
+      const canvas = document.createElement("canvas");
+      canvas.width = 192;
+      canvas.height = Math.max(1, Math.round(192 * image.naturalHeight / image.naturalWidth));
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      samples.set(name, ctx.getImageData(0, 0, canvas.width, canvas.height));
+      if (model.get("species") === name) frame();
+    };
+    image.src = model.get("art")[name];
+  }
+  function labelInk(plate, x, y) {
+    const sample = samples.get(model.get("species"));
+    if (!sample) return "light";
+    const [scale, dx, dy] = position;
+    const u = ((x - dx) / scale) / plate.size[0];
+    const v = ((y - dy) / scale) / plate.size[1];
+    if (u < 0 || v < 0 || u >= 1 || v >= 1) return "light";
+    const pixel = 4 * (Math.floor(v*sample.height)*sample.width + Math.floor(u*sample.width));
+    const [r, g, b] = sample.data.subarray(pixel, pixel+3);
+    return .2126*r + .7152*g + .0722*b >= 130 ? "dark" : "light";
+  }
   function draw(plate, width, height) {
     const [s, dx, dy] = position,
       project = ([x, y]) => [dx + x * s, dy + y * s];
     habitat.setAttribute("transform", `translate(${dx} ${dy}) scale(${s})`);
-    const [root, tip, lower] = plate.bill;
-    const lines = [plate.wing, [root, tip], [root, lower]];
+    const [root, tip] = plate.bill;
+    const lines = [plate.wing, [root, tip], plate.depth];
     spots.forEach((mark, index) => {
       const selected = mark.dataset.measure === active;
       const [a, b] = lines[index].map(project);
       const cx = index === 1 ? b[0] : (a[0] + b[0]) / 2,
         cy = index === 1 ? b[1] : (a[1] + b[1]) / 2;
-      let hx = cx,
-        hy = cy;
-      if (index === 2) {
-        hx -= 12;
-        hy -= 13;
-      }
-      const onPlate =
-        hx >= 16 && hx <= width - 16 && hy >= 16 && hy <= height - 16;
+      const onPlate = cx > 0 && cx < width && cy > 0 && cy < height;
       mark.style.visibility = onPlate ? "visible" : "hidden";
       if (!onPlate) return;
-      if (
-        index === 2 &&
-        Math.hypot(hx - project(tip)[0], hy - project(tip)[1]) < 32
-      )
-        hy -= 16;
-      const right = hx < width * 0.63,
-        gap = Math.min(width * 0.16, 105);
-      const lx = clamp(right ? hx + gap : hx - gap - 84, 9, width - 91);
-      const ly = clamp(
-        hy + (index === 2 ? -57 : index === 0 ? 25 : -36),
-        8,
-        height - 43,
-      );
-      const endX = right ? lx - 5 : lx + 80;
+      // Keep a reachable target beside the bill depth without moving either anatomical endpoint.
+      const hx = clamp(cx - (index === 2 ? 12 : 0), 16, width - 16);
+      let hy = clamp(cy - (index === 2 ? 13 : 0), 16, height - 16);
+      const billTip = project(tip);
+      if (index === 2 && Math.hypot(hx - billTip[0], hy - billTip[1]) < 32)
+        hy = clamp(billTip[1] > 49 ? billTip[1] - 34 : billTip[1] + 34, 16, height - 16);
+      const narrow = width < 720;
+      const toRight = narrow || hx < width - 115;
+      const reach = Math.min(width * 0.125, 99);
+      const lx = clamp(toRight ? hx + reach : hx - reach - 80, 8, width - 86);
+      let ly = narrow
+        ? clamp(hy + (index === 0 ? -38 : 24), 26, height - 70)
+        : clamp(hy + (index === 2 ? -49 : index === 0 ? 24 : -36), 12, height - 48);
+      const face = [project(plate.eye), project(root), billTip];
+      if (face.some(([x, y]) => x >= lx - 4 && x <= lx + 83 && y >= ly - 4 && y <= ly + 39)) {
+        const below = Math.max(...face.map(([, y]) => y)) + 12;
+        ly = below + 39 <= height ? below : clamp(Math.min(...face.map(([, y]) => y)) - 46, 4, height-40);
+      }
+      const endX = toRight ? lx - 5 : lx + 80;
+      if (selected) {
+        const marker = mark.querySelector(".pg-marker");
+        const ink = labelInk(plate, lx + 28, ly + 17);
+        marker.dataset.ink = ink;
+        marker.querySelector("ellipse").setAttribute("fill", "url(#"+(ink === "dark" ? "paper-" : "legend-")+uid+")");
+      }
       mark.querySelector(".pg-dimension").setAttribute("d", `M${a} L${b}`);
       mark
         .querySelector(".pg-leader")
         .setAttribute(
           "d",
           selected
-            ? `M${cx} ${cy} L${endX + (right ? -12 : 12)} ${ly + 13} H${endX}`
+            ? `M${cx} ${cy} L${endX + (toRight ? -11 : 11)} ${ly + 13} H${endX}`
             : `M${cx} ${cy} L${hx} ${hy}`,
         );
       mark.querySelectorAll(".pg-end").forEach((circle, i) => {
@@ -183,6 +212,8 @@ function render({ model, el }) {
       w = svg.clientWidth,
       h = svg.clientHeight;
     if (!plate || !w || !h) return;
+    const host = panel();
+    if (host) host.dataset.measure = active;
     svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
     const to = view(plate, w, h),
       from = position;
@@ -250,6 +281,7 @@ function render({ model, el }) {
     if (!plate) return;
     const name = model.get("species");
     el.dataset.species = name;
+    prepareSample(name);
     for (const b of choices.children)
       b.setAttribute("aria-pressed", String(b.dataset.species === name));
     el.querySelector(".pg-taxonomy strong").textContent = plate.name;

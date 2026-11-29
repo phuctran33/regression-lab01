@@ -8,11 +8,11 @@ body[data-voila] {background:#f4f2ea;margin:0}
 #rendered_cells {max-width:none;margin:0;padding:0!important}
 #rendered_cells .jp-Cell,#rendered_cells .jp-OutputArea-output {padding:0}
 #voila-main,.jp-Notebook {padding:0!important}
-#loading {position:fixed;inset:0;display:grid;align-content:end;justify-items:start;gap:6px;padding:clamp(24px,6vw,90px);color:#172f32;background:#edf1f1 center 44%/cover no-repeat url('data:image/webp;base64,{{ nb.metadata.palmer_preview }}');isolation:isolate;font:16px/1.45 system-ui;z-index:2}
-#loading::before {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#f4f2ea 0%,#f4f2ead9 11%,transparent 39%)}
+#loading {position:fixed;inset:0;display:grid;align-content:end;justify-items:start;gap:6px;padding:clamp(24px,6vw,90px);color:#f6f1e5;background:#0e242c center 43%/cover no-repeat url('data:image/webp;base64,{{ nb.metadata.palmer_preview }}');isolation:isolate;font:16px/1.45 system-ui;z-index:2}
+#loading::before {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,#0c202bea,transparent 75%),linear-gradient(0deg,#10252dec,transparent 49%)}
 #loading strong {font:normal clamp(42px,7vw,90px)/1 Georgia,serif;letter-spacing:-.045em}
 #loading em {font-weight:normal}
-#loading small {font:13px/1.4 system-ui;color:#354742}
+#loading small {font:13px/1.4 system-ui;color:#e1e8e4}
 @media(max-width:600px) { #rendered_cells .jp-Cell,#rendered_cells .jp-OutputArea-output {padding:0}}
 </style>
 {% endblock %}
