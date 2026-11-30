@@ -1,16 +1,17 @@
 """Prepare the models and opening chart once per native Render build."""
-import ast
 import os
 from pathlib import Path
+from shutil import which
+from subprocess import run
+from tempfile import TemporaryDirectory
 
 import joblib
 
-from .analysis.uncertainty import MODULES, fit_calibrated, proper_calibration_split
-from .modeling import FEATURES, TARGET, load_penguins, split_penguins
 from .prediction_app import PredictionApp
-from .present import presentation_notebook
+from .static_evidence import notebook_labels
+from .static_export import ROOT, digest, fit_baseline, json_bytes, provenance
 
-DEFAULT_CACHE = Path(__file__).resolve().parents[1] / ".palmer-fits.joblib"
+DEFAULT_CACHE = ROOT / ".palmer-fits.joblib"
 
 
 def fit_cache_path():
@@ -18,23 +19,26 @@ def fit_cache_path():
 
 
 def build():
-    train, test = split_penguins(load_penguins())
-    models = {name: module.build_model().fit(train[FEATURES], train[TARGET])
-              for name, module in MODULES.items()}
-    proper, calibration = proper_calibration_split(train)
-    fitted = fit_calibrated(proper, calibration, models)
-    source = next(cell.source for cell in presentation_notebook().cells if cell.id == "imports-and-data")
-    labels = next(ast.literal_eval(node.value) for node in ast.parse(source.removeprefix("%%capture\n")).body
-                  if isinstance(node, ast.Assign)
-                  and any(isinstance(target, ast.Name) and target.id == "LABELS" for target in node.targets))
-    app = PredictionApp(models, train, labels, test=test, calibrated=fitted)
+    fit = fit_baseline()
+    models, fitted = fit.full, fit.conformal
+    app = PredictionApp(models, fit.train, notebook_labels(), test=fit.test, calibrated=fitted)
     app.predict_button.click()
     if not app._recent_trends or not app.chart.value:
         raise RuntimeError("Could not prepare the opening Palmer chart")
     path = fit_cache_path()
-    temporary = path.with_suffix(".tmp")
-    joblib.dump((models, fitted, app._recent_trends), temporary)
-    temporary.replace(path)
+    sha = os.environ.get("RENDER_GIT_COMMIT")
+    if not sha and (git_command := which("git")):
+        git = run([git_command, "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=False)
+        sha = git.stdout.strip() if git.returncode == 0 else "local"
+    manifest = provenance(fit, sha or "local")
+    with TemporaryDirectory(prefix="palmer-cache-", dir=path.resolve().parent) as directory:
+        temporary = Path(directory) / path.name
+        joblib.dump((models, fitted, app._recent_trends), temporary)
+        manifest["cacheSHA256"] = digest(temporary.read_bytes())
+        manifest_path = temporary.with_suffix(".manifest.json")
+        manifest_path.write_bytes(json_bytes(manifest))
+        temporary.replace(path)
+        manifest_path.replace(path.with_suffix(".manifest.json"))
     print(f"Prepared {len(models)} benchmark and {len(fitted)} conformal fits and the opening chart.")
 
 

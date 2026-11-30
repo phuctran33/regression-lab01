@@ -119,6 +119,8 @@ class EndSession(OwnKernel, VoilaShutdownKernelHandler):
 class Health(RequestHandler):
     def get(self):
         self.set_header("Content-Type", "text/plain; charset=utf-8")
+        if os.environ.get("PALMER_CACHE_SHA256"):
+            self.set_header("X-Palmer-Cache-SHA256", os.environ["PALMER_CACHE_SHA256"])
         self.finish("ok\n")
 
 
