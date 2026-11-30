@@ -158,7 +158,10 @@ class PredictionAppTests(TestCase):
             app.controls["species"].value = "Gentoo"
             app.controls["flipper_length_mm"].value = app.controls["flipper_length_mm"].min
             app.predict_button.click()
-            self.assertIn("Ngoài khoảng train của loài Gentoo", app.result.value)
+            self.assertIn("Số đo ngoài phạm vi của Gentoo", app.support_note.value)
+            self.assertIn('data-edit-field="flipper_length_mm"', app.support_note.value)
+            self.assertIn("toàn bộ tập huấn luyện", app.support_note.value)
+            self.assertEqual(app.controls["flipper_length_mm"].value, app.controls["flipper_length_mm"].min)
 
             app.controls["species"].value = None
             app.predict_button.click()

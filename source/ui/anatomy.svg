@@ -1,6 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" class="pg-scene" role="group" aria-label="Mẫu vật và ba phép đo. Chọn một đường đo để sửa số đo.">
   <defs>
     <image id="plate-__ID__" preserveAspectRatio="none"/><clipPath id="lens-__ID__"><circle class="pg-lens-clip"/></clipPath>
+    <linearGradient id="photo-edge-__ID__"><stop class="pg-photo-edge-left" offset="0" stop-color="white"/><stop offset=".18" stop-color="white"/><stop offset=".82" stop-color="white"/><stop class="pg-photo-edge-right" offset="1" stop-color="white"/></linearGradient>
+    <mask id="photo-matte-__ID__" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox" x="0" y="0" width="1" height="1"><rect width="1" height="1" fill="url(#photo-edge-__ID__)"/></mask>
     <linearGradient id="shade-__ID__"><stop class="pg-shade-start" offset="0"/><stop class="pg-shade-middle" offset=".41"/><stop class="pg-shade-end" offset=".68"/></linearGradient>
     <linearGradient id="base-__ID__" x2="0" y2="1"><stop offset="0" stop-color="#0b2028" stop-opacity="0"/><stop offset=".46" stop-color="#0b2028" stop-opacity="0"/><stop class="pg-shade-base" offset="1"/></linearGradient>
     <linearGradient id="light-__ID__"><stop offset="0" stop-color="white"/><stop offset=".5" stop-color="white"/><stop offset=".7" stop-color="#989898"/><stop offset=".85" stop-color="#989898"/><stop offset="1" stop-color="white"/></linearGradient>

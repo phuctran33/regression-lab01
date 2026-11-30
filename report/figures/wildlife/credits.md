@@ -2,6 +2,8 @@
 
 Ba ảnh trong ứng dụng được chuyển sang WebP. Chân dung nhỏ, khung mở đầu và kính đo đều lấy từ cùng ảnh gốc của loài. Từng tác phẩm và bản cắt của nó giữ giấy phép ghi ở dòng tương ứng. Tác giả và giấy phép cũng có liên kết ngay dưới ảnh khi trình diễn.
 
+Ảnh Gentoo ở Brown Bluff, bao gồm các bản cắt và ảnh chụp màn hình trước/sau, ghi công **Andrew Shiva / Wikipedia**. Các bản dẫn xuất trong ứng dụng dùng cùng giấy phép CC BY-SA 4.0. [Tác phẩm gốc và yêu cầu ghi công](<https://commons.wikimedia.org/wiki/File:Brown_Bluff-2016-Tabarin_Peninsula%E2%80%93Gentoo_penguin_(Pygoscelis_papua)_03.jpg>) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+
 Danh sách tra cứu có 106 mục Adélie, 107 Chinstrap và 111 Gentoo từ Wikimedia Commons và iNaturalist. Một lượt tìm riêng bổ sung ảnh cận. Bảng dưới giữ 15 tác phẩm để so dáng, nền, ánh sáng và khoảng trống.
 
 Ba nguyên mẫu sử dụng ảnh A2 (Encounter), A1 (Expedition) và A3 (Living Specimen). Cột đầu tiên mỗi hàng trong bảng ảnh là tác phẩm dùng trong ứng dụng.
@@ -20,7 +22,7 @@ Ba nguyên mẫu sử dụng ảnh A2 (Encounter), A1 (Expedition) và A3 (Livin
 | C3 · Chinstrap | Linar Khalitov | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Pygoscelis_antarcticus_on_the_Half_Moon_Island_-_53601423993.jpg>) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
 | C4 · Chinstrap | GRDN711 | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:2019-03-03a_Vertical_-_Chinstrap_penguin_on_Barrientos_Island,_Antarctica.jpg>) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | C5 · Chinstrap | Godot13 | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:South_Shetland-2016-Deception_Island%E2%80%93Chinstrap_penguins_(Pygoscelis_antarctica)_04_on_iceberg.jpg>) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
-| G1 · Gentoo | Godot13 | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Brown_Bluff-2016-Tabarin_Peninsula%E2%80%93Gentoo_penguin_(Pygoscelis_papua)_03.jpg>) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| G1 · Gentoo | Andrew Shiva / Wikipedia | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Brown_Bluff-2016-Tabarin_Peninsula%E2%80%93Gentoo_penguin_(Pygoscelis_papua)_03.jpg>) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | G2 · Gentoo | Liam Quinn | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Gentoo_Penguin_at_Cooper_Bay,_South_Georgia.jpg>) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
 | G3 · Gentoo | Godot13 | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:SouthShetland-2016-Livingston_Island_(Hannah_Point)%E2%80%93Gentoo_penguin_(Pygoscelis_papua)_02.jpg>) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | G4 · Gentoo | lwolfartist | [Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Gentoo_penguin_yankee_harbor_greenwich_island_1.17.25_DSC_0253-topaz-rawdenoise.jpg>) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |

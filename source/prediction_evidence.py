@@ -102,12 +102,15 @@ def interval_plot(rows, level, selected):
         ["Mô hình", "Điểm (g)", "Cận dưới (g)", "Cận trên (g)", "Rộng (g)", "Bao phủ test", "MAE (g)"], data)
 
 
-def coverage_plot(names, performance, selected):
+def coverage_plot(names, performance, selected, active_level):
     fig, ax = canvas()
     data = []
     marks = []
     for level, style in zip(LEVELS, (":", "--")):
         ax.axhline(100*level, color="#657585", lw=1, ls=style)
+        ax.annotate(f"Mục tiêu {level:.0%}", (.985, 100*level), xycoords=ax.get_yaxis_transform(),
+                    xytext=(0, 3), textcoords="offset points", ha="right", va="bottom", fontsize=9,
+                    color="#3d5052", bbox=dict(facecolor="#f4f2ea", edgecolor="none", pad=.6))
     for name in names:
         color, line, marker = STYLES.get(name, ("#35577b", "-", "o"))
         summaries = [performance[name, level] for level in LEVELS]
@@ -125,7 +128,9 @@ def coverage_plot(names, performance, selected):
            f"Số cá thể ngoài khoảng lần lượt là {low['outside']} và {high['outside']} trên {high['n']} mẫu.")
     note = (" Mỗi đường nối hai mức của một mô hình, từ khoảng hẹp đến khoảng rộng. "
             "Hai đường ngang đánh dấu mục tiêu 90% và 95%. Bao phủ thực nghiệm là tỷ lệ của tập test.")
-    return finish(fig, marks, selected=list(names).index(selected)*len(LEVELS)), alt, alt + note + table(["Mô hình", "Mục tiêu", "Bao phủ test", "Rộng (g)", "Ngoài", "n"], data)
+    selected_index = list(names).index(selected) * len(LEVELS) + LEVELS.index(active_level)
+    return finish(fig, marks, selected=selected_index), alt, alt + note + table(
+        ["Mô hình", "Mục tiêu", "Bao phủ test", "Rộng (g)", "Ngoài", "n"], data)
 
 
 def heldout_plot(rows, name, level):
@@ -160,7 +165,14 @@ def heldout_plot(rows, name, level):
         for idx, r in rows.iterrows()
     ]
     image[2]["outside"] = np.flatnonzero(~inside).tolist()
-    return image, alt, alt + note + table(["ID", "Thực (g)", "Dự đoán (g)", "Dưới (g)", "Trên (g)", "Vị trí"], data)
+    caption = alt + note + table(["ID", "Thực (g)", "Dự đoán (g)", "Dưới (g)", "Trên (g)", "Vị trí"], data)
+    counts = rows.inside.groupby(rows.species.fillna("Thiếu")).agg(["sum", "size"])
+    groups = [("Adélie" if species == "Adelie" else species, f"{inside_n}/{n}", number(100*inside_n/n) + "%")
+              for species, inside_n, n in counts.itertuples()]
+    caption += table(["Loài", "Trong khoảng / n", "Bao phủ test"], groups, summary="Theo loài",
+                     note="Mục tiêu conformal áp dụng chung. Tỷ lệ quan sát có thể khác ở từng loài, "
+                          "đặc biệt khi nhóm có ít cá thể test.")
+    return image, alt, caption
 
 
 def actual_plot(rows, name, metrics, protocol):
@@ -210,13 +222,14 @@ def benchmark_plot(data, names, n):
                      number(means["fixed"]), number(means["nested"])])
     containing = sum(c["ci_low_g"] <= 0 <= c["ci_high_g"] for _, c in contrasts)
     alt = f"Benchmark trên {n} cá thể. {containing}/{len(contrasts)} khoảng bootstrap ghép cặp 95% của ΔMAE chứa 0."
-    details = table(headers, rows).replace("Xem số liệu của biểu đồ", "Chỉ số test và MAE trung bình các fold")
+    details = table(headers, rows, summary="Chỉ số test và MAE trung bình các fold")
     paired = [[name, *[number(c[k], 2) for k in ("delta_g", "ci_low_g", "ci_high_g")]] for name, c in contrasts]
     marks = [Mark(c["delta_g"], i, f"{n} so với OLS", f"ΔMAE {number(c['delta_g'],2)} g · CI 95% [{number(c['ci_low_g'],2)}; {number(c['ci_high_g'],2)}] g")
              for i, (n, c) in enumerate(contrasts)]
     takeaway = ("Chưa thấy mô hình nào giảm MAE rõ rệt so với OLS." if contrasts and containing == len(contrasts) else alt)
     return finish(fig, marks, categorical_y=True, takeaway=takeaway), alt, (alt + " Δ âm là giảm MAE. "
-        "CV cố định giữ cấu hình đã chọn. Nested CV chọn lại trong từng fold train." + details +
+        "CV cố định dùng cấu hình đã chọn trên toàn tập train. Với mô hình có bước chọn cấu hình, "
+        "Nested CV chọn lại bằng CV trong phần huấn luyện của từng fold ngoài, rồi đánh giá trên phần giữ lại." + details +
         table(["So với OLS", "ΔMAE (g)", "CI dưới (g)", "CI trên (g)"], paired))
 
 

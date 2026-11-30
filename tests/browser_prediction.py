@@ -1,12 +1,58 @@
 """Optional browser acceptance check for section 5 in a running local JupyterLab."""
 import argparse
 import csv
+import json
 import time
 from urllib.parse import unquote, urlparse
 from pathlib import Path
 import re
 
 from playwright.sync_api import expect, sync_playwright
+
+if __package__:
+    from .browser_measurement import check_measurement_consistency
+else:
+    from browser_measurement import check_measurement_consistency
+
+
+def capture_viewport(page, app, path, anchor=None):
+    """Capture the browser viewport and its live state without changing the layout height."""
+    if anchor is not None:
+        anchor.evaluate("node => node.scrollIntoView({block:'start', behavior:'instant'})")
+    page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    state = app.evaluate("""node => {
+        const one = selector => node.querySelector(selector);
+        const atlas = one('.pg-atlas');
+        const chart = one('.pg-chart');
+        const text = selector => one(selector)?.textContent.trim() || null;
+        const pairs = (elements, values) => Object.fromEntries(Array.from(elements, values));
+        return {
+            viewport: {width: innerWidth, height: innerHeight}, deviceScaleFactor: devicePixelRatio,
+            scroll: {x: scrollX, y: scrollY}, panelTop: Math.round(node.getBoundingClientRect().top),
+            section: one('.pg-nav input:checked')?.value, species: atlas?.dataset.species,
+            frame: atlas?.dataset.frame, activeMeasurement: node.dataset.measure,
+            measurements: pairs(node.querySelectorAll('[data-field]'), field => [
+                field.dataset.field, field.querySelector('input[inputmode]').value]),
+            controls: pairs(node.querySelectorAll('.widget-dropdown select'), select => [
+                select.labels[0]?.textContent.trim() || select.getAttribute('aria-label'),
+                select.selectedOptions[0]?.text ?? null]),
+            renderedControls: Array.from(node.querySelectorAll('.widget-dropdown select'))
+                .filter(select => select.getClientRects().length && getComputedStyle(select).visibility !== 'hidden')
+                .map(select => select.labels[0]?.textContent.trim() || select.getAttribute('aria-label')),
+            protocolIntervalNote: one('.pg-fixed-level')?.getClientRects().length ? text('.pg-fixed-level') : null,
+            disclosures: pairs(node.querySelectorAll('details'), details => [
+                details.querySelector('summary')?.textContent.trim(), details.open]),
+            predictedMass: text('.pg-mass'), interval: text('.pg-bounds'),
+            chart: chart?.querySelector('img')?.alt || null,
+            inspectedPoint: chart?.querySelector('select')?.selectedOptions[0]?.text || null,
+            pinned: chart?.querySelector('.pg-pin')?.getAttribute('aria-pressed') === 'true',
+            dialogOpen: Boolean(chart?.querySelector('dialog[open]'))
+        };
+    }""")
+    page.screenshot(path=path, full_page=False, scale="css")
+    path.with_suffix(".json").write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return state
 
 
 def exercise(page, url, axe_path, evidence_dir=None, presentation=False, touch=False):
@@ -76,16 +122,8 @@ def exercise(page, url, axe_path, evidence_dir=None, presentation=False, touch=F
     expect.set_options(timeout=12000)
 
     def shot(key, element=None):
-        if evidence_dir is None:
-            return
-        evidence_dir.mkdir(parents=True, exist_ok=True)
-        size = page.viewport_size
-        height = min(4200, round(app.bounding_box()["height"]) + 360)
-        page.set_viewport_size({"width": size["width"], "height": height})
-        app.scroll_into_view_if_needed()
-        target = app if element is None else element
-        target.screenshot(path=evidence_dir / (key + ".png"))
-        page.set_viewport_size(size)
+        if evidence_dir is not None:
+            capture_viewport(page, app, evidence_dir / (key + ".png"), app if element is None else element)
 
     def all_sizes():
         current = page.viewport_size
@@ -144,7 +182,7 @@ def exercise(page, url, axe_path, evidence_dir=None, presentation=False, touch=F
             box = target.bounding_box()
             assert 0 <= box["y"]-top and box["y"]-top+box["height"] <= height, (width,height,box,top)
         if evidence_dir:
-            page.screenshot(path=evidence_dir / f"viewport-{width}.png")
+            capture_viewport(page, app, evidence_dir / f"viewport-{width}.png")
     if presentation:
         for width in (320, 390, 430):
             viewport_check(width,844)
@@ -191,7 +229,9 @@ def exercise(page, url, axe_path, evidence_dir=None, presentation=False, touch=F
         if touch:
             mark.locator(".pg-target").tap()
             expect(selected_field).to_be_focused()
-    pick("Loài").select_option(index=2)
+    species_choice = atlas.get_by_role("button", name="Quan sát Gentoo")
+    species_choice.focus()
+    species_choice.press("Enter")
     expect(atlas).to_have_attribute("data-species","Gentoo")
     app.locator('[data-field="bill_depth_mm"] label').hover()
     expect(atlas.locator(".pg-chosen")).to_have_attribute("data-measure","bill_depth_mm")
@@ -206,6 +246,7 @@ def exercise(page, url, axe_path, evidence_dir=None, presentation=False, touch=F
     assert row["species"]=="Adelie" and row["protocol"]=="conformal" and row["model"]=="OLS"
     assert abs(float(row["prediction_g"])-3571.7)<.1 and abs(float(row["lower_g"])-2935.5)<.1
     assert abs(float(row["empirical_coverage"])-67/69)<1e-9
+    check_measurement_consistency(page, app)
     bill = app.locator('[data-field="bill_length_mm"] input[inputmode=decimal]')
     for bad in ("", "44x", "44,7.2", "99", "44,73"):
         bill.fill(bad)
@@ -263,7 +304,8 @@ def exercise(page, url, axe_path, evidence_dir=None, presentation=False, touch=F
         expect(full).to_be_focused()
     if presentation:
         assert page.locator(".jp-CodeCell .jp-InputArea-editor:visible").count()==0
-        page.screenshot(path=evidence_dir/"presentation.png") if evidence_dir else None
+        if evidence_dir:
+            capture_viewport(page, app, evidence_dir / "presentation.png")
     preset = pick("Chọn cá thể mẫu")
     preset.select_option(index=2)
     preset.select_option(index=3)
@@ -275,6 +317,40 @@ def exercise(page, url, axe_path, evidence_dir=None, presentation=False, touch=F
         expect(app.locator(".pg-point")).to_contain_text(plate_name)
     app.get_by_role("button",name="Đặt lại").click()
     expect(app.locator(".pg-mass")).to_have_text("3.571,7 g")
+    # The displayed control, spoken interval, and downloaded record follow the
+    # current prediction protocol even when the saved conformal target differs.
+    for level_index, percent in enumerate((90, 95)):
+        if level_index == 0:
+            select("Mức bao phủ", level_index)
+        select("Chế độ", 1)
+        expect(pick("Mức bao phủ")).to_be_hidden()
+        expect(app.locator(".pg-fixed-level")).to_have_text(re.compile("95% cố định"))
+        expect(app.locator(".pg-summary [role=status]")).to_contain_text("PI 95%")
+        with page.expect_download() as saving:
+            export.click()
+        with open(saving.value.path(), encoding="utf-8-sig", newline="") as stream:
+            classical, = csv.DictReader(stream)
+        assert (classical["interval_type"], classical["nominal_coverage"]) == ("OLS classical PI", "0.95")
+        select("Mô hình", 2)
+        expect(app.locator(".pg-interval-control")).to_be_hidden()
+        expect(result.locator(".pg-band")).to_have_count(0)
+        expect(app.locator(".pg-summary [role=status]")).to_contain_text("dự đoán điểm")
+        with page.expect_download() as saving:
+            export.click()
+        with open(saving.value.path(), encoding="utf-8-sig", newline="") as stream:
+            point_only, = csv.DictReader(stream)
+        assert all(point_only[k] == "" for k in ("nominal_coverage", "interval_type", "lower_g", "upper_g"))
+        select("Chế độ", 0)
+        expect(pick("Mức bao phủ")).to_have_value(f"{percent}%")
+        expect(result.locator(".pg-band")).to_contain_text(f"{percent}%")
+        with page.expect_download() as saving:
+            export.click()
+        with open(saving.value.path(), encoding="utf-8-sig", newline="") as stream:
+            restored, = csv.DictReader(stream)
+        assert (restored["model"], restored["interval_type"], float(restored["nominal_coverage"])) == (
+            "M2", "split conformal", percent / 100)
+        app.get_by_role("button",name="Đặt lại").click()
+        expect(app.locator(".pg-mass")).to_have_text("3.571,7 g")
     for index, model in enumerate(("OLS", "M1", "M2", "M3", "M4")):
         if index:
             select("Mô hình", index)
@@ -306,6 +382,17 @@ def exercise(page, url, axe_path, evidence_dir=None, presentation=False, touch=F
     predict()
     select("Loài",2)
     expect(app.locator(".pg-warning")).to_contain_text("Gentoo")
+    warning = app.locator(".pg-warning")
+    expect(warning).to_contain_text("190 mm")
+    expect(warning).to_contain_text("203–230 mm")
+    row = warning.locator('[data-edit-field="flipper_length_mm"]')
+    row.click()
+    expect(field).to_be_focused()
+    nav.locator('label:has(input[value="compare"])').click()
+    expect(app.locator(".pg-page-compare")).to_be_visible()
+    row.click()
+    expect(field).to_be_focused()
+    expect(field).to_have_value("190")
     select("Giới tính",1)
     app.get_by_role("checkbox").check()
     expect(result).to_contain_text("Cùng đầu vào")
@@ -385,7 +472,7 @@ def exercise(page, url, axe_path, evidence_dir=None, presentation=False, touch=F
     expect(dialog.locator(".pg-tip")).to_contain_text("Ngoài khoảng")
     audit("expanded")
     if evidence_dir:
-        dialog.screenshot(path=evidence_dir/"expanded.png")
+        capture_viewport(page, app, evidence_dir / "expanded.png")
     page.keyboard.press("Escape")
     expect(dialog).not_to_be_visible()
     expect(expand).to_be_focused()
@@ -452,17 +539,17 @@ def exercise(page, url, axe_path, evidence_dir=None, presentation=False, touch=F
     expect(app.locator(".pg-takeaway")).to_contain_text("RMSE 307,0")
     audit("actual")
     caption.locator("summary").first.click()
-    shot("actual-predicted")
+    shot("actual-predicted", app.locator(".pg-view"))
     select("Chế độ",0)
     expect(plot).to_have_attribute("alt",re.compile("M3 · conformal"))
     expect(app.locator(".pg-takeaway")).to_contain_text("258,2")
     show(figures,"Sai số theo loài","Sai số tuyệt đối")
     assert sum(map(int,rows().locator("td:nth-child(2)").all_inner_texts()))==69
     audit("species-errors")
-    shot("prediction-errors")
+    shot("prediction-errors", app.locator(".pg-view"))
     show(figures,"Phần dư","Histogram")
     assert sum(map(int,rows().locator("td:last-child").all_inner_texts()))==69
-    shot("residual-histogram")
+    shot("residual-histogram", app.locator(".pg-view"))
     app.get_by_role("button",name="Đặt lại").click()
     expect(app.locator(".pg-mass")).to_have_text("3.571,7 g")
     page.emulate_media(reduced_motion="reduce")

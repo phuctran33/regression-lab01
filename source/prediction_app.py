@@ -90,6 +90,7 @@ class Result(anywidget.AnyWidget):
     value = traitlets.Unicode().tag(sync=True)
     announcement = traitlets.Unicode().tag(sync=True)
     applied_inputs = traitlets.Dict().tag(sync=True)
+    select_ids = traitlets.Dict().tag(sync=True)
     completed = traitlets.Int().tag(sync=True)
     reset_count = traitlets.Int().tag(sync=True)
 
@@ -142,6 +143,10 @@ class PredictionApp:
         self.protocol = widgets.Dropdown(options=modes, description="Chế độ")
         self.level = widgets.Dropdown(options=[("90%", .90), ("95%", .95)], value=.95,
                                       description="Mức bao phủ")
+        self.fixed_interval = widgets.HTML(
+            '<div class="pg-fixed-level"><span>PI cá thể OLS</span><strong>95% cố định</strong></div>'
+        )
+        self.interval_control = widgets.VBox([self.level, self.fixed_interval]).add_class("pg-interval-control")
         self.model_picker = widgets.Dropdown(description="Mô hình")
         self.feature_picker = widgets.Dropdown(
             options=[(labels.get(f, f), f) for f in FEATURES], description="Biến trên biểu đồ")
@@ -171,6 +176,9 @@ class PredictionApp:
         self.defaults = {key: c.value for key, c in self.controls.items()}
         self.presets = evidence.demo_rows(train)
         self.preset = widgets.Dropdown(description="Chọn cá thể mẫu", options=["Tùy chỉnh", *self.presets]).add_class("pg-preset")
+        selectors = (self.preset, self.model_picker, self.protocol, self.level,
+                     *(self.controls[k] for k in CATEGORICAL if k in self.controls))
+        self.result.select_ids = {control.description: control.model_id for control in selectors}
         self.reset_button = widgets.Button(description="Đặt lại").add_class("pg-reset")
         sections = [("Dự đoán cá thể", "predict")]
         if self.residuals:
@@ -193,7 +201,7 @@ class PredictionApp:
                           .add_class("pg-pair")]).add_class("pg-identity"),
             widgets.Box([self.controls[f] for f in self.numeric_features]).add_class("pg-calipers"),
         ]).add_class("pg-form")
-        settings = widgets.Box([self.model_picker, self.protocol, self.level, self.predict_button,
+        settings = widgets.Box([self.model_picker, self.protocol, self.interval_control, self.predict_button,
                                 self.reset_button]).add_class("pg-command")
         self.switch_mode = widgets.Button(description="Chuyển sang Khoảng cá thể").add_class("pg-switch")
         self.switch_mode.on_click(lambda _: setattr(self.protocol, "value", "conformal"))
@@ -202,7 +210,9 @@ class PredictionApp:
         introduction = widgets.VBox([self.figure_title, self.reading, self.switch_mode, self.view,
                                      self.reliability, self.feature_picker, self.compare]).add_class("pg-intro")
         self.figure_panel = widgets.VBox([introduction, self.chart, self.caption]).add_class("pg-view")
-        field = widgets.Box([self.anatomy, self.result.add_class("pg-summary"), self.form, settings]).add_class("pg-field")
+        self.support_note = Result().add_class("pg-support-note")
+        field = widgets.Box([self.anatomy, self.result.add_class("pg-summary"), self.form, settings,
+                             self.support_note]).add_class("pg-field")
         self.body = widgets.Box([field, self.figure_panel]).add_class("pg-layout")
         self.glossary = Result(value=(ASSETS / "glossary.html").read_text(encoding="utf-8"))
         shell = widgets.Box([mast, self.body]).add_class("pg-shell")
@@ -302,6 +312,13 @@ class PredictionApp:
         self.anatomy.species = self.controls["species"].value or ""
         self.anatomy.values = {key: (self.controls[key].value if self.controls[key].valid else None)
                                for key in self.numeric_features}
+        conformal = self.protocol.value == "conformal"
+        classical = not conformal and self.model_picker.value == "OLS"
+        self.level.layout.display = "" if conformal else "none"
+        self.fixed_interval.layout.display = "" if classical else "none"
+        self.interval_control.layout.display = "" if conformal or classical else "none"
+        self._support_warning, self.support_note.value = self._measurement_support(conformal)
+        self.support_note.layout.display = "" if self._support_warning else "none"
         self._revision += 1
         self._rendering = False
         self.predict_button.description = "Dự đoán"
@@ -317,6 +334,40 @@ class PredictionApp:
         self._pending_chart()
         if acknowledge:
             self._acknowledge_inputs()
+
+    def _measurement_support(self, conformal):
+        sample = self.proper if conformal else self.train
+        species = self.controls["species"].value
+        group = sample.loc[sample.species.eq(species)]
+        if group.empty:
+            return "", ""
+        limits = []
+        rows = []
+        for key in self.numeric_features:
+            value = self.anatomy.values.get(key)
+            low, high = group[key].min(), group[key].max()
+            if value is None or pd.isna(low) or low <= value <= high:
+                continue
+            label = self.labels.get(key, key).removesuffix(" (mm)")
+            unit = " mm" if key.endswith("_mm") else ""
+            current, lower, upper = (number(v).removesuffix(",0") for v in (value, low, high))
+            observed = f"{lower}–{upper}{unit}"
+            limits.append(f"{label} {current}{unit}, quan sát {observed}")
+            rows.append(f'<li><button type="button" data-edit-field="{escape(key)}" '
+                        f'aria-label="Chỉnh {escape(label.lower())}">{escape(label)} <b>{current}{unit}</b></button>'
+                        f'<span>quan sát {observed}</span></li>')
+        if not limits:
+            return "", ""
+        sample_name = "tập huấn luyện riêng" if conformal else "toàn bộ tập huấn luyện"
+        name = self.anatomy.plates.get(species, {}).get("name", species)
+        heading = f"Số đo ngoài phạm vi của {name}"
+        source = f"Đối chiếu {len(group)} cá thể {name} trong {sample_name}."
+        scope = "Các biên mô tả từng biến riêng lẻ. Một tổ hợp nằm trong các biên vẫn có thể hiếm."
+        text = f"{heading}. " + ". ".join(limits) + f". {source} {scope}"
+        notice = (f'<section class="pg-warning" lang="vi"><h4>{escape(heading)}</h4>'
+                  f'<ul>{"".join(rows)}</ul><details><summary>Phạm vi đối chiếu</summary>'
+                  f'{escape(source)} {scope}</details></section>')
+        return text, notice
 
     def _pending_chart(self):
         section = self.section.value
@@ -396,7 +447,7 @@ class PredictionApp:
             elif section == "method":
                 plot = evidence.method_plot(self.calibration_scores[name], name, level, len(self.train), len(self.test))
             elif section == "verify" and self.reliability.value == "width":
-                plot = evidence.coverage_plot(self.calibrated, self.performance, name)
+                plot = evidence.coverage_plot(self.calibrated, self.performance, name, level)
             elif section == "verify":
                 radius = self.calibrated[name].radii[level]
                 rows = evidence.test_rows(self.test, self.predictions[mode, name], radius)
@@ -578,8 +629,10 @@ class PredictionApp:
                 evidence = (f'<div><dt>CI 95% cho trung bình</dt><dd>{number(row.mean_ci_lower)} '
                             f'đến {number(row.mean_ci_upper)} g</dd></div>')
                 detail += ' PI cổ điển gồm thêm phương sai của cá thể mới và dựa trên giả định OLS.'
-            elif self.calibrated:
-                detail += ' Chọn chế độ dự đoán cá thể để xem khoảng conformal.'
+            else:
+                interval_text = "Benchmark trả về dự đoán điểm cho mô hình này."
+                if self.calibrated:
+                    detail += ' Chọn Khoảng cá thể để xem khoảng conformal.'
         if info is not None:
             evidence += (f'<div><dt>MAE trên tập test</dt><dd><b>{number(info["MAE (g)"])} g</b>'
                          '</dd></div>')
@@ -594,10 +647,6 @@ class PredictionApp:
         if len(estimate) > 1:
             other = " · ".join(f"{escape(n)} {number(v)} g" for n, v in estimate.items() if n != name)
             result += f'<p class="pg-alternatives">Cùng đầu vào · {other}</p>'
-        group = support.loc[support.species.eq(species)]
-        outside = [escape(self.labels.get(k, k)) for k in self.numeric_features
-                   if not group[k].min() <= point[k].iloc[0] <= group[k].max()]
-        warning = f"Ngoài khoảng train của loài {species} · {', '.join(outside)}." if outside else ""
         conformal = self.protocol.value == "conformal"
         record = {**point.iloc[0].to_dict(), "model": name, "protocol": self.protocol.value,
                   "train_n": len(support), "prediction_g": estimate[name],
@@ -608,13 +657,14 @@ class PredictionApp:
                   "mean_ci_lower_g": ci[0] if ci else "", "mean_ci_upper_g": ci[1] if ci else "",
                   "empirical_coverage": (info or {}).get("coverage", ""), "test_n": len(self.test) if info else "",
                   **{metric: (info or {}).get(metric, "") for metric in ("MAE (g)", "RMSE (g)", "R²")},
-                  "interpretation": detail, "warning": warning}
+                  "interpretation": detail, "warning": self._support_warning}
         stream = StringIO()
         writer = csv.DictWriter(stream, fieldnames=record)
         writer.writeheader()
         writer.writerow(record)
         measurements = {key: float(point[key].iloc[0]) for key in self.numeric_features}
         export = (f'<a class="pg-export" data-measurements="{escape(json.dumps(measurements))}" '
+                  f'data-inputs="{escape(json.dumps(self.result.applied_inputs))}" '
                   f'download="palmer-{safe_name}.csv" '
                   f'href="data:text/csv;charset=utf-8,{quote(chr(0xfeff)+stream.getvalue())}">Tải CSV</a>')
         detail = f"Khối lượng dự đoán {prediction} g. " + detail
@@ -623,15 +673,14 @@ class PredictionApp:
             detail += " Mức mục tiêu và tỷ lệ bao phủ quan sát đều mô tả nhiều cá thể. Với cá thể đang nhập, hãy đọc hai cận theo gram."
         if self.section.value != "predict":
             mode = f"Conformal {self.level.value:.0%}" if conformal else "Benchmark"
+            settings = "Mô hình và mức bao phủ" if conformal else "Mô hình và chế độ"
             result = (f'<section class="pg-answer pg-context" lang="vi"><div><h3 tabindex="-1">{safe_name} · {mode}</h3>'
                       f'<span>{escape(species_label)} · {escape(SEX.get(sex, sex))} · </span>'
                       f'<strong class="pg-mass">{prediction} <small>g</small></strong></div>'
                       '<div class="pg-context-actions"><button type="button" class="pg-edit">Chỉnh số đo</button>'
-                      '<button type="button" class="pg-settings-toggle" aria-expanded="false">Mô hình và mức bao phủ</button></div>')
+                      f'<button type="button" class="pg-settings-toggle" aria-expanded="false">{settings}</button></div>')
             if ci:
                 detail += f" CI 95% cho trung bình {number(ci[0])} đến {number(ci[1])} g. {interval_text}"
         result += (f'<div class="pg-reading"><details><summary>Cách đọc kết quả</summary>{detail}</details>{export}'
                    '<button type="button" class="pg-jump" data-target="chart">Xem biểu đồ</button></div></section>')
-        if warning:
-            result += f'<p class="pg-warning">{warning}</p>'
         return result, interval_text

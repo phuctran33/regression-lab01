@@ -60,6 +60,10 @@ function render({ model, el }) {
     input.setAttribute("aria-invalid", String(Boolean(text)));
     input.setCustomValidity(text);
   }
+  function updatePreview() {
+    el.dispatchEvent(new Event("pg-measurement", {bubbles:true}));
+  }
+  let editNumber = 0;
   function commit(raw) {
     const spelling = raw.trim();
     const value = Number(spelling.replace(",", "."));
@@ -71,12 +75,24 @@ function render({ model, el }) {
     else if (Math.abs((value-min)/step - Math.round((value-min)/step)) > 1e-7)
       message = `Nhập theo bước ${fmt.format(step)} mm.`;
     error(message);
+    const changed = model.get("valid") !== !message || (!message && model.get("value") !== value);
     model.set("valid", !message);
     if (!message) {
       range.value = value;
       model.set("value", value);
     }
-    model.save_changes();
+    if (changed) {
+      const edit = ++editNumber;
+      el.dataset.syncing = "";
+      // A→B→A can equal the previous server snapshot while B is still in flight.
+      // ipywidgets associates this idle callback with the patch that reached the kernel.
+      model.save_changes({iopub:{status(reply) {
+        if (reply.content.execution_state !== "idle" || edit !== editNumber) return;
+        delete el.dataset.syncing;
+        el.dispatchEvent(new Event("pg-measurement-applied", {bubbles:true}));
+      }}});
+    }
+    updatePreview();
   }
   input.addEventListener("input", () => commit(input.value));
   range.addEventListener("input", () => {
@@ -87,10 +103,12 @@ function render({ model, el }) {
     range.value = model.get("value");
     input.value = fmt.format(model.get("value"));
     error("");
+    updatePreview();
   }
   function sync() {
     range.value = model.get("value");
     if (document.activeElement !== input) input.value = fmt.format(model.get("value"));
+    updatePreview();
   }
   model.on("change:value", sync);
   model.on("change:reset_count", reset);

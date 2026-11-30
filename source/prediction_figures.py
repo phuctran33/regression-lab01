@@ -21,10 +21,11 @@ def number(value, digits=1):
     return f"{value:,.{digits}f}".translate(str.maketrans(",.", ".,"))
 
 
-def table(headers, rows):
+def table(headers, rows, *, summary="Xem số liệu của biểu đồ", note=""):
     heading = "".join(f'<th scope="col">{escape(str(h))}</th>' for h in headers)
     body = "".join("<tr>" + "".join(f"<td>{escape(str(v))}</td>" for v in row) + "</tr>" for row in rows)
-    return (f'<details><summary>Xem số liệu của biểu đồ</summary><div class="pg-table-scroll" role="region" '
+    explanation = f"<p>{escape(note)}</p>" if note else ""
+    return (f'<details><summary>{escape(summary)}</summary>{explanation}<div class="pg-table-scroll" role="region" '
             f'aria-label="Bảng số liệu · {escape(str(headers[0]))}" tabindex="0"><table><thead><tr>{heading}</tr>'
             f'</thead><tbody>{body}</tbody></table></div></details>')
 
@@ -106,7 +107,35 @@ def trend_plot(selected, feature, labels, point, values, estimate, trends, suppo
     x = np.arange(len(values)) if categorical else values
     selected_x = list(values).index(current) if categorical else current
     measured = sample[feature].map(dict(zip(values, x))) if categorical else sample[feature]
-    ax.scatter(measured, sample[TARGET], s=13, color="#617a90", alpha=.90, linewidth=0, label="Quan sát train")
+    species = point["species"].iloc[0]
+    species_label = "Adélie" if species == "Adelie" else str(species)
+    same_species = sample["species"].eq(species).fillna(False)
+    own = measured[same_species]
+    numeric_support = not categorical and not own.empty
+    unit = " mm" if feature.endswith("_mm") else ""
+    species_legend = species_label
+    support_note = ""
+    if not categorical and not measured.empty:
+        def limits(observed):
+            return "–".join(number(v, 0 if float(v).is_integer() else 1)
+                            for v in (observed.min(), observed.max())) + unit
+        support_note = f" Miền quan sát trên toàn tập huấn luyện là {limits(measured)}."
+        if numeric_support:
+            low, high = own.min(), own.max()
+            species_legend = f"{species_label}\n{limits(own)}"
+            for axes in fig.axes:
+                axes.axvspan(low, high, facecolor="#dfe8dd", edgecolor="none", zorder=0)
+                for boundary in sorted({low, high}):
+                    axes.axvline(boundary, color="#728578", lw=.9, ls=(0, (3, 3)), zorder=1)
+            support_note += f" Hai nét đứt giới hạn miền của {escape(species_label)} ({limits(own)})."
+        else:
+            support_note += f" Tập này chưa có số đo của {escape(species_label)} cho biến đang xem."
+    if (~same_species).any():
+        ax.scatter(measured[~same_species], sample.loc[~same_species, TARGET], s=15, facecolors="none",
+                   edgecolors="#717d7a", linewidths=.75, label="Loài khác")
+    if not own.empty:
+        ax.scatter(own, sample.loc[same_species, TARGET], s=15, color="#355b60", linewidths=0,
+                   label=species_legend)
     marks = [Mark(selected_x, estimate[selected], f"{selected} · cá thể đang khảo sát",
                   f"Dự đoán {number(estimate[selected])} g" + (
                       f" · Khoảng {number(estimate[selected]-radius)}–{number(estimate[selected]+radius)} g" if radius is not None else ""))]
@@ -119,18 +148,18 @@ def trend_plot(selected, feature, labels, point, values, estimate, trends, suppo
         else:
             ax.plot(x, y, color=color, linestyle=line, lw=2, label=name)
         for j, value in enumerate(y):
-            v = str(values[j]) if categorical else number(values[j])
-            marks.append(Mark(x[j] + (offset if categorical else 0), value, f"{name} · xu hướng",
-                              f"{feature_label} {v} · Dự đoán {number(value)} g"))
+            v = {"female": "Cái", "male": "Đực", "Adelie": "Adélie"}.get(values[j], values[j]) if categorical else number(values[j])
+            extrapolation = ""
+            if numeric_support and not low <= values[j] <= high:
+                extrapolation = f" · Ngoài khoảng quan sát của {species_label}"
+            marks.append(Mark(x[j] + (offset if categorical else 0), value, f"{name} · {v}{unit}",
+                              f"{feature_label} {v} · Dự đoán {number(value)} g{extrapolation}"))
     for idx, xf in measured.items():
         row = sample.loc[idx]
         marks.append(Mark(xf, row[TARGET], f"Train · ID {idx} · {row['species']}",
                           f"{feature_label} {row[feature]} · Thực tế {number(row[TARGET])} g"))
-    if radius is not None:
-        ax.errorbar(selected_x, estimate[selected], yerr=radius, color="#263d4e", capsize=5,
-                    lw=1.7, fmt="none", label="Khoảng cá thể")
-    ax.scatter(selected_x, estimate[selected], marker="*", s=140, color="#b66108",
-               edgecolor="#412b1b", linewidth=.7, zorder=6, label="Đang chọn")
+    ax.errorbar(selected_x, estimate[selected], yerr=radius, ecolor="#263d4e", capsize=5,
+                lw=1.7, fmt="*", ms=12, mfc="#b66108", mec="#412b1b", mew=.9, zorder=6, label="Đang xét")
     if categorical:
         ax.set_xticks(x, [{"female": "Cái", "male": "Đực"}.get(v, v) for v in values])
     else:
@@ -152,13 +181,16 @@ def trend_plot(selected, feature, labels, point, values, estimate, trends, suppo
             for i in indices]
     label = labels.get(feature, feature)
     alt = f"Dự đoán theo {label}. Dấu sao ứng với {selected}, {number(estimate[selected])} g."
-    caption = "Mỗi đường hoặc nhóm ký hiệu chỉ thay một đầu vào. Các chấm xám là cá thể train với nhiều tổ hợp số đo."
-    if not categorical:
-        first, last = trends[selected][0], trends[selected][-1]
-        caption += (f" Ở hai đầu miền đo, {escape(selected)} lần lượt dự đoán {number(first)} g và {number(last)} g.")
+    caption = ("Chấm đặc biểu thị loài đang chọn, vòng rỗng biểu thị loài khác." + support_note +
+               " Mỗi kịch bản thay một biến và giữ cố định các đầu vào còn lại.")
+    if radius is not None:
+        caption += " Vạch đứng qua dấu sao là khoảng dự đoán cá thể."
     if difference:
         caption += " Ô dưới thể hiện chênh lệch M3 trừ OLS theo gram."
-    return finish(fig, marks, categorical_x=categorical), alt, caption + table([label, *[f"{n} (g)" for n in trends]], rows)
+    endpoints = ("" if categorical else f"Ở hai đầu miền đo, {selected} lần lượt dự đoán "
+                 f"{number(trends[selected][0])} g và {number(trends[selected][-1])} g.")
+    return finish(fig, marks, categorical_x=categorical), alt, caption + table(
+        [label, *[f"{n} (g)" for n in trends]], rows, note=endpoints)
 
 
 def error_plot(view, name, residuals, species):

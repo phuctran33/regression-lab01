@@ -13,9 +13,27 @@ body[data-voila] {background:#f4f2ea;margin:0}
 #loading strong {font:normal clamp(42px,7vw,90px)/1 Georgia,serif;letter-spacing:-.045em}
 #loading em {font-weight:normal}
 #loading small {font:13px/1.4 system-ui;color:#e1e8e4}
+.palmer-start-error {max-width:40rem;margin:12vh auto;padding:24px;color:#183237;font:17px/1.5 system-ui}
+.palmer-start-error h2 {color:inherit;font:normal clamp(30px,5vw,48px)/1.15 Georgia,serif}
+.palmer-start-error button {color:#fff;background:#214a45;border:0;border-radius:2px;padding:10px 16px;font:inherit;cursor:pointer}
+.palmer-start-error button:focus-visible {outline:3px solid #214a45;outline-offset:3px}
 @media(max-width:600px) { #rendered_cells .jp-Cell,#rendered_cells .jp-OutputArea-output {padding:0}}
 </style>
 {% endblock %}
 {% block body_header %}
 {{ super() | replace('data:;base64,=', 'data:image/webp;base64,' ~ nb.metadata.palmer_preview) }}
+<script>
+window.voila_process = function (index, total) {
+  const progress = document.getElementById("loading_text");
+  if (progress) progress.textContent = "Đang chạy ô " + index + "/" + total;
+};
+</script>
+{% endblock %}
+{% block error scoped %}
+<section class="palmer-start-error" lang="vi" role="alert">
+  <h2>Chưa mở được phiên dự đoán</h2>
+  <p>Một ô tính gặp lỗi khi chuẩn bị mô hình. Mở lại ứng dụng để thử với một phiên mới.</p>
+  <button type="button" onclick="window.location.reload()">Mở lại ứng dụng</button>
+  {% if output.ename != 'ExecutionError' %}<details><summary>Chi tiết lỗi</summary>{{ super() }}</details>{% endif %}
+</section>
 {% endblock %}

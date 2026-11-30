@@ -36,6 +36,8 @@ function render({ model, el }) {
   const tip = frame.querySelector(".pg-tip");
   const status = frame.querySelector("[role=status]");
   const pin = frame.querySelector(".pg-pin");
+  // Keep a quantity and its unit together in narrow chart readouts.
+  const joinUnits = text => text.replace(/(\d) (g|mm)\b/g, "$1\u00a0$2");
   let pinned = false;
   function setPinned(value) {
     pinned = value;
@@ -43,7 +45,7 @@ function render({ model, el }) {
     pin.textContent = value ? "Bỏ ghim" : "Ghim điểm";
     tag.hidden = !value;
   }
-  let payload, currentBytes, url, positions = [], index = 0, lastObservation;
+  let payload, currentBytes, url, positions = [], index = 0, lastObservation, contact;
   function locate(i, announce = false, reveal = false) {
     if (!positions.length || !payload.labels[i]) return;
     index = i;
@@ -75,7 +77,7 @@ function render({ model, el }) {
       tag.replaceChildren(heading.cloneNode(true), short);
     } else if (!observation) {
       tag.textContent = title;
-      tip.textContent = detail;
+      tip.textContent = joinUnits(detail);
     }
     lastObservation = observation;
     tag.style.left = (100*x) + "%";
@@ -105,6 +107,8 @@ function render({ model, el }) {
     const next = model.get("inspection");
     if (payload !== next) {
       payload = next;
+      contact = null;
+      lastObservation = undefined;
       setPinned(false);
       index = payload.selected || 0;
       const options = (payload.labels || []).map(([title], i) =>
@@ -126,24 +130,40 @@ function render({ model, el }) {
     }
     locate(index);
   }
-  function point(event) {
-    if (pinned && event.type === "pointermove") return;
+  function point(event, commit) {
     const box = stage.getBoundingClientRect();
     const px = event.clientX-box.left, py = event.clientY-box.top;
-    let best = -1, distance = event.type === "pointerdown" ? 34 : 23;
+    let best = -1, distance = commit ? 34 : 23;
     positions.forEach(([x,y], i) => {
       const d = Math.hypot(x*box.width-px, y*box.height-py);
       if (d < distance) { best = i; distance = d; }
     });
     if (best >= 0) {
       const same = best === index;
-      locate(best, event.type === "pointerdown", true);
-      if (event.type === "pointerdown") setPinned(!pinned || !same);
+      locate(best, commit, true);
+      if (commit) setPinned(!pinned || !same);
     } else if (!pinned) tag.hidden = true;
   }
-  stage.addEventListener("pointermove", point);
-  stage.addEventListener("pointerdown", point);
-  stage.addEventListener("pointerleave", () => { if (!pinned) tag.hidden = true; });
+  function withinTap(event) {
+    return contact?.id === event.pointerId && Math.hypot(event.clientX-contact.x, event.clientY-contact.y) <= 8;
+  }
+  stage.addEventListener("pointerdown", event => {
+    contact = event.isPrimary && event.button === 0
+      ? {id:event.pointerId, x:event.clientX, y:event.clientY} : null;
+  });
+  stage.addEventListener("pointermove", event => {
+    if (contact && !withinTap(event)) contact = null;
+    if (event.pointerType !== "touch" && !event.buttons && !pinned) point(event, false);
+  });
+  stage.addEventListener("pointerup", event => {
+    if (withinTap(event)) point(event, true);
+    contact = null;
+  });
+  stage.addEventListener("pointercancel", () => { contact = null; });
+  stage.addEventListener("pointerleave", () => {
+    contact = null;
+    if (!pinned) tag.hidden = true;
+  });
   pin.addEventListener("click", () => setPinned(!pinned));
   picker.addEventListener("change", () => locate(+picker.value, true, true));
   frame.addEventListener("keydown", e => {

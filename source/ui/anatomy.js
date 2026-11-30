@@ -30,8 +30,7 @@ function render({ model, el }) {
     whole = false,
     position,
     animation,
-    resize,
-    liveValue;
+    resize;
 
   for (const [species, plate] of Object.entries(plates)) {
     if (!model.get("available_species").includes(species)) continue;
@@ -65,16 +64,22 @@ function render({ model, el }) {
     const compact = width <= 720;
     const horizontal = whole ? (l + r) / 2 : plate.eye[0];
     const vertical = whole ? (t + b) / 2 : plate.eye[1];
-    const scale = whole
+    let scale = whole
       ? Math.min(width * (compact ? 0.63 : 0.53) / (r-l), height * 0.86 / (b-t))
       : Math.max(width / iw, height / ih,
           Math.min(width * (compact ? 0.29 : 0.19), height * (compact ? 0.39 : 0.37)) / plate.headWidth);
+    // A portrait of the flipper includes both endpoints and the eye. The body
+    // framing additionally includes the feet and the surrounding shore.
+    const wingPortrait = !whole && active === "flipper_length_mm";
+    const wingSpan = Math.max(...plate.wing.map(point => point[1])) - plate.eye[1];
+    if (wingPortrait) scale = Math.min(scale, height * .70 / wingSpan);
     function origin(size, pixels, anchor, fraction) {
       const offset = size * fraction - anchor * scale;
+      if (compact && pixels * scale < size) return (size - pixels * scale) / 2;
       return pixels * scale >= size ? clamp(offset, size - pixels * scale, 0) : offset;
     }
     return [scale, origin(width, iw, horizontal, compact ? 0.64 : 0.69),
-            origin(height, ih, vertical, whole ? 0.50 : compact ? 0.40 : 0.24)];
+            origin(height, ih, vertical, whole ? 0.50 : wingPortrait ? .17 : compact ? 0.40 : 0.24)];
   }
 
   function drawLens(plate, width, height) {
@@ -144,6 +149,17 @@ function render({ model, el }) {
   function draw(plate, width, height) {
     const [s, dx, dy] = position,
       project = ([x, y]) => [dx + x * s, dy + y * s];
+    // At a wide aspect ratio a contained photograph can end under the readout.
+    // Feather just that exposed edge, in source coordinates, away from the bird.
+    const fadeLeft = width > 720 && dx > 1;
+    const fadeRight = width > 720 && dx + plate.size[0] * s < width - 1;
+    if (fadeLeft || fadeRight) {
+      svg.querySelector(".pg-photo-edge-left").setAttribute("stop-color", fadeLeft ? "black" : "white");
+      svg.querySelector(".pg-photo-edge-right").setAttribute("stop-color", fadeRight ? "black" : "white");
+      habitat.setAttribute("mask", `url(#photo-matte-${uid})`);
+    } else {
+      habitat.removeAttribute("mask");
+    }
     habitat.setAttribute("transform", `translate(${dx} ${dy}) scale(${s})`);
     const [root, tip] = plate.bill;
     const lines = [plate.wing, [root, tip], plate.depth];
@@ -168,10 +184,12 @@ function render({ model, el }) {
       let ly = narrow
         ? clamp(hy + (index === 0 ? -38 : 24), 26, height - 70)
         : clamp(hy + (index === 2 ? -49 : index === 0 ? 24 : -36), 12, height - 48);
-      const face = [project(plate.eye), project(root), billTip];
-      if (face.some(([x, y]) => x >= lx - 4 && x <= lx + 83 && y >= ly - 4 && y <= ly + 39)) {
-        const below = Math.max(...face.map(([, y]) => y)) + 12;
-        ly = below + 39 <= height ? below : clamp(Math.min(...face.map(([, y]) => y)) - 46, 4, height-40);
+      const landmarks = [project(plate.eye), project(root), billTip, a, b, [cx, cy]];
+      const adjacent = landmarks.filter(([x]) => x >= lx - 4 && x <= lx + 83);
+      if (adjacent.some(([, y]) => y >= ly - 4 && y <= ly + 40)) {
+        const above = Math.min(...adjacent.map(([, y]) => y)) - 48;
+        const below = Math.max(...adjacent.map(([, y]) => y)) + 12;
+        ly = below + 40 <= height ? below : clamp(above, 4, height - 40);
       }
       const endX = toRight ? lx - 5 : lx + 80;
       if (selected) {
@@ -233,17 +251,20 @@ function render({ model, el }) {
     animation = requestAnimationFrame(tick);
   }
   function markValues() {
+    const group = panel();
     for (const mark of spots) {
       const key = mark.dataset.measure,
         selected = key === active;
-      const value =
-        selected && liveValue !== undefined
-          ? liveValue
-          : model.get("values")[key];
+      // The editable field owns its preview even while a kernel update is in flight.
+      // Before all widgets have mounted, the server snapshot supplies its initial value.
+      const input = group?.querySelector(`[data-field="${key}"] input[inputmode]`);
+      const value = !input ? model.get("values")[key]
+        : input.getAttribute("aria-invalid") === "true" || !input.value.trim()
+          ? null : Number(input.value.trim().replace(",", "."));
       const amount = mark.querySelector(".pg-annotation"),
         label = mark.querySelector(".pg-legend");
       amount.textContent =
-        value == null ? "Kiểm tra ô" : value.toLocaleString("vi-VN") + " mm";
+        Number.isFinite(value) ? value.toLocaleString("vi-VN") + " mm" : "Kiểm tra ô";
       label.id = `label-${uid}-${key}`;
       amount.id = `value-${uid}-${key}`;
       mark.classList.toggle("pg-chosen", selected);
@@ -253,7 +274,6 @@ function render({ model, el }) {
         names[key] + ". Giá trị từ ô nhập. Chọn để chỉnh.",
       );
     }
-    const group = panel();
     if (group) group.dataset.measure = active;
   }
   function framingLabel() {
@@ -268,7 +288,6 @@ function render({ model, el }) {
     const reframed = whole !== open;
     active = key;
     whole = open;
-    liveValue = undefined;
     framingLabel();
     markValues();
     frame(reframed);
@@ -311,7 +330,9 @@ function render({ model, el }) {
     frame();
   }
   function identify(event) {
-    if (!panel()?.contains(event.target)) return;
+    const group = panel();
+    if (!group?.contains(event.target)) return;
+    if (event.type === "pointerover" && group.querySelector(".pg-measure input:focus")) return;
     const field = event.target.closest("[data-field]"),
       mark = event.target.closest("[data-measure][role=button]");
     if (
@@ -336,29 +357,15 @@ function render({ model, el }) {
       ?.focus({ preventScroll: el.clientWidth > 650 });
   }
   function preview(event) {
-    const field = event.target.closest("[data-field]");
-    if (!field || !panel()?.contains(field)) return;
-    const raw = event.target.value.trim().replace(",", ".");
-    liveValue =
-      !raw ||
-      !Number.isFinite(Number(raw)) ||
-      event.target.getAttribute("aria-invalid") === "true"
-        ? null
-        : Number(raw);
-    markValues();
-  }
-  function sync() {
-    liveValue = undefined;
-    markValues();
+    if (panel()?.contains(event.target)) markValues();
   }
   const reset = () => {
-    liveValue = undefined;
     choose("bill_length_mm", false);
     markValues();
   };
   for (const name of ["focusin", "pointerover"])
     el.ownerDocument.addEventListener(name, identify, { signal: abort.signal });
-  el.ownerDocument.addEventListener("input", preview, { signal: abort.signal });
+  el.ownerDocument.addEventListener("pg-measurement", preview, { signal: abort.signal });
   for (const name of ["keydown", "click"])
     svg.addEventListener(name, edit, { signal: abort.signal });
   const observer = new ResizeObserver(() => {
@@ -367,7 +374,7 @@ function render({ model, el }) {
   });
   observer.observe(svg);
   model.on("change:species", species);
-  model.on("change:values", sync);
+  model.on("change:values", markValues);
   model.on("change:reset_count", reset);
   species();
   return () => {
@@ -376,7 +383,7 @@ function render({ model, el }) {
     cancelAnimationFrame(animation);
     abort.abort();
     model.off("change:species", species);
-    model.off("change:values", sync);
+    model.off("change:values", markValues);
     model.off("change:reset_count", reset);
   };
 }

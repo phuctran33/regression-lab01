@@ -111,6 +111,65 @@ class PredictionEvidenceTests(TestCase):
         edge = ev.test_rows(pd.DataFrame({TARGET:[90., 110., 110.1]}), [100.]*3, 10.)
         self.assertEqual(edge.inside.tolist(), [True, True, False])
 
+    def test_coverage_inspector_opens_on_the_active_model_and_target(self):
+        app = self.app
+        app.section.value = "verify"
+        app.reliability.value = "width"
+        for name in app.calibrated:
+            app.model_picker.value = name
+            for level in LEVELS:
+                app.level.value = level
+                inspection = app.chart.inspection
+                labels = inspection["labels"]
+                self.assertEqual(len(labels), 2 * len(app.calibrated))
+                selected = inspection["selected"]
+                title, detail = labels[selected]
+                self.assertEqual(title, f"{name} · mục tiêu {level:.0%}")
+                info = app.performance[name, level]
+                self.assertIn(f"Rộng {number(info['width_g'])} g", detail)
+                self.assertIn(f"Ngoài {info['outside']}/{len(app.test)}", detail)
+                for layout in ("wide", "compact"):
+                    self.assertTrue(all(0 < coord < 1 for coord in inspection[layout][selected]))
+
+    def test_trend_uses_the_active_training_sample_and_preserves_predictions(self):
+        app = self.app
+        app.controls["species"].value = "Gentoo"
+        feature = "flipper_length_mm"
+        for mode, support in (("conformal", app.proper), ("full", app.train)):
+            app.protocol.value = mode
+            app.predict_button.click()
+            species_values = support.loc[support.species.eq("Gentoo"), feature].dropna()
+            all_values = support[feature].dropna()
+            self.assertIn(f"Gentoo ({species_values.min():g}–{species_values.max():g} mm)", app.caption.value)
+            self.assertIn(f"toàn tập huấn luyện là {all_values.min():g}–{all_values.max():g} mm", app.caption.value)
+            self.assertIn("giữ cố định các đầu vào còn lại", app.caption.value)
+            limits = app.controls[feature]
+            scenarios = np.linspace(limits.min, limits.max, 100)
+            points = pd.DataFrame([{**app.defaults, "species": "Gentoo", feature: x} for x in scenarios])
+            model = app.models["OLS"] if mode == "full" else app.calibrated["OLS"].predictor
+            estimates = model.predict(points)
+            marks = app.chart.inspection["labels"][1:1+len(scenarios)]
+            for (title, detail), x, prediction in zip(marks, scenarios, estimates, strict=True):
+                self.assertEqual(title, f"OLS · {number(x)} mm")
+                self.assertIn(f"Dự đoán {number(prediction)} g", detail)
+                self.assertEqual("Ngoài khoảng" in detail, not species_values.min() <= x <= species_values.max())
+            observed_ids = {int(title.split(" · ")[1].split()[-1]) for title, _ in app.chart.inspection["labels"]
+                            if title.startswith("Train · ID ")}
+            self.assertEqual(observed_ids, set(all_values.index))
+
+    def test_species_disclosure_counts_held_out_rows_at_each_target(self):
+        app = self.app
+        app.section.value = "verify"
+        app.model_picker.value = "M2"
+        for level in LEVELS:
+            app.level.value = level
+            fold = re.search(r"<details><summary>Theo loài</summary>(.*?)</details>", app.caption.value)[1]
+            _, lo, hi = app.calibrated["M2"].interval(self.test[FEATURES], level)
+            inside = self.test[TARGET].between(lo, hi)
+            for species, group in inside.groupby(self.test.species):
+                label = "Adélie" if species == "Adelie" else species
+                self.assertIn(f"<td>{label}</td><td>{group.sum()}/{len(group)}</td>", fold)
+
     def test_preset_reset_and_navigation_cannot_refit_or_show_stale_data(self):
         app = self.app
         with patch.object(Pipeline, "fit", side_effect=AssertionError("Refit from UI")):

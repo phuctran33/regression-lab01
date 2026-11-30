@@ -339,3 +339,49 @@
 .penguin-panel .pg-calipers .pg-field-error:empty {display:none}
 .penguin-panel .pg-page-predict .pg-calipers .pg-slider-row {position:static;grid-area:4/1/5/-1;padding-top:4px}
 .penguin-panel:where([data-compact]) .pg-page-predict .pg-calipers {padding-block:2px 0}
+
+/* Each label in the rail occupies one line, including Phương pháp. */
+.penguin-panel:not([data-compact]) .pg-mast {padding-inline:8px}
+.penguin-panel:not([data-compact]) .pg-nav label::before {white-space:nowrap}
+.penguin-panel .pg-page-method .pg-chapter h3 {max-width:30ch;text-wrap:balance}
+.penguin-panel .pg-calipers .pg-measure-title label {text-decoration:var(--measure-line,none);text-underline-offset:4px}
+.penguin-panel[data-measure=bill_length_mm] [data-field=bill_length_mm],
+.penguin-panel[data-measure=bill_depth_mm] [data-field=bill_depth_mm],
+.penguin-panel[data-measure=flipper_length_mm] [data-field=flipper_length_mm] {--measure-line:underline 2px}
+.penguin-panel .pg-interval-control {display:block;min-width:0;width:100%}
+.penguin-panel .pg-fixed-level {display:grid;gap:4px;line-height:1.25;padding-bottom:5px}
+.penguin-panel .pg-fixed-level span {font-size:13px}
+.penguin-panel .pg-fixed-level strong {font-size:15px;font-variant-numeric:tabular-nums}
+.penguin-panel .pg-page-predict .pg-fixed-level {color:var(--chalk)}
+.penguin-panel .pg-support-note {grid-column:1/-1;min-width:0;order:6}
+.penguin-panel .pg-field .pg-warning {margin:0;padding:11px var(--margin);border:0;border-top:1px solid #9a7048;background:#f1e9da;color:#463a2d}
+.penguin-panel .pg-warning h4 {margin:0;font:650 16px/1.35 var(--body);color:inherit}
+.penguin-panel .pg-warning ul {display:flex;flex-wrap:wrap;gap:2px 22px;margin:2px 0;padding:0;list-style:none}
+.penguin-panel .pg-warning li {display:flex;gap:0 7px;align-items:baseline;flex-wrap:wrap;font-size:14px}
+.penguin-panel .pg-warning button,.penguin-panel .pg-warning summary {color:#573c24;cursor:pointer;font:inherit}
+.penguin-panel .pg-warning button {padding:0;min-height:28px;background:none;border:0;text-decoration:underline;text-underline-offset:3px}
+.penguin-panel .pg-warning details {max-width:70ch;font-size:14px}
+.penguin-panel .pg-warning summary {width:fit-content;min-height:24px}
+.penguin-panel .pg-reconnect {display:inline-block;margin-top:6px;padding:4px 0;min-height:32px;border:0;background:transparent;color:inherit;font:600 15px/1.35 var(--body);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+
+/* A full-body mobile plate gives the animal its own light and the credits a printed margin. */
+.penguin-panel:where([data-compact]) .pg-field:has(.pg-atlas[data-frame=body]),
+.penguin-panel:where([data-compact])[data-measure=flipper_length_mm] .pg-page-predict .pg-field {grid-template-rows:auto auto auto auto}
+.penguin-panel:where([data-compact]) .pg-atlas[data-frame=body],
+.penguin-panel:where([data-compact])[data-measure=flipper_length_mm] .pg-atlas {
+  & figure {position:relative;display:grid;grid-template:repeat(4,max-content) / minmax(0,1fr);background:var(--night)}
+  & .pg-species-choices {position:static;grid-area:1/1;padding:3px 14px 0}
+  & .pg-taxonomy {position:static;grid-area:2/1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:6px 14px 9px}
+  & .pg-taxonomy strong {font-size:clamp(27px,6.9cqw,38px);line-height:1.1}
+  & .pg-taxonomy i {grid-area:2/1;margin:1px 0 0;font-size:13px}
+  & .pg-taxonomy .pg-framing {grid-area:1/2/3/3;margin:0;min-height:36px}
+  & .pg-aperture {position:relative;inset:auto;grid-area:3/1;height:clamp(185px,56cqw,460px);background:#203239}
+  &[data-species=Chinstrap] .pg-aperture {height:clamp(210px,75cqw,594px)}
+  & .pg-imprint {position:static;grid-area:4/1;display:flex;align-items:baseline;justify-content:space-between;flex-flow:row wrap;gap:0 12px;width:auto;padding:4px 14px 6px;border-bottom:1px solid #42575b}
+  & .pg-source,& .pg-anatomy-note {text-align:left;flex:0 1 auto;font-size:12px;line-height:1.4;padding:0;background:none}
+  & .pg-source {margin:0}
+  & .pg-credit a {display:inline-block;line-height:24px}
+  & .pg-scene .pg-shade-start {stop-opacity:.12}
+  & .pg-scene .pg-shade-middle,& .pg-scene .pg-sky-margin {opacity:0;stop-opacity:0}
+  & .pg-scene .pg-shade-base {stop-opacity:.10}
+}
