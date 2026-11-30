@@ -46,6 +46,10 @@ function render({ model, el }) {
     tag.hidden = !value;
   }
   let payload, currentBytes, url, positions = [], index = 0, lastObservation, contact;
+  let summary;
+  const resultChanges = new MutationObserver(() => {
+    if (model.get("prediction_revision")) update();
+  });
   function locate(i, announce = false, reveal = false) {
     if (!positions.length || !payload.labels[i]) return;
     index = i;
@@ -95,11 +99,20 @@ function render({ model, el }) {
       panel.lang = "vi";
       panel.setAttribute("role", "region");
       panel.setAttribute("aria-label", "Dự đoán khối lượng chim cánh cụt");
+      const current = panel.querySelector(".pg-summary");
+      if (current && current !== summary) {
+        summary = current;
+        resultChanges.disconnect();
+        resultChanges.observe(summary, {childList:true, subtree:true});
+      }
     }
+    const revision = model.get("prediction_revision");
+    const answer = summary?.querySelector(".pg-answer");
     const wide = model.get("value");
-    if (!wide.byteLength && dialog.open) dialog.close();
-    frame.hidden = !wide.byteLength;
-    img.hidden = !wide.byteLength;
+    const visible = wide.byteLength && (!revision || answer?.dataset.predictionRevision === String(revision));
+    if (!visible && dialog.open) dialog.close();
+    frame.hidden = !visible;
+    img.hidden = !visible;
     const compact = stage.clientWidth < 440;
     const layout = compact ? "compact" : "wide";
     img.alt = model.get("description");
@@ -200,6 +213,13 @@ function render({ model, el }) {
   model.on("change", update);
   model.on("change:reset_count", reset);
   update();
-  return () => { ro.disconnect(); cancelAnimationFrame(resizeFrame); model.off("change", update); model.off("change:reset_count", reset); if (url) URL.revokeObjectURL(url); };
+  return () => {
+    ro.disconnect();
+    resultChanges.disconnect();
+    cancelAnimationFrame(resizeFrame);
+    model.off("change", update);
+    model.off("change:reset_count", reset);
+    if (url) URL.revokeObjectURL(url);
+  };
 }
 export default { render };

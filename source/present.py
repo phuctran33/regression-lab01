@@ -25,9 +25,11 @@ def presentation_notebook(*, cache=None):
             if cell_id == "imports-and-data":
                 cell.source = cell.source.replace("import matplotlib.pyplot as plt\n", "")
             elif cell_id == "fit-models":
-                cell.source = f"import joblib\nmodels, calibrated = joblib.load({str(cache)!r})"
+                cell.source = (f"import joblib\nmodels, calibrated, *prepared = joblib.load({str(cache)!r})\n"
+                               "opening_trends = prepared[0] if prepared else None")
             elif cell_id == "prediction-interface":
-                cell.source = cell.source.replace("test=test_data)", "test=test_data, calibrated=calibrated)")
+                cell.source = cell.source.replace(
+                    "test=test_data)", "test=test_data, calibrated=calibrated, opening_trends=opening_trends)")
         if cell_id != "prediction-interface":
             cell.source = "%%capture\n" + cell.source
         notebook.cells.append(cell)

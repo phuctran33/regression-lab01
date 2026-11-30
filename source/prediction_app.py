@@ -97,6 +97,7 @@ class Chart(anywidget.AnyWidget):
     compact = traitlets.Bytes().tag(sync=True)
     inspection = traitlets.Dict().tag(sync=True)
     description = traitlets.Unicode().tag(sync=True)
+    prediction_revision = traitlets.Int().tag(sync=True)
     reset_count = traitlets.Int().tag(sync=True)
 
 
@@ -112,7 +113,7 @@ class Result(anywidget.AnyWidget):
 
 
 class PredictionApp:
-    def __init__(self, models, train, labels, *, test=None, calibrated=None):
+    def __init__(self, models, train, labels, *, test=None, calibrated=None, opening_trends=None):
         self.models = models
         self.train = train
         self.test = test
@@ -126,7 +127,7 @@ class PredictionApp:
         self.calibration_scores = {}
         self.benchmark = None
         self._figure_cache = {}
-        self._recent_trends = {}
+        self._recent_trends = dict(opening_trends or ())
         self._batch = False
         if test is not None:
             if not test.index.intersection(train.index).empty:
@@ -423,16 +424,22 @@ class PredictionApp:
                   f'{escape(source)} {scope}</details></section>')
         return {"summary": summary, "species": name, "sample": sample_name, "fields": fields}, text, notice
 
-    def _pending_chart(self):
+    def _specimen_chart(self):
         section = self.section.value
-        individual = ((section == "predict" and self.view.value == "trend")
-                      or (section == "compare" and self.protocol.value == "conformal"))
-        if individual or not self.model_picker.value:
-            with self.chart.hold_sync():
-                self.chart.description = ""
-                self.chart.value, self.chart.compact, self.chart.inspection = b"", b"", {}
-            self.reading.value = "Bấm Dự đoán để xem biểu đồ của cá thể này."
-            self.caption.value = ""
+        return ((section == "predict" and self.view.value == "trend")
+                or (section == "compare" and self.protocol.value == "conformal"))
+
+    def _clear_chart(self, message):
+        with self.chart.hold_sync():
+            self.chart.description = ""
+            self.chart.value, self.chart.compact, self.chart.inspection = b"", b"", {}
+            self.chart.prediction_revision = 0
+        self.reading.value = message
+        self.caption.value = ""
+
+    def _pending_chart(self):
+        if self._specimen_chart() or not self.model_picker.value:
+            self._clear_chart("Bấm Dự đoán để xem biểu đồ của cá thể này.")
         else:
             revision = self._revision
             plot = self._analysis_plot(None, self.model_picker.value)
@@ -524,7 +531,7 @@ class PredictionApp:
         # An input and a second activation can arrive while a previous figure is drawing.
         # Native disabled buttons drop that activation, even when the new input is valid.
         self.predict_button.description = "Đang tính…"
-        self.result.announcement = "Đang tính dự đoán và vẽ biểu đồ."
+        self.result.announcement = "Đang tính dự đoán."
         try:
             name = self.model_picker.value
             inputs = {key: control.value for key, control in self.controls.items()}
@@ -549,12 +556,40 @@ class PredictionApp:
                 radius = self.calibrated[name].radii[level]
                 low_high = (estimate[name] - radius, estimate[name] + radius)
                 info = self.performance[name, level]
+            specimen_chart = self._specimen_chart()
+            result, interval_text = self._result_html(name, point, estimate, support, info, low_high)
+            if revision != self._revision:
+                return
+            if specimen_chart:
+                self._clear_chart("Đang vẽ biểu đồ…")
+            with self.result.hold_sync():
+                self.result.value = result
+                spoken = f"{name}, khối lượng dự đoán {number(estimate[name])} g."
+                warning = self.result.support.get("summary", "")
+                self.result.announcement = " ".join(filter(None, (spoken, interval_text, warning)))
+                if _button is self.predict_button:
+                    self.result.completed += 1
+            self.rendered = True
+        except ValueError:
+            if revision == self._revision:
+                self._input_changed()
+                self._show_notice("Không thể dự đoán. Hãy kiểm tra số đo, loài, giới tính và mô hình đã chọn.")
+            return
+        finally:
+            if revision == self._revision:
+                self._rendering = False
+                self.predict_button.description = "Dự đoán"
+                self.predict_button.disabled = False
+
+        # The result and its CSV are already available while Matplotlib renders.
+        try:
             if self.section.value == "predict" and self.view.value == "trend":
                 feature = self.feature_picker.value
                 control = self.controls[feature]
                 values = ([v for _, v in control.options] if feature in CATEGORICAL
                           else np.linspace(control.min, control.max, 100))
-                key = (self.protocol.value, tuple(names), self.level.value, feature, tuple(inputs.values()))
+                key = (self.protocol.value, tuple(names), self.level.value, feature,
+                       self.labels.get(feature, feature), tuple(inputs.values()))
                 if key not in self._recent_trends:
                     scenarios = point.loc[point.index.repeat(len(values))].assign(**{feature: values})
                     trends = {n: predictors[n].predict(scenarios) for n in names}
@@ -570,30 +605,13 @@ class PredictionApp:
                 image, alt, caption = self._recent_trends[key]
             else:
                 image, alt, caption = self._analysis_plot(point, name)
-            result, interval_text = self._result_html(name, point, estimate, support, info, low_high)
-            # Jupyter may deliver another widget event while Matplotlib draws.
-            if revision != self._revision:
-                return
-            self.result.value = result
-            spoken = f"{name}, khối lượng dự đoán {number(estimate[name])} g."
-            warning = self.result.support.get("summary", "")
-            self.result.announcement = " ".join(filter(None, (spoken, interval_text, warning, alt)))
-            self._publish_chart(image, alt, caption)
-            self.rendered = True
-            if _button is self.predict_button:
-                self.result.completed += 1
-        except ValueError:
-            if revision != self._revision:
-                return
-            self._input_changed()
-            self._show_notice("Không thể dự đoán. Hãy kiểm tra số đo, loài, giới tính và mô hình đã chọn.")
-        finally:
             if revision == self._revision:
-                self._rendering = False
-                self.predict_button.description = "Dự đoán"
-                self.predict_button.disabled = False
+                self._publish_chart(image, alt, caption, revision if specimen_chart else 0)
+        except ValueError:
+            if revision == self._revision:
+                self._clear_chart("Chưa vẽ được biểu đồ. Bấm Dự đoán để thử lại.")
 
-    def _publish_chart(self, image, alt, caption):
+    def _publish_chart(self, image, alt, caption, prediction_revision=0):
         conformal = self.protocol.value == "conformal"
         takeaway = image[2].get("takeaway") or alt
         reading = f"<p>{escape(takeaway)}</p>"
@@ -638,6 +656,7 @@ class PredictionApp:
         with self.chart.hold_sync():
             self.chart.description = alt
             self.chart.value, self.chart.compact, self.chart.inspection = image
+            self.chart.prediction_revision = prediction_revision
 
     def _interval_html(self, title, bounds, point):
         low, high = bounds
@@ -695,7 +714,8 @@ class PredictionApp:
         species = point["species"].iloc[0]
         sex = point["sex"].iloc[0]
         species_label = self.anatomy.plates.get(species, {}).get("name", species)
-        result = (f'<section class="pg-answer" lang="vi"><div class="pg-readout"><div class="pg-point">'
+        revision = f' data-prediction-revision="{self._revision}"' if self._specimen_chart() else ""
+        result = (f'<section class="pg-answer"{revision} lang="vi"><div class="pg-readout"><div class="pg-point">'
                   f'<h3 tabindex="-1">{safe_name} · khối lượng dự đoán</h3>'
                   f'<strong class="pg-mass">{prediction} <small>g</small></strong>'
                   f'<span>{escape(species_label)} · {escape(SEX.get(sex, sex))}</span></div>{band}'
@@ -730,7 +750,7 @@ class PredictionApp:
         if self.section.value != "predict":
             mode = f"Conformal {self.level.value:.0%}" if conformal else "Benchmark"
             settings = "Mô hình và mức bao phủ" if conformal else "Mô hình và chế độ"
-            result = (f'<section class="pg-answer pg-context" lang="vi"><div><h3 tabindex="-1">{safe_name} · {mode}</h3>'
+            result = (f'<section class="pg-answer pg-context"{revision} lang="vi"><div><h3 tabindex="-1">{safe_name} · {mode}</h3>'
                       f'<span>{escape(species_label)} · {escape(SEX.get(sex, sex))} · </span>'
                       f'<strong class="pg-mass">{prediction} <small>g</small></strong></div>'
                       '<div class="pg-context-actions"><button type="button" class="pg-edit">Chỉnh số đo</button>'

@@ -16,6 +16,7 @@ from source.analysis.uncertainty import LEVELS, MODULES, fitting_procedure
 from source.modeling import FEATURES, TARGET, load_penguins, split_penguins
 from source.prediction_app import PredictionApp
 from source.prediction_figures import number
+from source.prediction_figures import trend_plot
 
 
 class PredictionEvidenceTests(TestCase):
@@ -57,6 +58,39 @@ class PredictionEvidenceTests(TestCase):
                     self.assertEqual([row[k] for k in ("lower_g", "mean_ci_lower_g", "empirical_coverage")], [""]*3)
         app.controls["flipper_length_mm"].value += 1
         self.assertNotIn("data:text/csv", app.result.value)
+
+    def test_prediction_is_available_before_its_chart_and_an_edit_retires_both(self):
+        app = self.app
+        wing = app.controls["flipper_length_mm"]
+        app._recent_trends.clear()
+        wing.value = 196
+
+        def edit_during_render(*args, **kwargs):
+            self.assertIn("196.0", unquote(app.result.value))
+            self.assertIn("khối lượng dự đoán", app.result.announcement)
+            self.assertEqual(app.chart.value, b"")
+            self.assertIn("Đang vẽ biểu đồ", app.reading.value)
+            wing.value = 198
+            return trend_plot(*args, **kwargs)
+
+        with patch("source.prediction_app.trend_plot", side_effect=edit_during_render) as draw:
+            app.predict_button.click()
+        draw.assert_called_once()
+        self.assertNotIn("data:text/csv", app.result.value)
+        self.assertEqual(app.chart.value, b"")
+        app.predict_button.click()
+        self.assertIn("198.0", unquote(app.result.value))
+        self.assertIn(f'data-prediction-revision="{app.chart.prediction_revision}"', app.result.value)
+        self.assertTrue(app.chart.value)
+
+    def test_failed_chart_keeps_confirmed_prediction_and_csv(self):
+        app = self.app
+        app._recent_trends.clear()
+        with patch("source.prediction_app.trend_plot", side_effect=ValueError("invalid chart")):
+            app.predict_button.click()
+        self.assertIn("data:text/csv", app.result.value)
+        self.assertIn("Chưa vẽ được biểu đồ", app.reading.value)
+        self.assertEqual(app.chart.value, b"")
 
     def test_inspector_tracks_test_ids_and_calibration_rank_in_both_layouts(self):
         app = self.app
