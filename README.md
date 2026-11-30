@@ -1,5 +1,7 @@
 # Lab 01 – Dự đoán khối lượng chim cánh cụt
 
+[![Live Demo trên Render](https://img.shields.io/badge/Live%20Demo-Render-176B55?style=for-the-badge)](https://palmer-penguins-lab01.onrender.com/)
+
 Đồ án hồi quy tuyến tính với bộ dữ liệu Palmer Penguins. Biến đích là `body_mass_g` (g). Bản tích hợp có OLS, M1 Ridge, M2 spline cơ sở, M3 spline làm mượt và M4 Huber. EDA thống kê phân tích tương quan, khác biệt giữa nhóm và hình dạng quan hệ trên train. Notebook dùng chung bộ đầu vào và tập kiểm tra để so sánh.
 
 | Tệp | Nội dung |
