@@ -330,7 +330,9 @@ async function render({ model, el }) {
   }
   const standalone = Boolean(el.ownerDocument.body.dataset.voila);
   function lockInputs(lock) {
-    for (const part of panel()?.querySelectorAll(".pg-form, .pg-command, .pg-atlas, .pg-switch") || []) {
+    const group = panel();
+    if (lock) group?.setAttribute("data-kernel-pending", "");
+    for (const part of group?.querySelectorAll(".pg-form, .pg-command, .pg-atlas, .pg-switch") || []) {
       part.inert = lock;
     }
   }
@@ -408,6 +410,7 @@ async function render({ model, el }) {
   function complete() {
     if (connection === "recovered") connection = "ready";
     if (connection !== "ready") return;
+    panel()?.removeAttribute("data-kernel-pending");
     // An accepted repeat prediction can yield byte-identical HTML, so the
     // value-change handler alone cannot restore a locally retired result.
     if (!output.querySelector(".pg-answer")) show();

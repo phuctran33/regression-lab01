@@ -123,10 +123,14 @@ def exercise(page, url, evidence, baseline=False):
         channel.disconnect()
         expect(notice).to_contain_text("Mất kết nối", timeout=30_000)
         expect(link).to_have_count(0)
+        if not baseline:
+            expect(app.locator(".pg-chart")).not_to_be_visible()
         snapshot(name + "-lost")
         channel.cut = False
         expect(retry).to_be_visible(timeout=45_000)
         expect(link).to_have_count(0)
+        if not baseline:
+            expect(app.locator(".pg-chart")).not_to_be_visible()
         snapshot(name + "-recovered")
 
     channel.hold = "read"
@@ -155,6 +159,7 @@ def exercise(page, url, evidence, baseline=False):
         assert stalled, "This fault should reproduce the missing-acknowledgment problem on db3f7de."
         return
     expect(link).to_be_visible(timeout=25_000)
+    expect(app.locator(".pg-chart")).to_be_visible()
     accepted = record(app)
     assert float(accepted["bill_length_mm"]) == 45.2
     expect(bill).to_have_value("45,2")
