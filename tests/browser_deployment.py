@@ -17,6 +17,12 @@ else:
 CHANNEL = re.compile(r"/api/kernels/([0-9a-f-]{36})/channels")
 
 
+def release(context, url, kernel):
+    cookies = {cookie["name"]: cookie["value"] for cookie in context.cookies()}
+    return context.request.post(urljoin(url, f"/voila/api/shutdown/{kernel}"),
+                                headers={"X-XSRFToken": cookies["_xsrf"]})
+
+
 def check(url, output):
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chromium", headless=True)
@@ -68,7 +74,7 @@ def check(url, output):
         output.mkdir(parents=True, exist_ok=True)
         for name, page, context, kernel in zip(("desktop", "mobile"), pages, contexts, kernels, strict=True):
             page.screenshot(path=output / f"{name}.png")
-            shutdown = context.request.post(urljoin(url, f"/voila/api/shutdown/{kernel}"))
+            shutdown = release(context, url, kernel)
             assert shutdown.status == 204, shutdown.status
             context.close()
         browser.close()

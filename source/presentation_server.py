@@ -26,6 +26,10 @@ KERNEL_ENV = {
 browser_owner = ContextVar("palmer_browser_owner", default=None)
 
 
+def render_https():
+    return os.environ.get("RENDER_EXTERNAL_URL", "").startswith("https://")
+
+
 class SessionKernelManager(AsyncMappingKernelManager):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -71,8 +75,9 @@ class PublicNotebook(TornadoVoilaHandler):
         if owner is None:
             owner = token_urlsafe(24).encode()
             self.set_secure_cookie(COOKIE, owner, httponly=True, samesite="Strict",
-                                   secure=self.request.protocol == "https" or
-                                   os.environ.get("RENDER_EXTERNAL_URL", "").startswith("https://"))
+                                   secure=self.request.protocol == "https" or render_https())
+        # Voilà sends this token with its page-unload shutdown beacon.
+        _ = self.xsrf_token
         self.set_header("X-Frame-Options", "DENY")
         self.set_header("Referrer-Policy", "same-origin")
         token = browser_owner.set((lease, owner))
@@ -152,7 +157,10 @@ def cloud_config():
     config.MappingKernelManager.cull_interval = 30
     config.MappingKernelManager.cull_busy = False
     config.MappingKernelManager.cull_connected = True
-    config.CloudPresentation.tornado_settings = {"websocket_max_message_size": 1024 * 1024}
+    config.CloudPresentation.tornado_settings = {
+        "websocket_max_message_size": 1024 * 1024,
+        "xsrf_cookie_kwargs": {"samesite": "Strict", "secure": render_https()},
+    }
     for name in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
         os.environ.setdefault(name, "1")
     return config
