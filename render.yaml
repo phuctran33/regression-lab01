@@ -4,7 +4,7 @@ services:
     runtime: python
     region: singapore
     plan: free
-    branch: hung/render-deployment
+    branch: main
     buildCommand: python -m pip install -r requirements.txt && python -m source.presentation_cache
     startCommand: python -m source.present --cloud
     healthCheckPath: /healthz

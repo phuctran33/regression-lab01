@@ -21,7 +21,7 @@ Phiên đầu lên kết quả sau 23,22 giây trên bản trước. Bản đang
 
 ## Mã và dữ liệu nghiệm thu
 
-Render đang dùng `10c8dd62727974563691989f7f3be2c71ef96042`. 46 unit test và 14 nhóm nghiệm thu đạt trên commit này. Chromium chạy đủ năm mô hình, hai chế độ, các trang phân tích và thao tác bàn phím trên URL public và trên JupyterLab với kernel mới. axe kiểm 12 trạng thái trên mỗi môi trường, ghi 0 vi phạm tự động và một số vùng ảnh trên URL public cần đối chiếu tương phản thủ công. Trên URL public ở 390 × 844, ba lần bấm Enter liên tiếp sau khi đổi số đo đều giữ tiêu điểm ở tiêu đề kết quả cho đến khi biểu đồ hiện. Evaluation tái tạo `comparison.json` khớp từng byte, SHA-256 `f9bab94b4e82e0cd6a1149ff7c83f42ad6387774b225745efa5830de974cd503`.
+Bản đo trên Render dùng `10c8dd62727974563691989f7f3be2c71ef96042`. 46 unit test và 14 nhóm nghiệm thu đạt trên commit này. Chromium chạy đủ năm mô hình, hai chế độ, các trang phân tích và thao tác bàn phím trên URL public và trên JupyterLab với kernel mới. axe kiểm 12 trạng thái trên mỗi môi trường, ghi 0 vi phạm tự động và một số vùng ảnh trên URL public cần đối chiếu tương phản thủ công. Trên URL public ở 390 × 844, ba lần bấm Enter liên tiếp sau khi đổi số đo đều giữ tiêu điểm ở tiêu đề kết quả cho đến khi biểu đồ hiện. Evaluation tái tạo `comparison.json` khớp từng byte, SHA-256 `f9bab94b4e82e0cd6a1149ff7c83f42ad6387774b225745efa5830de974cd503`.
 
 Lượt ngắt WebSocket giữ được dữ liệu kernel đã nhận, bỏ qua phản hồi cũ và xuất đúng CSV sau khi kết nối lại. Hai phiên độc lập cùng cho kết quả, sau 39,76 và 38,65 giây. Bộ đếm đỉnh cgroup ghi 537.010.176 byte, xấp xỉ giới hạn 512 MiB. Phiên thứ ba nhận HTTP 503 và hai phiên kiểm thử đóng thành công với HTTP 204.
 

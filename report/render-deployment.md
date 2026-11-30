@@ -2,7 +2,7 @@
 
 Nhánh `hung/render-deployment` bắt đầu từ bản đã duyệt `0dc44c0`. Ứng dụng chạy native Python 3.12.15, Voilà 0.5.13 và template Palmer. Render build một bộ fit benchmark và một bộ fit conformal cho cả năm mô hình bằng pipeline hiện có. Kernel của mỗi người dùng đọc bản fit do build tạo ra và giữ biểu mẫu riêng. Notebook nộp bài vẫn tự fit theo luồng cũ.
 
-[Cập nhật tốc độ dự đoán và thời gian mở phiên](render-performance.md). Các số đo bên dưới ghi lại lần triển khai đầu tiên.
+[Cập nhật tốc độ dự đoán và thời gian mở phiên](render-performance.md). Các số đo bên dưới ghi lại lần triển khai đầu tiên. Blueprint hiện theo nhánh `main` với deploy thủ công.
 
 URL công khai đã xác minh bằng Chromium 159.0.8154.6 với hai phiên ẩn danh độc lập. Bản chạy trên Render là commit `f60d567fa9e1152ba385d368a2b388e322fa9d5e`, deploy `dep-dc6l3fajnfac73akqrhg`. [Mở ứng dụng](https://palmer-penguins-lab01.onrender.com/) · [Desktop](figures/render-deployment/desktop.webp) · [Mobile](figures/render-deployment/mobile.webp)
 
