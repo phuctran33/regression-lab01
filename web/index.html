@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Dự đoán khối lượng chim cánh cụt với năm mô hình hồi quy và kiểm chứng khoảng dự đoán trên dữ liệu Palmer Penguins.">
+  <meta name="theme-color" content="#10252d">
+  <title>Palmer Penguins · Lab01</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" as="image" fetchpriority="high" href="./assets/__RELEASE__/adelie.webp">
+  <link rel="preload" as="fetch" crossorigin="anonymous" href="./assets/__RELEASE__/models.json">
+  <link rel="preload" as="fetch" crossorigin="anonymous" href="./assets/__RELEASE__/evidence.json">
+  <link rel="stylesheet" href="./assets/__RELEASE__/style.css">
+  <script type="module" src="./assets/__RELEASE__/ui.mjs"></script>
+</head>
+<body class="palmer-static">
+  <main>
+    <div class="penguin-panel" id="palmer" aria-label="Dự đoán khối lượng chim cánh cụt" lang="vi">
+      <div class="pg-shell">
+        <div class="pg-mast">
+          <div class="widget-html">
+            <header class="pg-heading">
+              <svg viewBox="0 0 42 34" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
+                <path d="M3 30c4-5 7-11 10-18C16 5 21 3 26 5c4 1 7 4 8 7l6 3-7 1c-3 2-6 4-9 9l-3 5M9 28c3-4 7-6 10-8"/>
+                <circle cx="28" cy="10" r="2.2"/><path d="m34 13 5 2"/>
+              </svg>
+              <h2 lang="en">Palmer Penguins</h2>
+            </header>
+          </div>
+          <div class="pg-nav"></div>
+        </div>
+        <div class="pg-layout pg-page-predict">
+          <div class="pg-field">
+            <div class="pg-atlas" hidden></div>
+            <div class="pg-summary">
+              <section class="pg-notice"><h3>Khối lượng dự đoán</h3><p role="status">Đang tải mô hình đã huấn luyện…</p></section>
+              <noscript><p>Bật JavaScript để dự đoán trên trình duyệt.</p></noscript>
+            </div>
+            <form class="pg-form" id="pg-fields" hidden>
+              <div class="pg-identity"><div class="pg-preset"></div><div class="pg-pair"></div></div>
+              <div class="pg-calipers"></div>
+            </form>
+            <div class="pg-command" hidden></div>
+            <div class="pg-support-note" hidden></div>
+          </div>
+          <section class="pg-view" aria-labelledby="pg-figure-heading" hidden>
+            <div class="pg-intro">
+              <div class="pg-chapter"></div>
+              <div class="pg-takeaway"></div>
+              <button class="widget-button pg-switch" type="button" hidden>Chuyển sang Khoảng cá thể</button>
+              <div class="pg-view-picker"></div><div class="pg-reliability"></div>
+              <div class="pg-feature"></div>
+              <div class="widget-checkbox pg-compare"><label><input type="checkbox"> So sánh các mô hình sẵn sàng</label></div>
+            </div>
+            <div class="pg-chart"></div><div class="pg-chart-caption"></div>
+          </section>
+        </div>
+      </div>
+      <p class="pg-sr-only" role="status" aria-live="polite" aria-atomic="true" id="pg-status"></p>
+      <div class="pg-glossary-host"></div>
+    </div>
+  </main>
+</body>
+</html>

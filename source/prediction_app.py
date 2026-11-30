@@ -106,6 +106,7 @@ class Result(anywidget.AnyWidget):
     value = traitlets.Unicode().tag(sync=True)
     announcement = traitlets.Unicode().tag(sync=True)
     applied_inputs = traitlets.Dict().tag(sync=True)
+    recovery_version = traitlets.Unicode().tag(sync=True)
     support = traitlets.Dict().tag(sync=True)
     select_ids = traitlets.Dict().tag(sync=True)
     completed = traitlets.Int().tag(sync=True)
@@ -113,7 +114,8 @@ class Result(anywidget.AnyWidget):
 
 
 class PredictionApp:
-    def __init__(self, models, train, labels, *, test=None, calibrated=None, opening_trends=None):
+    def __init__(self, models, train, labels, *, test=None, calibrated=None, opening_trends=None,
+                 recovery_version=""):
         self.models = models
         self.train = train
         self.test = test
@@ -175,7 +177,7 @@ class PredictionApp:
         self.compare = widgets.Checkbox(value=len(models) > 1 and not self.calibrated,
                                         description="So sánh các mô hình sẵn sàng", indent=False)
         self.predict_button = widgets.Button(description="Dự đoán").add_class("pg-predict")
-        self.result = Result()
+        self.result = Result(recovery_version=recovery_version)
         self.chart = Chart().add_class("pg-chart")
         self.caption = Result()
         self.controls = {}
@@ -316,6 +318,43 @@ class PredictionApp:
                        for key in self.numeric_features})
         self.result.applied_inputs = values
 
+    def _restore_inputs(self, saved):
+        if (not isinstance(saved, dict) or not self.result.recovery_version
+                or saved.get("version") != self.result.recovery_version):
+            return False
+        inputs = saved.get("inputs")
+        if not isinstance(inputs, dict):
+            return False
+        selected = {}
+        for field in self.numeric_features:
+            value, control = inputs.get(field), self.controls[field]
+            if (type(value) not in (int, float) or not control.min <= value <= control.max
+                    or abs((value - control.min) / control.step - round((value - control.min) / control.step)) > 1e-7):
+                return False
+            selected[field] = value
+        choices = {}
+        for control in self.selectors[1:]:
+            label = inputs.get(control.description)
+            values = {label: value for label, value in control.options}
+            if not isinstance(label, str) or label not in values:
+                return False
+            choices[control] = values[label]
+        for key in CATEGORICAL:
+            if key in self.controls:
+                selected[key] = choices[self.controls[key]]
+        self._batch = True
+        try:
+            for control, value in choices.items():
+                control.value = value
+            self.preset.index = 0
+            self._fill(selected)
+        finally:
+            self._batch = False
+        self._input_changed()
+        self._change_view()
+        self._render()
+        return True
+
     def _reconcile_inputs(self, _widget, content, _buffers):
         token = content.get("reconcile")
         if not isinstance(token, str):
@@ -323,9 +362,11 @@ class PredictionApp:
         # The request is on the shell channel, ordered after edits sent by this client.
         # Restore valid numbers from the kernel. A partial/invalid spelling is local only.
         reset = content.get("reset") is True
-        if reset:
+        restore = content.get("restore")
+        restored = restore is not None and not reset and self._restore_inputs(restore)
+        if reset or (restore is not None and not restored):
             self._reset()
-        else:
+        elif not restored:
             self._batch = True
             try:
                 for key in self.numeric_features:
@@ -345,7 +386,8 @@ class PredictionApp:
         self.result.send_state(["support", "applied_inputs", "value", "announcement"])
         # Include a snapshot even where a value did not change, so an optimistic
         # frontend value that never made it across the socket can be restored.
-        self.result.send({"reconciled": token, "reset": reset, "inputs": self.result.applied_inputs})
+        self.result.send({"reconciled": token, "reset": reset, "session_replaced": restore is not None,
+                          "inputs": self.result.applied_inputs})
 
     def _show_notice(self, text):
         self.result.value = (f'<section class="pg-notice" lang="vi"><h3>Khối lượng dự đoán</h3>'
@@ -496,6 +538,8 @@ class PredictionApp:
             key = (section, mode, name, self.view.value)
         elif section == "compare":
             key = (section, mode)
+        elif section == "method":
+            key = (section, mode, name, level)
         else:
             key = (section, mode, name, level, self.reliability.value)
         if key not in self._figure_cache:

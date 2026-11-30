@@ -1,5 +1,5 @@
 // Keep the editable spelling separate from the validated measurement sent to the kernel.
-function render({ model, el }) {
+function render({ model, el, onEdit }) {
   const title = model.get("description");
   const key = model.get("field");
   const id = "measure-" + crypto.getRandomValues(new Uint32Array(4)).join("-");
@@ -81,7 +81,9 @@ function render({ model, el }) {
       range.value = value;
       current = value;
     }
-    if (changed) {
+    if (changed && onEdit) {
+      onEdit(key, valid ? current : null);
+    } else if (changed) {
       const edit = ++editNumber;
       el.dataset.syncing = "";
       // Send every edit on the shell channel. The widget throttle would keep a

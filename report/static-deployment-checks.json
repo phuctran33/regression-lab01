@@ -1,0 +1,1602 @@
+{
+  "date": "2026-11-30",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "device": "MacBookPro17,1 arm64",
+  "operatingSystem": "macOS 14.6.1",
+  "network": "Wi-Fi en0",
+  "desktopProfile": {
+    "width": 1366,
+    "height": 768,
+    "throttled": false
+  },
+  "mobileProfile": {
+    "width": 390,
+    "height": 844,
+    "DPR": 2,
+    "simulatedLatencyMs": 150,
+    "downloadBytesPerSecond": 200000,
+    "uploadBytesPerSecond": 93750,
+    "cpuSlowdown": 4
+  },
+  "percentile": "Nearest observed rank ceil(p*n); small samples, no SLA",
+  "baselineRender": {
+    "url": "https://palmer-penguins-lab01.onrender.com/",
+    "sha": "3122566ac0eca18d23f35b23aa7d8112e8244fc3",
+    "chromium": "159.0.8154.6",
+    "units": "ms / bytes",
+    "cache": "new context per navigation",
+    "samples": [
+      {
+        "trial": 1,
+        "attempt": 1,
+        "profile": "desktop",
+        "started": "2026-11-30T21:19:20.362383+07:00",
+        "result": 21353.5,
+        "form": 21404,
+        "chart": 21597.5,
+        "ttfb": 1988.6999998092651,
+        "serverWait": 1854.6999998092651,
+        "navigationBytes": 30478,
+        "transferredBytesBeforeChart": 1534167,
+        "vitals": {
+          "lcp": 21544,
+          "cls": 0.060535727654762936,
+          "longestObservedInteraction": 72
+        },
+        "interactions": [
+          {
+            "value": 196,
+            "start": 21745.400000095367,
+            "result": 150.2999997138977,
+            "chart": 1985.0999999046326
+          },
+          {
+            "value": 197,
+            "start": 23783.299999713898,
+            "result": 153.30000019073486,
+            "chart": 213.7000002861023
+          },
+          {
+            "value": 198,
+            "start": 24049.699999809265,
+            "result": 250.30000019073486,
+            "chart": 1880.5
+          },
+          {
+            "value": 199,
+            "start": 25982.599999904633,
+            "result": 407.09999990463257,
+            "chart": 1880.9000000953674
+          },
+          {
+            "value": 200,
+            "start": 27929.699999809265,
+            "result": 280.30000019073486,
+            "chart": 2200.300000190735
+          },
+          {
+            "value": 201,
+            "start": 30196,
+            "result": 190.2999997138977,
+            "chart": 2533.7999997138977
+          }
+        ],
+        "pageErrors": []
+      },
+      {
+        "trial": 2,
+        "attempt": 2,
+        "profile": "desktop",
+        "started": "2026-11-30T21:19:57.330695+07:00",
+        "result": 19757.700000286102,
+        "form": 19775.700000286102,
+        "chart": 19911.800000190735,
+        "ttfb": 1918,
+        "serverWait": 1843.4000000953674,
+        "navigationBytes": 30516,
+        "transferredBytesBeforeChart": 1534207,
+        "vitals": {
+          "lcp": 19916,
+          "cls": 0.08302679280957109,
+          "longestObservedInteraction": 56
+        },
+        "interactions": [
+          {
+            "value": 202,
+            "start": 20036,
+            "result": 184.30000019073486,
+            "chart": 1647.9000000953674
+          },
+          {
+            "value": 203,
+            "start": 21736.599999904633,
+            "result": 484.5,
+            "chart": 1814.4000000953674
+          },
+          {
+            "value": 204,
+            "start": 23617,
+            "result": 411.59999990463257,
+            "chart": 2050.5999999046326
+          },
+          {
+            "value": 205,
+            "start": 25721.599999904633,
+            "result": 146.5,
+            "chart": 1829.3000001907349
+          },
+          {
+            "value": 206,
+            "start": 27616.700000286102,
+            "result": 501.2999997138977,
+            "chart": 2434.699999809265
+          },
+          {
+            "value": 207,
+            "start": 30119.099999904633,
+            "result": 413.2000002861023,
+            "chart": 1848.5
+          }
+        ],
+        "pageErrors": []
+      },
+      {
+        "trial": 3,
+        "attempt": 3,
+        "profile": "desktop",
+        "started": "2026-11-30T21:20:33.390913+07:00",
+        "result": 20491.299999713898,
+        "form": 20510,
+        "chart": 20661.599999904633,
+        "ttfb": 3268.7999997138977,
+        "serverWait": 3184.4000000953674,
+        "navigationBytes": 30364,
+        "transferredBytesBeforeChart": 1534051,
+        "vitals": {
+          "lcp": 20604,
+          "cls": 0.0836228665843672,
+          "longestObservedInteraction": 56
+        },
+        "interactions": [
+          {
+            "value": 208,
+            "start": 20775.599999904633,
+            "result": 288,
+            "chart": 1849.0999999046326
+          },
+          {
+            "value": 209,
+            "start": 22675.89999961853,
+            "result": 297.80000019073486,
+            "chart": 2031.3000001907349
+          },
+          {
+            "value": 210,
+            "start": 24759.799999713898,
+            "result": 300.80000019073486,
+            "chart": 1947.8000001907349
+          },
+          {
+            "value": 211,
+            "start": 26759.599999904633,
+            "result": 207.19999980926514,
+            "chart": 1948
+          },
+          {
+            "value": 212,
+            "start": 28773.39999961853,
+            "result": 296.6000003814697,
+            "chart": 2767.300000190735
+          },
+          {
+            "value": 213,
+            "start": 31592.5,
+            "result": 270.09999990463257,
+            "chart": 2097.699999809265
+          }
+        ],
+        "pageErrors": []
+      },
+      {
+        "trial": 4,
+        "attempt": 4,
+        "profile": "desktop",
+        "started": "2026-11-30T21:21:11.231979+07:00",
+        "result": 22438,
+        "form": 22458,
+        "chart": 22613,
+        "ttfb": 1430.9000000953674,
+        "serverWait": 1339,
+        "navigationBytes": 30361,
+        "transferredBytesBeforeChart": 1534050,
+        "vitals": {
+          "lcp": 22552,
+          "cls": 0.1222672966961833,
+          "longestObservedInteraction": 56
+        },
+        "interactions": [
+          {
+            "value": 214,
+            "start": 22724.5,
+            "result": 208.90000009536743,
+            "chart": 2149
+          },
+          {
+            "value": 215,
+            "start": 24925.199999809265,
+            "result": 217,
+            "chart": 2130.300000190735
+          },
+          {
+            "value": 216,
+            "start": 27122.300000190735,
+            "result": 506.19999980926514,
+            "chart": 2034.2999997138977
+          },
+          {
+            "value": 217,
+            "start": 29208.699999809265,
+            "result": 528.1000003814697,
+            "chart": 2046.6000003814697
+          },
+          {
+            "value": 196,
+            "start": 31322.400000095367,
+            "result": 315.69999980926514,
+            "chart": 2833.5999999046326
+          },
+          {
+            "value": 197,
+            "start": 34209.59999990463,
+            "result": 136.5,
+            "chart": 196.80000019073486
+          }
+        ],
+        "pageErrors": []
+      },
+      {
+        "trial": 5,
+        "attempt": 5,
+        "profile": "desktop",
+        "started": "2026-11-30T21:21:49.712664+07:00",
+        "result": 23556,
+        "form": 23576.10000038147,
+        "chart": 23727.10000038147,
+        "ttfb": 1559.9000000953674,
+        "serverWait": 1430.7999997138977,
+        "navigationBytes": 30415,
+        "transferredBytesBeforeChart": 1534102,
+        "vitals": {
+          "lcp": 23664,
+          "cls": 0.08302679280957109,
+          "longestObservedInteraction": 56
+        },
+        "interactions": [
+          {
+            "value": 198,
+            "start": 23819.60000038147,
+            "result": 235.7999997138977,
+            "chart": 2198.199999809265
+          },
+          {
+            "value": 199,
+            "start": 26086.700000286102,
+            "result": 260.2999997138977,
+            "chart": 2097.7999997138977
+          },
+          {
+            "value": 200,
+            "start": 28238.300000190735,
+            "result": 413.09999990463257,
+            "chart": 1863
+          },
+          {
+            "value": 201,
+            "start": 30155.300000190735,
+            "result": 500.09999990463257,
+            "chart": 2129.300000190735
+          },
+          {
+            "value": 202,
+            "start": 32350.700000286102,
+            "result": 198.40000009536743,
+            "chart": 2933.7999997138977
+          },
+          {
+            "value": 203,
+            "start": 35336.60000038147,
+            "result": 312.3999996185303,
+            "chart": 2047.7999997138977
+          }
+        ],
+        "pageErrors": []
+      },
+      {
+        "trial": 1,
+        "attempt": 1,
+        "profile": "mobile",
+        "started": "2026-11-30T21:22:31.123882+07:00",
+        "result": 100104.90000009537,
+        "form": 100623.80000019073,
+        "chart": 101229.40000009537,
+        "ttfb": 1850,
+        "serverWait": 1754.4000000953674,
+        "navigationBytes": 30496,
+        "transferredBytesBeforeChart": 1534183,
+        "vitals": {
+          "lcp": 101280,
+          "cls": 1.1791585293910565,
+          "longestObservedInteraction": 48
+        },
+        "interactions": [
+          {
+            "value": 196,
+            "start": 101734.40000009537,
+            "result": 680.4000000953674,
+            "chart": 3463.199999809265
+          },
+          {
+            "value": 197,
+            "start": 105314.40000009537,
+            "result": 247.09999990463257,
+            "chart": 1743
+          },
+          {
+            "value": 198,
+            "start": 107156.59999990463,
+            "result": 543.7000002861023,
+            "chart": 3309.6000003814697
+          },
+          {
+            "value": 199,
+            "start": 110581.2000002861,
+            "result": 309.69999980926514,
+            "chart": 3345.8999996185303
+          },
+          {
+            "value": 200,
+            "start": 114052.90000009537,
+            "result": 239.80000019073486,
+            "chart": 3200.800000190735
+          },
+          {
+            "value": 201,
+            "start": 117365.30000019073,
+            "result": 440.19999980926514,
+            "chart": 3783.9000000953674
+          }
+        ],
+        "pageErrors": []
+      },
+      {
+        "trial": 2,
+        "attempt": 2,
+        "profile": "mobile",
+        "started": "2026-11-30T21:24:36.955222+07:00",
+        "result": 100277.09999990463,
+        "form": 100664.59999990463,
+        "chart": 101168.2000002861,
+        "ttfb": 1942,
+        "serverWait": 1828.5999999046326,
+        "navigationBytes": 30345,
+        "transferredBytesBeforeChart": 1534033,
+        "vitals": {
+          "lcp": 101196,
+          "cls": 1.1791665103103894,
+          "longestObservedInteraction": 48
+        },
+        "interactions": [
+          {
+            "value": 202,
+            "start": 101690.09999990463,
+            "result": 379,
+            "chart": 3534.5
+          },
+          {
+            "value": 203,
+            "start": 105354.5,
+            "result": 392.90000009536743,
+            "chart": 3560.800000190735
+          },
+          {
+            "value": 204,
+            "start": 109002.09999990463,
+            "result": 546.7000002861023,
+            "chart": 3202.5
+          },
+          {
+            "value": 205,
+            "start": 112302.90000009537,
+            "result": 352.09999990463257,
+            "chart": 3397.5999999046326
+          },
+          {
+            "value": 206,
+            "start": 115803.59999990463,
+            "result": 651.4000000953674,
+            "chart": 3975.800000190735
+          },
+          {
+            "value": 207,
+            "start": 119869.09999990463,
+            "result": 267.80000019073486,
+            "chart": 3421.9000000953674
+          }
+        ],
+        "pageErrors": []
+      },
+      {
+        "trial": 3,
+        "attempt": 3,
+        "profile": "mobile",
+        "started": "2026-11-30T21:26:44.607615+07:00",
+        "result": 99366.19999980927,
+        "form": 99733,
+        "chart": 100256.5,
+        "ttfb": 1846.0999999046326,
+        "serverWait": 1760.4000000953674,
+        "navigationBytes": 30432,
+        "transferredBytesBeforeChart": 1534120,
+        "vitals": {
+          "lcp": 100288,
+          "cls": 1.2686044000222239,
+          "longestObservedInteraction": 40
+        },
+        "interactions": [
+          {
+            "value": 208,
+            "start": 100749.5,
+            "result": 323.19999980926514,
+            "chart": 3598.199999809265
+          },
+          {
+            "value": 209,
+            "start": 104454,
+            "result": 545.8000001907349,
+            "chart": 3494.699999809265
+          },
+          {
+            "value": 210,
+            "start": 108041.19999980927,
+            "result": 266.5,
+            "chart": 3235.2000002861023
+          },
+          {
+            "value": 211,
+            "start": 111404.30000019073,
+            "result": 398.7999997138977,
+            "chart": 3687.0999999046326
+          },
+          {
+            "value": 212,
+            "start": 115220.40000009537,
+            "result": 576.6999998092651,
+            "chart": 3753.699999809265
+          },
+          {
+            "value": 213,
+            "start": 119088,
+            "result": 518.5999999046326,
+            "chart": 3155.300000190735
+          }
+        ],
+        "pageErrors": []
+      },
+      {
+        "trial": 4,
+        "attempt": 4,
+        "profile": "mobile",
+        "started": "2026-11-30T21:28:51.716236+07:00",
+        "result": 99796.7000002861,
+        "form": 100105.40000009537,
+        "chart": 100577.09999990463,
+        "ttfb": 1729,
+        "serverWait": 1587.6999998092651,
+        "navigationBytes": 30445,
+        "transferredBytesBeforeChart": 1534134,
+        "vitals": {
+          "lcp": 100604,
+          "cls": 1.2639696567674201,
+          "longestObservedInteraction": 32
+        },
+        "interactions": [
+          {
+            "value": 214,
+            "start": 101026.7000002861,
+            "result": 459.5,
+            "chart": 3406.3999996185303
+          },
+          {
+            "value": 215,
+            "start": 104544.5,
+            "result": 637.5,
+            "chart": 3301
+          },
+          {
+            "value": 216,
+            "start": 107983.7000002861,
+            "result": 501.8999996185303,
+            "chart": 3484.8999996185303
+          },
+          {
+            "value": 217,
+            "start": 111586.40000009537,
+            "result": 504.09999990463257,
+            "chart": 3265.5999999046326
+          },
+          {
+            "value": 196,
+            "start": 115027.59999990463,
+            "result": 450.1000003814697,
+            "chart": 4064.800000190735
+          },
+          {
+            "value": 197,
+            "start": 119260.90000009537,
+            "result": 230.69999980926514,
+            "chart": 1779.4000000953674
+          }
+        ],
+        "pageErrors": []
+      },
+      {
+        "trial": 5,
+        "attempt": 5,
+        "profile": "mobile",
+        "started": "2026-11-30T21:30:57.866218+07:00",
+        "result": 101437.69999980927,
+        "form": 102225,
+        "chart": 102832.80000019073,
+        "ttfb": 2185.199999809265,
+        "serverWait": 2105,
+        "navigationBytes": 30472,
+        "transferredBytesBeforeChart": 1534160,
+        "vitals": {
+          "lcp": 102864,
+          "cls": 1.2190064490417658,
+          "longestObservedInteraction": 40
+        },
+        "interactions": [
+          {
+            "value": 198,
+            "start": 103325,
+            "result": 345.80000019073486,
+            "chart": 3262.0999999046326
+          },
+          {
+            "value": 199,
+            "start": 106704.19999980927,
+            "result": 231.5,
+            "chart": 3280.4000000953674
+          },
+          {
+            "value": 200,
+            "start": 110073,
+            "result": 552.4000000953674,
+            "chart": 3210.800000190735
+          },
+          {
+            "value": 201,
+            "start": 113386.30000019073,
+            "result": 547.0999999046326,
+            "chart": 3253.2999997138977
+          },
+          {
+            "value": 202,
+            "start": 116771.80000019073,
+            "result": 675.6999998092651,
+            "chart": 3975.2999997138977
+          },
+          {
+            "value": 203,
+            "start": 120889.69999980927,
+            "result": 277.80000019073486,
+            "chart": 3408.1000003814697
+          }
+        ],
+        "pageErrors": []
+      }
+    ],
+    "counts": {
+      "desktop": {
+        "openings": 5,
+        "interactions": 30
+      },
+      "mobile": {
+        "openings": 5,
+        "interactions": 30
+      }
+    },
+    "aggregates": {
+      "desktop": {
+        "open": {
+          "ttfb": {
+            "median": 1918,
+            "p95": 3268.7999997138977,
+            "n": 5
+          },
+          "serverWait": {
+            "median": 1843.4000000953674,
+            "p95": 3184.4000000953674,
+            "n": 5
+          },
+          "form": {
+            "median": 21404,
+            "p95": 23576.10000038147,
+            "n": 5
+          },
+          "result": {
+            "median": 21353.5,
+            "p95": 23556,
+            "n": 5
+          },
+          "chart": {
+            "median": 21597.5,
+            "p95": 23727.10000038147,
+            "n": 5
+          },
+          "transferredBytesBeforeChart": {
+            "median": 1534102,
+            "p95": 1534207,
+            "n": 5
+          }
+        },
+        "interaction": {
+          "result": {
+            "median": 284.15000009536743,
+            "p95": 506.19999980926514,
+            "n": 30
+          },
+          "chart": {
+            "median": 2040.4500000476837,
+            "p95": 2833.5999999046326,
+            "n": 30
+          }
+        }
+      },
+      "mobile": {
+        "open": {
+          "ttfb": {
+            "median": 1850,
+            "p95": 2185.199999809265,
+            "n": 5
+          },
+          "serverWait": {
+            "median": 1760.4000000953674,
+            "p95": 2105,
+            "n": 5
+          },
+          "form": {
+            "median": 100623.80000019073,
+            "p95": 102225,
+            "n": 5
+          },
+          "result": {
+            "median": 100104.90000009537,
+            "p95": 101437.69999980927,
+            "n": 5
+          },
+          "chart": {
+            "median": 101168.2000002861,
+            "p95": 102832.80000019073,
+            "n": 5
+          },
+          "transferredBytesBeforeChart": {
+            "median": 1534134,
+            "p95": 1534183,
+            "n": 5
+          }
+        },
+        "interaction": {
+          "result": {
+            "median": 445.15000009536743,
+            "p95": 675.6999998092651,
+            "n": 30
+          },
+          "chart": {
+            "median": 3401.9999997615814,
+            "p95": 3975.800000190735,
+            "n": 30
+          }
+        }
+      }
+    }
+  },
+  "staticVercel": {
+    "url": "https://palmer-penguins-lab01.vercel.app/",
+    "sha": "10bcc5305acd7103168e04483bed4a1a67f0e00f",
+    "chromium": "159.0.8154.6",
+    "units": "ms / bytes",
+    "cache": "new context per navigation",
+    "samples": [
+      {
+        "trial": 1,
+        "attempt": 1,
+        "profile": "desktop",
+        "started": "2026-11-30T21:40:02.470876+07:00",
+        "form": 2410.2000002861023,
+        "result": 2410.2000002861023,
+        "chart": 2439.4000000953674,
+        "ttfb": 98.2000002861023,
+        "serverWait": 28.300000190734863,
+        "navigationBytes": 1666,
+        "transferredBytesBeforeChart": 543108,
+        "vitals": {
+          "lcp": 2524,
+          "cls": 0.022544070825895792,
+          "longestObservedInteraction": 64
+        },
+        "interactions": [
+          {
+            "value": 196,
+            "start": 2622,
+            "result": 2.5,
+            "chart": 49.80000019073486
+          },
+          {
+            "value": 197,
+            "start": 2727.1000003814697,
+            "result": 0.5,
+            "chart": 16.299999713897705
+          },
+          {
+            "value": 198,
+            "start": 2792.300000190735,
+            "result": 0.5,
+            "chart": 18.300000190734863
+          },
+          {
+            "value": 199,
+            "start": 2858.6000003814697,
+            "result": 0.6999998092651367,
+            "chart": 18
+          },
+          {
+            "value": 200,
+            "start": 2925.9000000953674,
+            "result": 0.5999999046325684,
+            "chart": 17.40000009536743
+          },
+          {
+            "value": 201,
+            "start": 2991.7000002861023,
+            "result": 0.6999998092651367,
+            "chart": 17.90000009536743
+          }
+        ],
+        "pageErrors": []
+      },
+      {
+        "trial": 2,
+        "attempt": 2,
+        "profile": "desktop",
+        "started": "2026-11-30T21:40:06.625861+07:00",
+        "form": 2282.800000190735,
+        "result": 2282.800000190735,
+        "chart": 2299.1000003814697,
+        "ttfb": 92.40000009536743,
+        "serverWait": 27.199999809265137,
+        "navigationBytes": 1666,
+        "transferredBytesBeforeChart": 496540,
+        "vitals": {
+          "lcp": 2340,
+          "cls": 0.022544070825895792,
+          "longestObservedInteraction": 56
+        },
+        "interactions": [
+          {
+            "value": 202,
+            "start": 2418.6000003814697,
+            "result": 0.6999998092651367,
+            "chart": 49.5
+          },
+          {
+            "value": 203,
+            "start": 2515.7000002861023,
+            "result": 0.5999999046325684,
+            "chart": 18.40000009536743
+          },
+          {
+            "value": 204,
+            "start": 2583.5,
+            "result": 0.6000003814697266,
+            "chart": 18
+          },
+          {
+            "value": 205,
+            "start": 2650.7000002861023,
+            "result": 0.5999999046325684,
+            "chart": 16
+          },
+          {
+            "value": 206,
+            "start": 2716.5,
+            "result": 0.6000003814697266,
+            "chart": 17
+          },
+          {
+            "value": 207,
+            "start": 2766.800000190735,
+            "result": 0.5,
+            "chart": 16.59999990463257
+          }
+        ],
+        "pageErrors": []
+      },
+      {
+        "trial": 3,
+        "attempt": 3,
+        "profile": "desktop",
+        "started": "2026-11-30T21:40:10.526708+07:00",
+        "form": 1895.3999996185303,
+        "result": 1895.3999996185303,
+        "chart": 1912.5,
+        "ttfb": 351.7999997138977,
+        "serverWait": 29.299999713897705,
+        "navigationBytes": 1666,
+        "transferredBytesBeforeChart": 499578,
+        "vitals": {
+          "lcp": 1956,
+          "cls": 0.022544070825895792,
+          "longestObservedInteraction": 56
+        },
+        "interactions": [
+          {
+            "value": 208,
+            "start": 2037.8999996185303,
+            "result": 0.8000001907348633,
+            "chart": 51.30000019073486
+          },
+          {
+            "value": 209,
+            "start": 2138.5999999046326,
+            "result": 0.5,
+            "chart": 16.5
+          },
+          {
+            "value": 210,
+            "start": 2203.8999996185303,
+            "result": 0.6000003814697266,
+            "chart": 19.100000381469727
+          },
+          {
+            "value": 211,
+            "start": 2270.2999997138977,
+            "result": 0.7000002861022949,
+            "chart": 18.09999990463257
+          },
+          {
+            "value": 212,
+            "start": 2337,
+            "result": 0.5999999046325684,
+            "chart": 17.899999618530273
+          },
+          {
+            "value": 213,
+            "start": 2403,
+            "result": 0.6999998092651367,
+            "chart": 18
+          }
+        ],
+        "pageErrors": []
+      },
+      {
+        "trial": 4,
+        "attempt": 4,
+        "profile": "desktop",
+        "started": "2026-11-30T21:40:14.062667+07:00",
+        "form": 3098.5999999046326,
+        "result": 3098.5999999046326,
+        "chart": 3116.2000002861023,
+        "ttfb": 93,
+        "serverWait": 29.90000009536743,
+        "navigationBytes": 1666,
+        "transferredBytesBeforeChart": 548682,
+        "vitals": {
+          "lcp": 3160,
+          "cls": 0.026849028549623434,
+          "longestObservedInteraction": 64
+        },
+        "interactions": [
+          {
+            "value": 214,
+            "start": 3244.5,
+            "result": 1,
+            "chart": 54.90000009536743
+          },
+          {
+            "value": 215,
+            "start": 3345.300000190735,
+            "result": 0.6999998092651367,
+            "chart": 16.299999713897705
+          },
+          {
+            "value": 216,
+            "start": 3410.300000190735,
+            "result": 0.6999998092651367,
+            "chart": 18
+          },
+          {
+            "value": 217,
+            "start": 3476.5999999046326,
+            "result": 0.6000003814697266,
+            "chart": 17.700000286102295
+          },
+          {
+            "value": 196,
+            "start": 3543.4000000953674,
+            "result": 0.5,
+            "chart": 18.300000190734863
+          },
+          {
+            "value": 197,
+            "start": 3609.5,
+            "result": 0.5,
+            "chart": 17.800000190734863
+          }
+        ],
+        "pageErrors": []
+      },
+      {
+        "trial": 5,
+        "attempt": 5,
+        "profile": "desktop",
+        "started": "2026-11-30T21:40:18.844120+07:00",
+        "form": 2099,
+        "result": 2099,
+        "chart": 2117.2000002861023,
+        "ttfb": 107.90000009536743,
+        "serverWait": 38.299999713897705,
+        "navigationBytes": 1666,
+        "transferredBytesBeforeChart": 546250,
+        "vitals": {
+          "lcp": 2164,
+          "cls": 0.024096472825995148,
+          "longestObservedInteraction": 64
+        },
+        "interactions": [
+          {
+            "value": 198,
+            "start": 2253.800000190735,
+            "result": 0.8000001907348633,
+            "chart": 54.5
+          },
+          {
+            "value": 199,
+            "start": 2355.1000003814697,
+            "result": 0.6999998092651367,
+            "chart": 15.899999618530273
+          },
+          {
+            "value": 200,
+            "start": 2419,
+            "result": 0.8000001907348633,
+            "chart": 18.100000381469727
+          },
+          {
+            "value": 201,
+            "start": 2487.800000190735,
+            "result": 0.9000000953674316,
+            "chart": 16.199999809265137
+          },
+          {
+            "value": 202,
+            "start": 2553.4000000953674,
+            "result": 0.8000001907348633,
+            "chart": 22.200000286102295
+          },
+          {
+            "value": 203,
+            "start": 2654.7000002861023,
+            "result": 0.5999999046325684,
+            "chart": 15.5
+          }
+        ],
+        "pageErrors": []
+      },
+      {
+        "trial": 1,
+        "attempt": 1,
+        "profile": "mobile",
+        "started": "2026-11-30T21:40:22.676040+07:00",
+        "form": 3778.5,
+        "result": 3778.5,
+        "chart": 3849.5,
+        "ttfb": 220.2000002861023,
+        "serverWait": 150,
+        "navigationBytes": 1666,
+        "transferredBytesBeforeChart": 491572,
+        "vitals": {
+          "lcp": 3920,
+          "longestObservedInteraction": 144
+        },
+        "interactions": [
+          {
+            "value": 196,
+            "start": 4174.700000286102,
+            "result": 6.599999904632568,
+            "chart": 88.40000009536743
+          },
+          {
+            "value": 197,
+            "start": 4388.800000190735,
+            "result": 6.099999904632568,
+            "chart": 30.300000190734863
+          },
+          {
+            "value": 198,
+            "start": 4520.10000038147,
+            "result": 7.899999618530273,
+            "chart": 32.5
+          },
+          {
+            "value": 199,
+            "start": 4667.60000038147,
+            "result": 5.099999904632568,
+            "chart": 31.399999618530273
+          },
+          {
+            "value": 200,
+            "start": 4802.60000038147,
+            "result": 5.699999809265137,
+            "chart": 31.799999713897705
+          },
+          {
+            "value": 201,
+            "start": 4934.60000038147,
+            "result": 5.099999904632568,
+            "chart": 30.199999809265137
+          }
+        ],
+        "pageErrors": []
+      },
+      {
+        "trial": 2,
+        "attempt": 2,
+        "profile": "mobile",
+        "started": "2026-11-30T21:40:28.805201+07:00",
+        "form": 2629.9000000953674,
+        "result": 2629.9000000953674,
+        "chart": 2709.5,
+        "ttfb": 213.09999990463257,
+        "serverWait": 150.19999980926514,
+        "navigationBytes": 1666,
+        "transferredBytesBeforeChart": 220168,
+        "vitals": {
+          "lcp": 2776,
+          "longestObservedInteraction": 136
+        },
+        "interactions": [
+          {
+            "value": 202,
+            "start": 2951.7000002861023,
+            "result": 7.699999809265137,
+            "chart": 99.89999961853027
+          },
+          {
+            "value": 203,
+            "start": 3181.0999999046326,
+            "result": 6.5,
+            "chart": 31.700000286102295
+          },
+          {
+            "value": 204,
+            "start": 3413.800000190735,
+            "result": 6.799999713897705,
+            "chart": 35.40000009536743
+          },
+          {
+            "value": 205,
+            "start": 3564.0999999046326,
+            "result": 5.800000190734863,
+            "chart": 29.100000381469727
+          },
+          {
+            "value": 206,
+            "start": 3713.7000002861023,
+            "result": 7.099999904632568,
+            "chart": 32.299999713897705
+          },
+          {
+            "value": 207,
+            "start": 3865.9000000953674,
+            "result": 7.099999904632568,
+            "chart": 27.800000190734863
+          }
+        ],
+        "pageErrors": []
+      },
+      {
+        "trial": 3,
+        "attempt": 3,
+        "profile": "mobile",
+        "started": "2026-11-30T21:40:33.893859+07:00",
+        "form": 3190.0999999046326,
+        "result": 3190.0999999046326,
+        "chart": 3258.5999999046326,
+        "ttfb": 218.2999997138977,
+        "serverWait": 150.09999990463257,
+        "navigationBytes": 1666,
+        "transferredBytesBeforeChart": 491572,
+        "vitals": {
+          "lcp": 3324,
+          "longestObservedInteraction": 128
+        },
+        "interactions": [
+          {
+            "value": 208,
+            "start": 3554.699999809265,
+            "result": 6.5,
+            "chart": 84.2000002861023
+          },
+          {
+            "value": 209,
+            "start": 3769.199999809265,
+            "result": 6.300000190734863,
+            "chart": 32
+          },
+          {
+            "value": 210,
+            "start": 3918,
+            "result": 5.299999713897705,
+            "chart": 31.90000009536743
+          },
+          {
+            "value": 211,
+            "start": 4052.699999809265,
+            "result": 5.900000095367432,
+            "chart": 28.300000190734863
+          },
+          {
+            "value": 212,
+            "start": 4186.5,
+            "result": 5.699999809265137,
+            "chart": 30
+          },
+          {
+            "value": 213,
+            "start": 4319.5,
+            "result": 6,
+            "chart": 28.40000009536743
+          }
+        ],
+        "pageErrors": []
+      },
+      {
+        "trial": 4,
+        "attempt": 4,
+        "profile": "mobile",
+        "started": "2026-11-30T21:40:39.418619+07:00",
+        "form": 2370.6000003814697,
+        "result": 2370.6000003814697,
+        "chart": 2474.6000003814697,
+        "ttfb": 218.80000019073486,
+        "serverWait": 150.09999990463257,
+        "navigationBytes": 1666,
+        "transferredBytesBeforeChart": 220168,
+        "vitals": {
+          "lcp": 2536,
+          "longestObservedInteraction": 112
+        },
+        "interactions": [
+          {
+            "value": 214,
+            "start": 2685.300000190735,
+            "result": 9.599999904632568,
+            "chart": 82.09999990463257
+          },
+          {
+            "value": 215,
+            "start": 2912.800000190735,
+            "result": 7.5,
+            "chart": 31.199999809265137
+          },
+          {
+            "value": 216,
+            "start": 3060.5,
+            "result": 6.5,
+            "chart": 33.40000009536743
+          },
+          {
+            "value": 217,
+            "start": 3195,
+            "result": 6.900000095367432,
+            "chart": 28.700000286102295
+          },
+          {
+            "value": 196,
+            "start": 3343.5,
+            "result": 5.600000381469727,
+            "chart": 33.5
+          },
+          {
+            "value": 197,
+            "start": 3602.6000003814697,
+            "result": 5.699999809265137,
+            "chart": 30.09999990463257
+          }
+        ],
+        "pageErrors": []
+      },
+      {
+        "trial": 5,
+        "attempt": 5,
+        "profile": "mobile",
+        "started": "2026-11-30T21:40:44.223181+07:00",
+        "form": 2675.5,
+        "result": 2675.5,
+        "chart": 2750.3999996185303,
+        "ttfb": 210.19999980926514,
+        "serverWait": 150,
+        "navigationBytes": 1666,
+        "transferredBytesBeforeChart": 220168,
+        "vitals": {
+          "lcp": 2808,
+          "longestObservedInteraction": 144
+        },
+        "interactions": [
+          {
+            "value": 198,
+            "start": 2962.0999999046326,
+            "result": 7.199999809265137,
+            "chart": 95.69999980926514
+          },
+          {
+            "value": 199,
+            "start": 3210.8999996185303,
+            "result": 6.300000190734863,
+            "chart": 30.700000286102295
+          },
+          {
+            "value": 200,
+            "start": 3362.699999809265,
+            "result": 7.199999809265137,
+            "chart": 33.59999990463257
+          },
+          {
+            "value": 201,
+            "start": 3625.5,
+            "result": 6.599999904632568,
+            "chart": 29.799999713897705
+          },
+          {
+            "value": 202,
+            "start": 3758.699999809265,
+            "result": 5.300000190734863,
+            "chart": 31.09999990463257
+          },
+          {
+            "value": 203,
+            "start": 3911.699999809265,
+            "result": 6.5,
+            "chart": 26.59999990463257
+          }
+        ],
+        "pageErrors": []
+      }
+    ],
+    "counts": {
+      "desktop": {
+        "openings": 5,
+        "interactions": 30
+      },
+      "mobile": {
+        "openings": 5,
+        "interactions": 30
+      }
+    },
+    "aggregates": {
+      "desktop": {
+        "open": {
+          "ttfb": {
+            "median": 98.2000002861023,
+            "p95": 351.7999997138977,
+            "n": 5
+          },
+          "serverWait": {
+            "median": 29.299999713897705,
+            "p95": 38.299999713897705,
+            "n": 5
+          },
+          "form": {
+            "median": 2282.800000190735,
+            "p95": 3098.5999999046326,
+            "n": 5
+          },
+          "result": {
+            "median": 2282.800000190735,
+            "p95": 3098.5999999046326,
+            "n": 5
+          },
+          "chart": {
+            "median": 2299.1000003814697,
+            "p95": 3116.2000002861023,
+            "n": 5
+          },
+          "transferredBytesBeforeChart": {
+            "median": 543108,
+            "p95": 548682,
+            "n": 5
+          }
+        },
+        "interaction": {
+          "result": {
+            "median": 0.6500000953674316,
+            "p95": 1,
+            "n": 30
+          },
+          "chart": {
+            "median": 18.0,
+            "p95": 54.5,
+            "n": 30
+          }
+        }
+      },
+      "mobile": {
+        "open": {
+          "ttfb": {
+            "median": 218.2999997138977,
+            "p95": 220.2000002861023,
+            "n": 5
+          },
+          "serverWait": {
+            "median": 150.09999990463257,
+            "p95": 150.19999980926514,
+            "n": 5
+          },
+          "form": {
+            "median": 2675.5,
+            "p95": 3778.5,
+            "n": 5
+          },
+          "result": {
+            "median": 2675.5,
+            "p95": 3778.5,
+            "n": 5
+          },
+          "chart": {
+            "median": 2750.3999996185303,
+            "p95": 3849.5,
+            "n": 5
+          },
+          "transferredBytesBeforeChart": {
+            "median": 220168,
+            "p95": 491572,
+            "n": 5
+          }
+        },
+        "interaction": {
+          "result": {
+            "median": 6.5,
+            "p95": 7.899999618530273,
+            "n": 30
+          },
+          "chart": {
+            "median": 31.549999952316284,
+            "p95": 95.69999980926514,
+            "n": 30
+          }
+        }
+      }
+    }
+  },
+  "renderColdWake": {
+    "started": "2026-11-30T21:48:20.002999+07:00",
+    "healthOnly": {
+      "http_code": 200,
+      "time_namelookup": 0.046525,
+      "time_connect": 0.08222,
+      "time_appconnect": 0.131633,
+      "time_starttransfer": 37.534387,
+      "time_total": 37.536177,
+      "exitcode": 0
+    },
+    "lastObservedKernelShutdown": "2026-11-30T21:33:02+07:00",
+    "browserAfterHealth": {
+      "started": "2026-11-30T21:49:01.537225+07:00",
+      "httpStatus": 200,
+      "chromium": "159.0.8154.6",
+      "result": 41870,
+      "form": 41942.40000009537,
+      "chart": 42139.800000190735,
+      "ttfb": 3418.800000190735,
+      "receivedWebSocketFrames": 14,
+      "receivedWebSocketBytes": 4758406
+    },
+    "renderLogLocalTimes": {
+      "stop": "21:48:03",
+      "startCommand": "21:48:30",
+      "voilaListening": "21:48:52",
+      "firstBrowserKernelStarted": "21:49:03",
+      "firstBrowserKernelReleased": "21:49:44"
+    }
+  },
+  "staticBrowser": {
+    "url": "https://palmer-penguins-lab01.vercel.app/",
+    "sourceSHA": "10bcc5305acd7103168e04483bed4a1a67f0e00f",
+    "release": "00ea54c62a3fa768043e43ba",
+    "chromium": "159.0.8154.6",
+    "parity": {
+      "rows": 4480,
+      "comparisons": 175410,
+      "maxErrorGram": 3.637978807091713e-12,
+      "maxima": {
+        "full/OLS/point": 9.094947017729282e-13,
+        "full/OLS/mean CI": 1.8189894035458565e-12,
+        "full/OLS/individual PI": 1.8189894035458565e-12,
+        "conformal/OLS/point": 9.094947017729282e-13,
+        "conformal/OLS/interval": 9.094947017729282e-13,
+        "full/M1/point": 9.094947017729282e-13,
+        "conformal/M1/point": 9.094947017729282e-13,
+        "conformal/M1/interval": 1.8189894035458565e-12,
+        "full/M2/point": 2.7284841053187847e-12,
+        "conformal/M2/point": 3.637978807091713e-12,
+        "conformal/M2/interval": 3.637978807091713e-12,
+        "full/M3/point": 9.094947017729282e-13,
+        "conformal/M3/point": 1.8189894035458565e-12,
+        "conformal/M3/interval": 1.8189894035458565e-12,
+        "full/M4/point": 9.094947017729282e-13,
+        "conformal/M4/point": 9.094947017729282e-13,
+        "conformal/M4/interval": 1.8189894035458565e-12,
+        "conformal/OLS/radius": 0,
+        "conformal/M1/radius": 0,
+        "conformal/M2/radius": 0,
+        "conformal/M3/radius": 0,
+        "conformal/M4/radius": 0
+      },
+      "counts": {
+        "test": 69,
+        "train": 273,
+        "preset": 5,
+        "group": 6,
+        "seed": 2400,
+        "missing": 6,
+        "unknown": 2,
+        "knot": 1719
+      }
+    },
+    "artifactFilesChecked": 26,
+    "desktopAxe": {
+      "opening": {
+        "version": "4.14.1",
+        "violations": [],
+        "manual": [
+          "color-contrast"
+        ]
+      },
+      "coverage": {
+        "version": "4.14.1",
+        "violations": [],
+        "manual": [
+          "color-contrast"
+        ]
+      },
+      "method": {
+        "version": "4.14.1",
+        "violations": [],
+        "manual": [
+          "color-contrast"
+        ]
+      }
+    },
+    "mobile": {
+      "gentoo_197": [
+        "Cánh bơi 197 mm nằm ngoài khoảng quan sát của Gentoo (203–230 mm). Đối chiếu 74 cá thể Gentoo trong tập huấn luyện riêng. Các biên mô tả từng biến riêng lẻ. Một tổ hợp nằm trong các biên vẫn có thể hiếm.",
+        "Cánh bơi 197 mm nằm ngoài khoảng quan sát của Gentoo (203–231 mm). Đối chiếu 100 cá thể Gentoo trong toàn bộ tập huấn luyện. Các biên mô tả từng biến riêng lẻ. Một tổ hợp nằm trong các biên vẫn có thể hiếm."
+      ],
+      "offlinePrediction": true,
+      "zoom200Percent": true,
+      "reducedMotion": true,
+      "touch": true,
+      "axe": {
+        "version": "4.14.1",
+        "violations": [],
+        "manual": [
+          "color-contrast"
+        ]
+      }
+    },
+    "concurrency": {
+      "5": [
+        3546.652653657206,
+        3559.1975357570054,
+        3571.7424178568044,
+        3584.2872999566034,
+        3596.832182056403
+      ],
+      "10": [
+        3546.652653657206,
+        3559.1975357570054,
+        3571.7424178568044,
+        3584.2872999566034,
+        3596.832182056403,
+        3609.377064156202,
+        3621.9219462560013,
+        3634.4668283558003,
+        3647.0117104555993,
+        3659.5565925553988
+      ]
+    }
+  },
+  "staticIdle": {
+    "idleSeconds": 330.5,
+    "afterIdlePrediction": true
+  },
+  "legacyLocalSessions": {
+    "url": "http://127.0.0.1:8892/",
+    "chromium": "159.0.8154.6",
+    "two_independent_contexts": true,
+    "seconds_to_first_results": [
+      4.81,
+      4.62
+    ],
+    "other_routes": {
+      "/lab": 404,
+      "/tree": 404,
+      "/terminals/1": 404,
+      "/api/kernels": 404,
+      "/api/contents": 404,
+      "/source/present.py": 404,
+      "/voila/files/Palmer%20Penguins.ipynb": 404,
+      "/api/kernels/<other-kernel>": 404
+    },
+    "third_session": 503,
+    "shutdown": 204
+  },
+  "legacyLocalRecovery": {
+    "url": "http://127.0.0.1:8895/",
+    "rapidEditFirstClick": true,
+    "wrongCookie404": true,
+    "reloadRestored": true,
+    "tabIndependent": true,
+    "incompatibleVersionRejected": true,
+    "cullAfterIdleSeconds": 340,
+    "cullRecovery": true,
+    "pageErrors": []
+  },
+  "legacyLocalCache": {
+    "figureCache": {
+      "entries": 71,
+      "PNGBytes": 5004081,
+      "JSONAndTextBytes": 847089,
+      "serializedBytes": 5851170
+    },
+    "recentTrends": {
+      "entries": 6,
+      "PNGBytes": 808651,
+      "JSONAndTextBytes": 265942,
+      "serializedBytes": 1074593
+    },
+    "rssHighWaterBeforeBytes": 182157312,
+    "rssHighWaterAfterBytes": 229720064,
+    "system": "macOS local, ru_maxrss bytes; serialized figures exclude Python object overhead"
+  },
+  "legacyRenderOneSessionMemory": {
+    "minObservedBytes": 475148288,
+    "maxObservedBytes": 520265728,
+    "peakBytes": 536997888,
+    "limitBytes": 536870912
+  },
+  "existingPythonTests": {
+    "initial": 46,
+    "subtests": 2,
+    "afterLegacyChanges": 19,
+    "notebookExecuted": true
+  },
+  "buildReproducedByteForByte": true,
+  "legacyLocalNavigation": {
+    "backForward": true,
+    "invalidSavedMeasurementRejected": true
+  },
+  "legacyFinalReloadSmoke": {
+    "url": "http://127.0.0.1:8895/",
+    "rapidEditFirstClick": true,
+    "wrongCookie404": true,
+    "reloadRestored": true,
+    "tabIndependent": true,
+    "incompatibleVersionRejected": true,
+    "cullAfterIdleSeconds": 0,
+    "cullRecovery": false,
+    "pageErrors": []
+  }
+}

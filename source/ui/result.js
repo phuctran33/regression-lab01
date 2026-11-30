@@ -4,12 +4,16 @@ async function render({ model, el }) {
     if (event.target.matches("summary, .pg-jump") && [" ", "Enter"].includes(event.key)) event.stopPropagation();
   });
   const abort = new AbortController();
-  // The form widgets and the button have independent Jupyter comms. Honor a click
-  // after the kernel has applied the visible selections and measurements.
+  const standalone = Boolean(el.ownerDocument.body.dataset.voila);
+  const storageKey = "palmer-voila-form";
+  const recoveryVersion = model.get("recovery_version");
+  const measurementKeys = ["flipper_length_mm", "bill_length_mm", "bill_depth_mm"];
+  // The form widgets and button use independent comms. Wait for the kernel to apply edits.
   const pendingInputs = new Map();
   let queuedPrediction = false, enabling;
   const panel = () => el.closest(".pg-summary")?.closest(".penguin-panel");
   let connection = "ready", request = null, recoveryTimer, waitTimer;
+  let restoreOnConnect = null;
   const available = () => connection === "ready" || connection === "recovered";
   const waitingForInputs = () => pendingInputs.size || panel()?.querySelector("[data-syncing]");
   function stopWaiting() {
@@ -71,6 +75,7 @@ async function render({ model, el }) {
       if (applied[key] === value) pendingInputs.delete(key);
     }
     forwardPrediction();
+    saveInputs();
     updateSupport();
   }
   el.ownerDocument.addEventListener("input", event => {
@@ -333,7 +338,25 @@ async function render({ model, el }) {
     if (connection === "ready") updateSupport();
     speak(message);
   }
-  const standalone = Boolean(el.ownerDocument.body.dataset.voila);
+  function savedInputs() {
+    if (!standalone || !recoveryVersion) return null;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storageKey));
+      return saved?.version === recoveryVersion ? saved : null;
+    } catch {
+      return null;
+    }
+  }
+  function saveInputs() {
+    if (!standalone || !recoveryVersion || connection !== "ready") return;
+    const inputs = model.get("applied_inputs");
+    if (pendingInputs.size || !measurementKeys.every(key => Number.isFinite(inputs[key]))) return;
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify({version: recoveryVersion, inputs}));
+    } catch {
+      // Prediction remains available when storage is disabled.
+    }
+  }
   function lockInputs(lock) {
     const group = panel();
     if (lock) group?.setAttribute("data-kernel-pending", "");
@@ -350,7 +373,7 @@ async function render({ model, el }) {
     showNotice("Kết nối mô hình", message + (standalone ? "" : " Khởi động lại kernel và chạy lại các ô trong notebook."),
       standalone ? "Mở lại ứng dụng" : null, () => location.reload());
   }
-  function requestInputs(reset) {
+  function requestInputs(reset, restore = null) {
     stopWaiting();
     clearTimeout(warningTimer);
     clearTimeout(recoveryTimer);
@@ -358,9 +381,11 @@ async function render({ model, el }) {
     connection = "reconciling";
     lockInputs(true);
     updateSupport();
-    showNotice("Kết nối mô hình", reset ? "Đang đặt lại số đo." : "Đang xác nhận số đo với kernel.");
+    const message = restore ? "Đang khôi phục số đo đã xác nhận." :
+      reset ? "Đang đặt lại số đo." : "Đang xác nhận số đo với kernel.";
+    showNotice("Kết nối mô hình", message);
     request = crypto.getRandomValues(new Uint32Array(4)).join("-");
-    model.send({reconcile:request, reset});
+    model.send({reconcile:request, reset, restore});
     recoveryTimer = setTimeout(() => restart("Kernel chưa xác nhận số đo. Cần mở lại phiên."), 12000);
   }
   async function reconciled(message) {
@@ -378,8 +403,9 @@ async function render({ model, el }) {
       measurement.dispatchEvent(new CustomEvent("pg-reconciled-measurement", {detail:message.inputs[measurement.dataset.field]}));
     }
     lockInputs(false);
-    if (message.reset) {
+    if (message.reset || message.session_replaced) {
       connection = "ready";
+      saveInputs();
       complete();
     } else {
       connection = "recovered";
@@ -409,7 +435,9 @@ async function render({ model, el }) {
       showNotice("Kết nối mô hình", "Mất kết nối với kernel. Đang thử kết nối lại.",
         standalone ? "Mở lại ứng dụng" : null, () => location.reload());
     } else if (connection === "lost") {
-      requestInputs(false);
+      const restore = restoreOnConnect;
+      restoreOnConnect = null;
+      requestInputs(false, restore);
     }
   }
   function complete() {
@@ -434,6 +462,10 @@ async function render({ model, el }) {
   model.on("change:reset_count", closeDetails);
   show();
   announce();
+  const saved = savedInputs();
+  if (saved && kernel?.connectionStatus === "connected") requestInputs(false, saved);
+  else if (saved && kernel) restoreOnConnect = saved;
+  else saveInputs();
   return () => {
     abort.abort();
     model.off("change:value", show);

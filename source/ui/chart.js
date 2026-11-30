@@ -1,10 +1,10 @@
 // The two sets of normalized mark positions come from the rendered Matplotlib axes.
-function render({ model, el }) {
+function render({ model, el, drawPlot }) {
   const frame = document.createElement("div");
   frame.className = "pg-inspector";
   frame.lang = "vi";
   frame.innerHTML = `
-    <div class="pg-plot-stage"><img alt=""><span class="pg-halo" aria-hidden="true"></span>
+    <div class="pg-plot-stage">${drawPlot ? '<div class="pg-vector"></div>' : '<img alt="">'}<span class="pg-halo" aria-hidden="true"></span>
       <span class="pg-point-tag" aria-hidden="true" hidden></span></div>
     <div class="pg-inspect-tools"><div class="pg-picker-field"><label>Điểm dữ liệu</label><select></select></div>
       <button type="button" class="pg-pin" aria-pressed="false">Ghim điểm</button>
@@ -27,6 +27,9 @@ function render({ model, el }) {
   el.append(frame, dialog);
   const stage = frame.querySelector(".pg-plot-stage");
   const img = stage.querySelector("img");
+  const vector = stage.querySelector(".pg-vector");
+  const empty = {};
+  let previousGraph, previousLayout, vectorPositions = [];
   const halo = stage.querySelector(".pg-halo");
   const tag = stage.querySelector(".pg-point-tag");
   const picker = frame.querySelector("select");
@@ -100,7 +103,7 @@ function render({ model, el }) {
       panel.setAttribute("role", "region");
       panel.setAttribute("aria-label", "Dự đoán khối lượng chim cánh cụt");
       const current = panel.querySelector(".pg-summary");
-      if (current && current !== summary) {
+      if (!drawPlot && current && current !== summary) {
         summary = current;
         resultChanges.disconnect();
         resultChanges.observe(summary, {childList:true, subtree:true});
@@ -109,15 +112,20 @@ function render({ model, el }) {
     const revision = model.get("prediction_revision");
     const answer = summary?.querySelector(".pg-answer");
     const wide = model.get("value");
-    const visible = wide.byteLength && (!revision || answer?.dataset.predictionRevision === String(revision));
+    const graph = drawPlot ? model.get("graph") : null;
+    const description = model.get("description");
+    const visible = drawPlot ? Boolean(graph) :
+      wide.byteLength && (!revision || answer?.dataset.predictionRevision === String(revision));
     if (!visible && dialog.open) dialog.close();
     frame.hidden = !visible;
-    img.hidden = !visible;
     const compact = stage.clientWidth < 440;
     const layout = compact ? "compact" : "wide";
-    img.alt = model.get("description");
-    img.dataset.layout = layout;
-    const next = model.get("inspection");
+    if (img) {
+      img.hidden = !visible;
+      img.alt = description;
+      img.dataset.layout = layout;
+    }
+    const next = model.get("inspection") || empty;
     if (payload !== next) {
       payload = next;
       contact = null;
@@ -130,17 +138,28 @@ function render({ model, el }) {
       tag.hidden = true;
       tip.textContent = status.textContent = "";
     }
-    positions = payload[layout] || [];
+    if (drawPlot) {
+      if (graph !== previousGraph || layout !== previousLayout) {
+        previousGraph = graph;
+        previousLayout = layout;
+        const plot = graph && drawPlot(graph, compact, description);
+        vector.replaceChildren(...(plot ? [plot.node] : []));
+        vectorPositions = plot ? plot.positions : [];
+      }
+      positions = vectorPositions;
+    } else {
+      positions = payload[layout] || [];
+      const bytes = compact && wide.byteLength ? model.get("compact") : wide;
+      if (currentBytes !== bytes) {
+        currentBytes = bytes;
+        if (url) URL.revokeObjectURL(url);
+        url = bytes.byteLength ? URL.createObjectURL(new Blob([bytes], {type:"image/png"})) : null;
+        if (url) img.src = url;
+        else img.removeAttribute("src");
+      }
+    }
     frame.querySelector(".pg-inspect-tools").hidden = !positions.length;
     halo.hidden = !positions.length;
-    const bytes = compact && wide.byteLength ? model.get("compact") : wide;
-    if (currentBytes !== bytes) {
-      currentBytes = bytes;
-      if (url) URL.revokeObjectURL(url);
-      url = bytes.byteLength ? URL.createObjectURL(new Blob([bytes], {type:"image/png"})) : null;
-      if (url) img.src = url;
-      else img.removeAttribute("src");
-    }
     locate(index);
   }
   function point(event, commit) {
@@ -184,7 +203,7 @@ function render({ model, el }) {
     else e.stopPropagation();
   });
   expand.addEventListener("click", () => {
-    heading.textContent = el.closest(".pg-view")?.querySelector("h3")?.textContent || img.alt;
+    heading.textContent = el.closest(".pg-view")?.querySelector("h3")?.textContent || model.get("description");
     dialog.showModal();
     close.focus();
     dialog.append(frame);
