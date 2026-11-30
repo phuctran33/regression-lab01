@@ -21,10 +21,13 @@ def number(value, digits=1):
     return f"{value:,.{digits}f}".translate(str.maketrans(",.", ".,"))
 
 
-def table(headers, rows):
+def table(headers, rows, *, summary="Xem số liệu của biểu đồ", note=""):
     heading = "".join(f'<th scope="col">{escape(str(h))}</th>' for h in headers)
     body = "".join("<tr>" + "".join(f"<td>{escape(str(v))}</td>" for v in row) + "</tr>" for row in rows)
-    return f"<details><summary>Xem số liệu của biểu đồ</summary><table><thead><tr>{heading}</tr></thead><tbody>{body}</tbody></table></details>"
+    explanation = f"<p>{escape(note)}</p>" if note else ""
+    return (f'<details><summary>{escape(summary)}</summary>{explanation}<div class="pg-table-scroll" role="region" '
+            f'aria-label="Bảng số liệu · {escape(str(headers[0]))}" tabindex="0"><table><thead><tr>{heading}</tr>'
+            f'</thead><tbody>{body}</tbody></table></div></details>')
 
 
 class Mark(NamedTuple):
@@ -35,17 +38,21 @@ class Mark(NamedTuple):
     axis: int = 0
 
 
-def finish(fig, marks, *, categorical_x=False, categorical_y=False, selected=0):
+def finish(fig, marks, *, categorical_x=False, categorical_y=False, selected=0, takeaway=""):
     """Draw the same artists on wide and narrow canvases, retaining both sets of labels."""
     def tick(value, _position):
         return number(value, 0 if float(value).is_integer() else 1).replace("-", "−")
 
+    fig.set_facecolor("#f4f2ea")
     for ax in fig.axes:
+        ax.set_facecolor("#f4f2ea")
+        ax.xaxis.label.set_color("#283633")
+        ax.yaxis.label.set_color("#283633")
         ax.spines[["top", "right", "left"]].set_visible(False)
-        ax.spines["bottom"].set_color("#a0b4c3")
-        ax.tick_params(colors="#384f65", labelsize=9, length=0, pad=5)
+        ax.spines["bottom"].set_color("#8a9690")
+        ax.tick_params(colors="#3d5052", labelsize=9.5, length=0, pad=5)
         ax.set_axisbelow(True)
-        ax.grid(axis="x" if categorical_y else "y", color="#d8e3eb", linewidth=.7)
+        ax.grid(axis="x" if categorical_y else "y", color="#d8dad0", linewidth=.58)
         if not categorical_y:
             ax.yaxis.set_major_formatter(FuncFormatter(tick))
         if not categorical_x:
@@ -67,24 +74,27 @@ def finish(fig, marks, *, categorical_x=False, categorical_y=False, selected=0):
 
     wide, wide_coords = capture()
 
-    fig.set_size_inches(3.05, 4.55 if len(fig.axes) > 1 else 3.25)
+    fig.set_size_inches(3.25, 4.7 if len(fig.axes) > 1 else 3.35)
     for ax in fig.axes:
+        ax.tick_params(labelsize=10, pad=3)
+        ax.xaxis.label.set_size(10.5)
+        ax.yaxis.label.set_size(10.5)
         if not categorical_x:
             ax.xaxis.set_major_locator(MaxNLocator(4))
         legend = ax.get_legend()
         if legend is not None and len(legend.get_texts()) > 1:
             ax.legend(loc="lower left", bbox_to_anchor=(0, 1.02, 1, .1), mode="expand",
-                      ncols=2, frameon=False, fontsize=8, handlelength=1.3,
+                      ncols=2, frameon=False, fontsize=9.5, handlelength=1.15,
                       handletextpad=.35, borderaxespad=0, columnspacing=.7)
         if ax.get_aspect() == 1:
             ax.xaxis.set_major_locator(MaxNLocator(3))
             ax.yaxis.set_major_locator(MaxNLocator(4))
     compact, compact_coords = capture()
     return wide, compact, dict(labels=[[m.title, m.detail] for m in marks], wide=wide_coords,
-                              compact=compact_coords, selected=int(selected))
+                              compact=compact_coords, selected=int(selected), takeaway=takeaway)
 
 
-def trend_plot(selected, feature, labels, point, values, estimate, trends, support, radius):
+def trend_plot(selected, feature, labels, point, values, estimate, trends, support, radius, *, conformal):
     categorical = feature in CATEGORICAL
     difference = not categorical and {"OLS", "M3"}.issubset(trends)
     fig = Figure(figsize=(7.2, 4.45 if difference else 3.2), layout="constrained")
@@ -97,7 +107,38 @@ def trend_plot(selected, feature, labels, point, values, estimate, trends, suppo
     x = np.arange(len(values)) if categorical else values
     selected_x = list(values).index(current) if categorical else current
     measured = sample[feature].map(dict(zip(values, x))) if categorical else sample[feature]
-    ax.scatter(measured, sample[TARGET], s=13, color="#617a90", alpha=.90, linewidth=0, label="Quan sát train")
+    species = point["species"].iloc[0]
+    species_label = "Adélie" if species == "Adelie" else str(species)
+    same_species = sample["species"].eq(species).fillna(False)
+    own = measured[same_species]
+    numeric_support = not categorical and not own.empty
+    unit = " mm" if feature.endswith("_mm") else ""
+    species_legend = species_label
+    support_note = ""
+    if not categorical and not measured.empty:
+        def limits(observed):
+            return "–".join(number(v, 0 if float(v).is_integer() else 1)
+                            for v in (observed.min(), observed.max())) + unit
+        training = "tập huấn luyện riêng của mô hình" if conformal else "toàn bộ tập huấn luyện"
+        count = (f"{len(support)} cá thể" if len(sample) == len(support)
+                 else f"{len(sample)}/{len(support)} cá thể có số đo")
+        support_note = f" Miền quan sát trong {training} ({count}) là {limits(measured)}."
+        if numeric_support:
+            low, high = own.min(), own.max()
+            species_legend = f"{species_label}\n{limits(own)}"
+            for axes in fig.axes:
+                axes.axvspan(low, high, facecolor="#dfe8dd", edgecolor="none", zorder=0)
+                for boundary in sorted({low, high}):
+                    axes.axvline(boundary, color="#728578", lw=.9, ls=(0, (3, 3)), zorder=1)
+            support_note += f" Hai nét đứt giới hạn miền của {escape(species_label)} ({limits(own)})."
+        else:
+            support_note += f" Tập này chưa có số đo của {escape(species_label)} cho biến đang xem."
+    if (~same_species).any():
+        ax.scatter(measured[~same_species], sample.loc[~same_species, TARGET], s=15, facecolors="none",
+                   edgecolors="#717d7a", linewidths=.75, label="Loài khác")
+    if not own.empty:
+        ax.scatter(own, sample.loc[same_species, TARGET], s=15, color="#355b60", linewidths=0,
+                   label=species_legend)
     marks = [Mark(selected_x, estimate[selected], f"{selected} · cá thể đang khảo sát",
                   f"Dự đoán {number(estimate[selected])} g" + (
                       f" · Khoảng {number(estimate[selected]-radius)}–{number(estimate[selected]+radius)} g" if radius is not None else ""))]
@@ -110,18 +151,18 @@ def trend_plot(selected, feature, labels, point, values, estimate, trends, suppo
         else:
             ax.plot(x, y, color=color, linestyle=line, lw=2, label=name)
         for j, value in enumerate(y):
-            v = str(values[j]) if categorical else number(values[j])
-            marks.append(Mark(x[j] + (offset if categorical else 0), value, f"{name} · xu hướng",
-                              f"{feature_label} {v} · Dự đoán {number(value)} g"))
+            v = {"female": "Cái", "male": "Đực", "Adelie": "Adélie"}.get(values[j], values[j]) if categorical else number(values[j])
+            extrapolation = ""
+            if numeric_support and not low <= values[j] <= high:
+                extrapolation = f" · Ngoài khoảng quan sát của {species_label}"
+            marks.append(Mark(x[j] + (offset if categorical else 0), value, f"{name} · {v}{unit}",
+                              f"{feature_label} {v} · Dự đoán {number(value)} g{extrapolation}"))
     for idx, xf in measured.items():
         row = sample.loc[idx]
         marks.append(Mark(xf, row[TARGET], f"Train · ID {idx} · {row['species']}",
                           f"{feature_label} {row[feature]} · Thực tế {number(row[TARGET])} g"))
-    if radius is not None:
-        ax.errorbar(selected_x, estimate[selected], yerr=radius, color="#263d4e", capsize=5,
-                    lw=1.7, fmt="none", label="Khoảng cá thể")
-    ax.scatter(selected_x, estimate[selected], marker="*", s=140, color="#b66108",
-               edgecolor="#412b1b", linewidth=.7, zorder=6, label="Đang chọn")
+    ax.errorbar(selected_x, estimate[selected], yerr=radius, ecolor="#263d4e", capsize=5,
+                lw=1.7, fmt="*", ms=12, mfc="#b66108", mec="#412b1b", mew=.9, zorder=6, label="Đang xét")
     if categorical:
         ax.set_xticks(x, [{"female": "Cái", "male": "Đực"}.get(v, v) for v in values])
     else:
@@ -143,13 +184,16 @@ def trend_plot(selected, feature, labels, point, values, estimate, trends, suppo
             for i in indices]
     label = labels.get(feature, feature)
     alt = f"Dự đoán theo {label}. Dấu sao ứng với {selected}, {number(estimate[selected])} g."
-    caption = "Mỗi đường hoặc nhóm ký hiệu chỉ thay một đầu vào. Các chấm xám là cá thể train với nhiều tổ hợp số đo."
-    if not categorical:
-        first, last = trends[selected][0], trends[selected][-1]
-        caption += (f" Ở hai đầu miền đo, {escape(selected)} lần lượt dự đoán {number(first)} g và {number(last)} g.")
+    caption = ("Chấm đặc biểu thị loài đang chọn, vòng rỗng biểu thị loài khác." + support_note +
+               " Mỗi kịch bản thay một biến và giữ cố định các đầu vào còn lại.")
+    if radius is not None:
+        caption += " Vạch đứng qua dấu sao là khoảng dự đoán cá thể."
     if difference:
         caption += " Ô dưới thể hiện chênh lệch M3 trừ OLS theo gram."
-    return finish(fig, marks, categorical_x=categorical), alt, caption + table([label, *[f"{n} (g)" for n in trends]], rows)
+    endpoints = ("" if categorical else f"Ở hai đầu miền đo, {selected} lần lượt dự đoán "
+                 f"{number(trends[selected][0])} g và {number(trends[selected][-1])} g.")
+    return finish(fig, marks, categorical_x=categorical), alt, caption + table(
+        [label, *[f"{n} (g)" for n in trends]], rows, note=endpoints)
 
 
 def error_plot(view, name, residuals, species):

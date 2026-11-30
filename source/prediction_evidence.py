@@ -82,6 +82,7 @@ def interval_plot(rows, level, selected):
         ax.plot([row.low, row.high], [y, y], "|", color=color, ms=11)
         ax.plot(row.pred, y, marker=marker, color=color, ms=8)
         if name == selected:
+            ax.axhspan(y-.33, y+.33, color="#ebf2ec", zorder=0)
             ax.plot(row.pred, y, "o", mfc="none", mec="#163b39", ms=13)
     ax.set_yticks(range(len(rows)), rows.index)
     ax.invert_yaxis()
@@ -95,16 +96,21 @@ def interval_plot(rows, level, selected):
              number(100*r.coverage)+"%", number(r.mae)] for n, r in rows.iterrows()]
     marks = [Mark(r.pred, i, f"{n} · mục tiêu {level:.0%}", f"{number(r.pred)} g · Khoảng {number(r.low)}–{number(r.high)} g · Rộng {number(r.width)} g · Bao phủ {number(100*r.coverage)}% · MAE {number(r.mae)} g")
              for i, (n, r) in enumerate(rows.iterrows())]
-    return finish(fig, marks, categorical_y=True, selected=rows.index.get_loc(selected)), alt, alt + note + table(
+    takeaway = (f"Điểm dự đoán chênh tối đa {number(rows.pred.max()-rows.pred.min())} g. "
+                f"Độ rộng khoảng từ {number(rows.width.min())} đến {number(rows.width.max())} g.")
+    return finish(fig, marks, categorical_y=True, selected=rows.index.get_loc(selected), takeaway=takeaway), alt, alt + note + table(
         ["Mô hình", "Điểm (g)", "Cận dưới (g)", "Cận trên (g)", "Rộng (g)", "Bao phủ test", "MAE (g)"], data)
 
 
-def coverage_plot(names, performance, selected):
+def coverage_plot(names, performance, selected, active_level):
     fig, ax = canvas()
     data = []
     marks = []
     for level, style in zip(LEVELS, (":", "--")):
         ax.axhline(100*level, color="#657585", lw=1, ls=style)
+        ax.annotate(f"Mục tiêu {level:.0%}", (.985, 100*level), xycoords=ax.get_yaxis_transform(),
+                    xytext=(0, 3), textcoords="offset points", ha="right", va="bottom", fontsize=9,
+                    color="#3d5052", bbox=dict(facecolor="#f4f2ea", edgecolor="none", pad=.6))
     for name in names:
         color, line, marker = STYLES.get(name, ("#35577b", "-", "o"))
         summaries = [performance[name, level] for level in LEVELS]
@@ -122,15 +128,17 @@ def coverage_plot(names, performance, selected):
            f"Số cá thể ngoài khoảng lần lượt là {low['outside']} và {high['outside']} trên {high['n']} mẫu.")
     note = (" Mỗi đường nối hai mức của một mô hình, từ khoảng hẹp đến khoảng rộng. "
             "Hai đường ngang đánh dấu mục tiêu 90% và 95%. Bao phủ thực nghiệm là tỷ lệ của tập test.")
-    return finish(fig, marks, selected=list(names).index(selected)*len(LEVELS)), alt, alt + note + table(["Mô hình", "Mục tiêu", "Bao phủ test", "Rộng (g)", "Ngoài", "n"], data)
+    selected_index = list(names).index(selected) * len(LEVELS) + LEVELS.index(active_level)
+    return finish(fig, marks, selected=selected_index), alt, alt + note + table(
+        ["Mô hình", "Mục tiêu", "Bao phủ test", "Rộng (g)", "Ngoài", "n"], data)
 
 
 def heldout_plot(rows, name, level):
     fig, ax = canvas()
     x = np.arange(1, len(rows)+1)
     inside = rows.inside.to_numpy()
-    ax.fill_between(x, rows.low, rows.high, color="#c4e1df", label="Khoảng cá thể")
-    ax.plot(x, rows.pred, color="#194964", lw=1.6, label="Dự đoán")
+    ax.fill_between(x, rows.low, rows.high, color="#c4d9d9", label="Khoảng cá thể")
+    ax.plot(x, rows.pred, color="#234d60", lw=1.6, label="Dự đoán")
     ax.scatter(x[inside], rows.actual[inside], s=13, facecolor="white", edgecolor="#245c65", label="Trong khoảng")
     ax.scatter(x[~inside], rows.actual[~inside], s=40, color="#994015", marker="x", label="Ngoài khoảng")
     ax.set(xlabel="Thứ tự theo dự đoán tăng dần", ylabel="Khối lượng (g)")
@@ -141,9 +149,30 @@ def heldout_plot(rows, name, level):
     data = [[i, number(r.actual), number(r.pred), number(r.low), number(r.high),
              "Trong" if r.inside else "Ngoài"] for i, r in rows.iterrows()]
     note = " Dấu × đánh dấu cá thể ngoài khoảng. Thứ tự trên trục ngang và trong bảng xếp theo dự đoán, từ nhẹ đến nặng."
-    marks = [Mark(j, r.actual, f"{name} · ID {idx} · {r.species}", f"Thực {number(r.actual)} g · Dự đoán {number(r.pred)} g · Phần dư {number(r.residual)} g · |Sai số| {number(abs(r.residual))} g · Khoảng {level:.0%} {number(r.low)}–{number(r.high)} g · Rộng {number(r.high-r.low)} g · {'Trong' if r.inside else 'Ngoài'} khoảng")
+    marks = [Mark(j, r.actual, f"{name} · ID {idx} · {r.species}",
+                  f"ID {idx} · {'Trong' if r.inside else 'Ngoài'} khoảng · Thực {number(r.actual)} g · "
+                  f"Dự đoán {number(r.pred)} g · Khoảng {number(r.low)}–{number(r.high)} g")
              for j, (idx, r) in enumerate(rows.iterrows(), 1)]
-    return finish(fig, marks), alt, alt + note + table(["ID", "Thực (g)", "Dự đoán (g)", "Dưới (g)", "Trên (g)", "Vị trí"], data)
+    takeaway = f"{inside.sum()}/{len(rows)} trong khoảng · {sum(~inside)} ngoài khoảng ({name}, mục tiêu {level:.0%})."
+    image = finish(fig, marks, takeaway=takeaway)
+    image[2]["extra"] = [f"Phần dư {number(r.residual)} g · Sai số tuyệt đối {number(abs(r.residual))} g · "
+                         f"Độ rộng {number(r.high-r.low)} g" for r in rows.itertuples()]
+    image[2]["observations"] = [
+        {"heading": f"ID {idx} · {r.species}", "status": "Trong khoảng" if r.inside else "Ngoài khoảng",
+         "values": [(label, number(value) + " g") for label, value in (
+             ("Thực tế", r.actual), ("Dự đoán", r.pred), ("Sai số tuyệt đối", abs(r.residual)),
+             ("Cận dưới", r.low), ("Cận trên", r.high), ("Phần dư", r.residual))]}
+        for idx, r in rows.iterrows()
+    ]
+    image[2]["outside"] = np.flatnonzero(~inside).tolist()
+    caption = alt + note + table(["ID", "Thực (g)", "Dự đoán (g)", "Dưới (g)", "Trên (g)", "Vị trí"], data)
+    counts = rows.inside.groupby(rows.species.fillna("Thiếu")).agg(["sum", "size"])
+    groups = [("Adélie" if species == "Adelie" else species, f"{inside_n}/{n}", number(100*inside_n/n) + "%")
+              for species, inside_n, n in counts.itertuples()]
+    caption += table(["Loài", "Trong khoảng / n", "Bao phủ test"], groups, summary="Theo loài",
+                     note="Mục tiêu conformal áp dụng chung. Tỷ lệ quan sát có thể khác ở từng loài, "
+                          "đặc biệt khi nhóm có ít cá thể test.")
+    return image, alt, caption
 
 
 def actual_plot(rows, name, metrics, protocol):
@@ -172,10 +201,13 @@ def benchmark_plot(data, names, n):
     fig, ax = canvas()
     names = list(names)
     contrasts = [(name, data["paired_delta_mae"][name]) for name in names if name in data["paired_delta_mae"]]
-    ax.axvline(0, color="#384f65", lw=1.3, ls="--")
+    ax.axvline(0, color="#263c38", lw=2.2, ls="--", label="ΔMAE = 0")
+    legend(ax, 1)
     for i, (name, c) in enumerate(contrasts):
-        ax.hlines(i, c["ci_low_g"], c["ci_high_g"], color="#23646a", lw=3)
-        ax.plot(c["delta_g"], i, "D", color="#214568")
+        color, _, marker = STYLES.get(name, ("#23646a", "-", "o"))
+        ax.hlines(i, c["ci_low_g"], c["ci_high_g"], color=color, lw=2.6)
+        ax.plot([c["ci_low_g"], c["ci_high_g"]], [i,i], "|", color=color, ms=9)
+        ax.plot(c["delta_g"], i, marker=marker, color=color, ms=7)
     ax.set_yticks(range(len(contrasts)), [name for name, _ in contrasts])
     ax.invert_yaxis()
     ax.margins(y=.3)
@@ -190,12 +222,14 @@ def benchmark_plot(data, names, n):
                      number(means["fixed"]), number(means["nested"])])
     containing = sum(c["ci_low_g"] <= 0 <= c["ci_high_g"] for _, c in contrasts)
     alt = f"Benchmark trên {n} cá thể. {containing}/{len(contrasts)} khoảng bootstrap ghép cặp 95% của ΔMAE chứa 0."
-    details = table(headers, rows).replace("Xem số liệu của biểu đồ", "Chỉ số test và MAE trung bình các fold")
+    details = table(headers, rows, summary="Chỉ số test và MAE trung bình các fold")
     paired = [[name, *[number(c[k], 2) for k in ("delta_g", "ci_low_g", "ci_high_g")]] for name, c in contrasts]
     marks = [Mark(c["delta_g"], i, f"{n} so với OLS", f"ΔMAE {number(c['delta_g'],2)} g · CI 95% [{number(c['ci_low_g'],2)}; {number(c['ci_high_g'],2)}] g")
              for i, (n, c) in enumerate(contrasts)]
-    return finish(fig, marks, categorical_y=True), alt, (alt + " Δ âm là giảm MAE. Đọc cả độ lớn theo gram và độ bất định. Chọn chế độ conformal để so khoảng cho cùng một cá thể. "
-        "CV cố định giữ cấu hình đã chọn. Nested CV chọn lại trong từng fold train." + details +
+    takeaway = ("Chưa thấy mô hình nào giảm MAE rõ rệt so với OLS." if contrasts and containing == len(contrasts) else alt)
+    return finish(fig, marks, categorical_y=True, takeaway=takeaway), alt, (alt + " Δ âm là giảm MAE. "
+        "CV cố định dùng cấu hình đã chọn trên toàn tập train. Với mô hình có bước chọn cấu hình, "
+        "Nested CV chọn lại bằng CV trong phần huấn luyện của từng fold ngoài, rồi đánh giá trên phần giữ lại." + details +
         table(["So với OLS", "ΔMAE (g)", "CI dưới (g)", "CI trên (g)"], paired))
 
 
@@ -224,6 +258,6 @@ def method_plot(scores, name, level, n_train, n_test):
     flow = '<ol class="pg-method">' + ''.join(f"<li><strong>{title}</strong> {text}</li>" for title,text in steps) + "</ol>"
     marks = [Mark(i, v, f"{name} · hạng {i}/{n}", f"Sai số hiệu chỉnh {number(v)} g" + (" · Bán kính đã chọn" if i == k else ""))
              for i, v in enumerate(scores, 1)]
-    return finish(fig, marks, selected=min(k,n)-1), alt, (alt + flow + "Bao phủ biên áp dụng trên các cá thể có thể trao đổi được với mẫu hiệu chỉnh. "
+    return finish(fig, marks, selected=min(k,n)-1), alt, (alt + "<details><summary>Bảy bước, công thức chọn hạng và giả định</summary>" + flow + "Bao phủ biên áp dụng trên các cá thể có thể trao đổi được với mẫu hiệu chỉnh. "
         "Tỷ lệ có thể khác theo loài. Dữ liệu ít khiến tỷ lệ quan sát dao động. Tập test đã được nhóm đánh giá trước đây. "
-        "Đổi predictor cần hiệu chỉnh lại khoảng." + table(["Hạng", "|Phần dư| (g)"], [(i, number(v)) for i,v in enumerate(scores,1)]))
+        "Đổi predictor cần hiệu chỉnh lại khoảng.</details>" + table(["Hạng", "|Phần dư| (g)"], [(i, number(v)) for i,v in enumerate(scores,1)]))

@@ -1,0 +1,492 @@
+{
+  "latest_round": "wildlife-handoff-checks.json",
+  "date": "2026-11-30",
+  "application_commit": "5f3594e9b77115bc93f0669df6c6665b82282ead",
+  "reviewed_baseline": "e06186322014530b8e9203054d75d8faffc6a3de",
+  "branch": "hung/cinematic-wildlife-editorial",
+  "environment": {
+    "os": "macOS 14.6.1",
+    "architecture": "arm64",
+    "ram_GiB": 8,
+    "python": "3.12.15",
+    "ipywidgets": "8.1.8",
+    "anywidget": "0.11.0",
+    "voila": "0.5.13",
+    "matplotlib": "3.10.8",
+    "scikit-learn": "1.8.0",
+    "axe_core": "4.14.1"
+  },
+  "unit_tests": {
+    "passed": 43,
+    "seconds": 50.796
+  },
+  "repository_gates": [
+    "shared_data_protocol",
+    "requirements_versions",
+    "m1_cli",
+    "m1_configured",
+    "m2_cli",
+    "m2_configured",
+    "m3_cli",
+    "m3_configured",
+    "m4_cli",
+    "m4_configured",
+    "unit_suite",
+    "shared_ols_baseline",
+    "notebook_and_prediction_app",
+    "five_real_models_in_app"
+  ],
+  "evaluation": {
+    "byte_identical_to_baseline": true,
+    "sha256": "f9bab94b4e82e0cd6a1149ff7c83f42ad6387774b225745efa5830de974cd503",
+    "models": [
+      "OLS",
+      "M1",
+      "M2",
+      "M3",
+      "M4"
+    ],
+    "training_rows": {
+      "benchmark": 273,
+      "conformal": 218,
+      "calibration": 55
+    },
+    "holdout": 69
+  },
+  "browsers": {
+    "chromium_standalone": {
+      "engine": "chromium 159.0.8154.6",
+      "interaction_flow": "PASS",
+      "axe_states": 12,
+      "automated_violations": 0,
+      "manual_review_rules": [
+        "color-contrast"
+      ]
+    },
+    "chromium_jupyterlab": {
+      "engine": "chromium 159.0.8154.6",
+      "interaction_flow": "PASS",
+      "axe_states": 12,
+      "automated_violations": 0,
+      "manual_review_rules": []
+    },
+    "webkit_standalone": {
+      "engine": "webkit 18.4",
+      "interaction_flow": "PASS",
+      "axe_states": 12,
+      "automated_violations": 0,
+      "manual_review_rules": [
+        "color-contrast"
+      ]
+    },
+    "firefox_standalone": {
+      "engine": "firefox 159.0",
+      "interaction_flow": "PASS",
+      "axe_states": 0,
+      "automated_violations": null,
+      "manual_review_rules": []
+    }
+  },
+  "offline_standalone_external_requests": 0,
+  "input_with_delayed_kernel": {
+    "before": {
+      "equal_spelling": {
+        "focused": true,
+        "field": "flipper_length_mm",
+        "bill": "44,6 mm",
+        "wing": "44,6 mm",
+        "mass": "3.573,0 g",
+        "csv": true
+      },
+      "changed": {
+        "focused": true,
+        "field": "flipper_length_mm",
+        "bill": "44,6 mm",
+        "wing": "45,2 mm",
+        "mass": "3.573,0 g",
+        "csv": false
+      },
+      "seconds_held": 1.153,
+      "kernel_frames_held": 10,
+      "csv": {
+        "flipper_length_mm": "197.0",
+        "bill_length_mm": "45.2",
+        "prediction_g": "3580.2790039274214"
+      }
+    },
+    "after": {
+      "equal_spelling": {
+        "focused": true,
+        "field": "bill_length_mm",
+        "bill": "44,6 mm",
+        "wing": "197 mm",
+        "mass": "3.573,0 g",
+        "csv": true
+      },
+      "changed": {
+        "focused": true,
+        "field": "bill_length_mm",
+        "bill": "45,2 mm",
+        "wing": "197 mm",
+        "mass": null,
+        "csv": false
+      },
+      "seconds_held": 1.202,
+      "kernel_frames_held": 10,
+      "csv": {
+        "flipper_length_mm": "197.0",
+        "bill_length_mm": "45.2",
+        "prediction_g": "3580.2790039274214"
+      }
+    }
+  },
+  "rapid_changes": [
+    "A→B→A on the measurement and each of model, protocol, coverage, sex and species",
+    "two presets and two model changes followed by one click; form, labels and CSV agree",
+    "reselect current preset and predict again; visible result and download remain available"
+  ],
+  "protocol_transitions": [
+    {
+      "initial_conformal_percent": 90,
+      "state": "conformal-OLS",
+      "shows_conformal_control": true,
+      "fixed_pi": false,
+      "csv_nominal_coverage": "0.9"
+    },
+    {
+      "initial_conformal_percent": 90,
+      "state": "benchmark-OLS",
+      "shows_conformal_control": false,
+      "fixed_pi": true,
+      "csv_nominal_coverage": "0.95"
+    },
+    {
+      "initial_conformal_percent": 90,
+      "state": "benchmark-M2",
+      "shows_conformal_control": false,
+      "fixed_pi": false,
+      "csv_nominal_coverage": null
+    },
+    {
+      "initial_conformal_percent": 90,
+      "state": "conformal-M2",
+      "shows_conformal_control": true,
+      "fixed_pi": false,
+      "csv_nominal_coverage": "0.9"
+    },
+    {
+      "initial_conformal_percent": 95,
+      "state": "conformal-OLS",
+      "shows_conformal_control": true,
+      "fixed_pi": false,
+      "csv_nominal_coverage": "0.95"
+    },
+    {
+      "initial_conformal_percent": 95,
+      "state": "benchmark-OLS",
+      "shows_conformal_control": false,
+      "fixed_pi": true,
+      "csv_nominal_coverage": "0.95"
+    },
+    {
+      "initial_conformal_percent": 95,
+      "state": "benchmark-M2",
+      "shows_conformal_control": false,
+      "fixed_pi": false,
+      "csv_nominal_coverage": null
+    },
+    {
+      "initial_conformal_percent": 95,
+      "state": "conformal-M2",
+      "shows_conformal_control": true,
+      "fixed_pi": false,
+      "csv_nominal_coverage": "0.95"
+    }
+  ],
+  "chart": {
+    "initial_coverage_choice": {
+      "before": "1. OLS · mục tiêu 90%",
+      "after": "2. OLS · mục tiêu 95%"
+    },
+    "pan_before": {
+      "scrollBefore": {
+        "window": 0,
+        "containers": [
+          [
+            "lm-Widget lm-BoxPanel-child",
+            171
+          ]
+        ]
+      },
+      "scrollAfter": {
+        "window": 0,
+        "containers": [
+          [
+            "lm-Widget lm-BoxPanel-child",
+            392
+          ]
+        ]
+      },
+      "events": [
+        [
+          "pointerdown",
+          "touch",
+          ""
+        ],
+        [
+          "pointercancel",
+          "touch",
+          ""
+        ]
+      ],
+      "selectionBefore": "4. OLS · ID 290 · Chinstrap",
+      "selectionAfter": "31. OLS · ID 318 · Chinstrap",
+      "pinned": "true"
+    },
+    "pan_after": {
+      "scrollBefore": {
+        "window": 0,
+        "containers": [
+          [
+            "lm-Widget lm-BoxPanel-child",
+            232
+          ]
+        ]
+      },
+      "scrollAfter": {
+        "window": 0,
+        "containers": [
+          [
+            "lm-Widget lm-BoxPanel-child",
+            483
+          ]
+        ]
+      },
+      "events": [
+        [
+          "pointerdown",
+          "touch",
+          ""
+        ],
+        [
+          "pointercancel",
+          "touch",
+          ""
+        ]
+      ],
+      "selectionBefore": "4. OLS · ID 290 · Chinstrap",
+      "selectionAfter": "4. OLS · ID 290 · Chinstrap",
+      "pinned": "false"
+    },
+    "tap_after": "31. OLS · ID 318 · Chinstrap",
+    "trend": "100 conditional predictions checked against the fitted model in each training protocol"
+  },
+  "screenshots": {
+    "viewports": [
+      [
+        1366,
+        768
+      ],
+      [
+        1440,
+        900
+      ],
+      [
+        390,
+        844
+      ],
+      [
+        320,
+        720
+      ],
+      [
+        1280,
+        720
+      ],
+      [
+        768,
+        900
+      ],
+      [
+        430,
+        844
+      ],
+      [
+        844,
+        390
+      ]
+    ],
+    "matched_png_pairs": 65,
+    "state_mismatch": [],
+    "anatomy_cases": 48,
+    "all_selected_marks_visible": true,
+    "protected_landmark_or_readout_collisions": {},
+    "maximum_eye_or_bill_displacement_px_after_edge_fade": 0.0,
+    "gentoo_1366_edge_median_srgb_jump_max_channel": {
+      "hard_edge": 45,
+      "feathered_edge": 1,
+      "pixels_x": [
+        552,
+        555
+      ],
+      "scanline_range": [
+        5,
+        360
+      ],
+      "exclude_y": [
+        20,
+        66
+      ]
+    },
+    "paired_examples": "figures/wildlife/polish/states.json"
+  },
+  "accessibility": {
+    "composited_text_regions": 1882,
+    "normal_min": 5.327,
+    "large_min": 4.0,
+    "normal_required": 4.5,
+    "large_required": 3,
+    "manual_review": {
+      "contrast": {
+        "anatomy": [
+          [
+            "Cánh bơi",
+            12.13,
+            235
+          ],
+          [
+            "197 mm",
+            9.5,
+            393
+          ],
+          [
+            "Xem chân dung",
+            13.91,
+            474
+          ],
+          [
+            "Cách đọc kết quả",
+            13.91,
+            430
+          ]
+        ],
+        "compare": [
+          [
+            "Cách đọc kết quả",
+            11.25,
+            403
+          ]
+        ],
+        "verify": [
+          [
+            "Cách đọc kết quả",
+            11.25,
+            403
+          ]
+        ],
+        "method": [
+          [
+            "Cách đọc kết quả",
+            11.25,
+            403
+          ]
+        ]
+      },
+      "zoom640at200": {
+        "compare": {
+          "client": 320,
+          "scroll": 320,
+          "headingLines": 1.9998793436293438,
+          "tableWidth": 355,
+          "tableParents": [
+            355,
+            355,
+            355,
+            355
+          ]
+        },
+        "verify": {
+          "client": 320,
+          "scroll": 320,
+          "headingLines": 1.9998793436293438,
+          "tableWidth": 302,
+          "tableParents": [
+            302,
+            302,
+            302,
+            302
+          ]
+        },
+        "method": {
+          "client": 320,
+          "scroll": 320,
+          "headingLines": 1.9998793436293438,
+          "tableWidth": 264,
+          "tableParents": [
+            264,
+            264,
+            264,
+            264
+          ]
+        }
+      }
+    },
+    "gentoo_credit_target_spacing": "390 px portrait: link centers 84.8 CSS px apart. Body frame: links 24 px high.",
+    "reflow": "All three analysis chapters fit a 320 CSS px panel at 200% zoom; wide tables scroll locally.",
+    "reduced_height": "390×470 error, edit, predict and return focus verified; 844×390 landscape captured.",
+    "reader": {
+      "software": "Orca 43.1 on Linux / Chromium 156.0.8078.114",
+      "speech_output": [
+        "OLS, khối lượng dự đoán 3.574,2 g. Khoảng cá thể 95% từ 2.937,9 đến 4.210,5 g. Dự đoán theo Chiều dài cánh bơi (mm). Dấu sao ứng với OLS, 3.574,2 g.",
+        "OLS, khối lượng dự đoán 3.574,2 g. Khoảng cá thể 90% từ 2.991,7 đến 4.156,6 g. Dự đoán theo Chiều dài cánh bơi (mm). Dấu sao ứng với OLS, 3.574,2 g.",
+        "OLS, khối lượng dự đoán 3.615,8 g. PI 95% cho cá thể từ 3.037,1 đến 4.194,6 g. Dự đoán theo Chiều dài cánh bơi (mm). Dấu sao ứng với OLS, 3.615,8 g.",
+        "Mở rộng biểu đồ push button."
+      ]
+    }
+  },
+  "faculty_demo": {
+    "mass": "4.878,8 g",
+    "interval": "4.242,5–5.515,0 g",
+    "evidence": "Bao phủ thực nghiệm\n67/69\n(97,1%)\nMAE trên tập test\n259,1 g"
+  },
+  "connection": {
+    "standalone": "WebSocket closed, old result and CSV retired, automatic reconnect, explicit recalculation restored CSV",
+    "notebook": "Same sequence on the active JupyterLab notebook kernel",
+    "startup": "Actual failed Voilà cell, localized recovery action, successful fresh kernel on retry"
+  },
+  "performance": {
+    "entrypoint": "Voilà, three fresh browser contexts and kernels, 1366×768, external HTTP blocked",
+    "engine": "159.0.8154.6",
+    "trials": [
+      {
+        "open_s": 18.129,
+        "predict_ms": 314,
+        "chart_ms": 360
+      },
+      {
+        "open_s": 15.661,
+        "predict_ms": 204,
+        "chart_ms": 245
+      },
+      {
+        "open_s": 15.742,
+        "predict_ms": 250,
+        "chart_ms": 229
+      }
+    ],
+    "median": {
+      "open_s": 15.742,
+      "predict_ms": 250,
+      "chart_ms": 245
+    }
+  },
+  "limits": [
+    "Firefox 159 completed the full interaction path. The separate combined axe run stalled after the desktop state; all 12 axe states completed in Chromium and WebKit.",
+    "Viewport, touch and reduced usable keyboard height are browser tests. No physical mobile keyboard, phone or projector was tested."
+  ],
+  "visual_reference_pages": [
+    "https://www.awwwards.com/sites/into-the-amazon",
+    "https://www.awwwards.com/sites/utsubo",
+    "https://www.nhm.ac.uk/wpy/gallery"
+  ]
+}

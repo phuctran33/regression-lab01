@@ -1,47 +1,56 @@
-## 3.4 Ứng dụng dự đoán
+## 3.4 Ứng dụng dự đoán khối lượng
 
-Mở JupyterLab bằng `python -m jupyterlab source/lab01.ipynb`, chọn kernel của môi trường đã cài thư viện rồi chạy toàn bộ notebook. Ở mục 5, chọn mô hình, nhập chiều dài cánh bơi, chiều dài và độ sâu mỏ bằng mm, chọn loài và giới tính, sau đó bấm **Dự đoán**. Kết quả chính là `body_mass_g` theo gram. Hai chế độ đều có OLS, M1 Ridge, M2 Cubic Spline Basis, M3 Natural Cubic Smoothing Spline và M4 Huber. Với M4, benchmark dùng cấu hình chọn trên toàn bộ train. Conformal chọn lại epsilon và alpha trên proper train rồi tính cận từ 55 mẫu hiệu chỉnh riêng. [Hướng dẫn notebook](../README.md#chạy-notebook) · [Mở notebook](../source/lab01.ipynb)
+Chạy `python -m source.present` trong môi trường đã cài requirements rồi mở địa chỉ localhost mà Voilà in ra. Trong JupyterLab, chạy toàn bộ `source/lab01.ipynb` từ kernel mới và đến mục 5. Hai cách mở dùng chung widget, dữ liệu và predictor. [Hướng dẫn cài](../README.md#chạy-notebook) · [Các phép kiểm hai entry point](wildlife-editorial.md)
 
-Trên laptop, đặt số đo ở cột trái và đọc kết quả ở cột phải. Trên điện thoại, nút **Tính từ số đo** nằm ngay cuối biểu mẫu. Trên thước gram, đoạn sáng nối hai cận và hình thoi đánh dấu dự đoán điểm. Thước lấy hai mốc ngoài từ miền khối lượng train làm tròn ra bậc 500 g và mở rộng nếu cận vượt miền. Các trang phân tích thu kết quả thành một dòng ghi loài, giới tính, mô hình, chế độ và dự đoán. **Chỉnh số đo** đưa người xem trở về biểu mẫu.
+### Từ mẫu vật đến khối lượng
 
-Chế độ mặc định dùng split conformal. Khi mở giao diện, năm pipeline được chọn cấu hình và fit trên 218 cá thể rồi hiệu chỉnh trên 55 cá thể. Ở nominal 95%, 67/69 mẫu test nằm trong khoảng OLS, độ rộng 1.273 g. Chuyển xuống 90% cho 66/69 mẫu và khoảng rộng 1.165 g. Cận và MAE thuộc cùng predictor với dự đoán. Các mức bao phủ mô tả hiệu năng trên quần thể trao đổi được, độ rộng cố định theo mô hình và mức. [Coverage và độ rộng theo mô hình](integration.md)
+1. Mở danh sách **Chọn cá thể mẫu**. Ba ví dụ theo loài là các hàng train đầy đủ gần trung vị nhất theo ba số đo chuẩn hóa trong loài. Hai ví dụ khác lấy cá thể nhẹ nhất và cánh bơi dài nhất trong các hàng đầy đủ.
+2. Đổi loài ở dải chân dung phía trên tên loài. Chọn một trong ba ô số đo hoặc đường gióng trên ảnh để chỉnh đúng biến. Thước dùng chung có hai đầu ghi giới hạn train và cho phép điều chỉnh bằng phím mũi tên. **Đo trên toàn thân** mở khung rộng từ cùng tấm ảnh. Kính phóng đại cho thấy hai đầu mỏ khi chọn chiều dài hoặc độ sâu.
+3. Chọn mô hình, chế độ và mức mục tiêu. Bấm **Dự đoán**. Kết quả bên cạnh mẫu vật hiển thị khối lượng theo gram, hai cận, MAE và tỷ lệ bao phủ thực nghiệm khi có. Trên màn hình hẹp, lần bấm này đưa tiêu điểm tới kết quả.
+4. Mở **Xem biểu đồ**, chọn điểm, trỏ hoặc chạm vào dấu để xem thông tin. **Ghim điểm** giữ quan sát khi di chuyển chuột. **Mở rộng biểu đồ** giữ ID đã chọn. Nhấn **Esc** để quay về nút mở hình. Các bảng có thể cuộn bằng bàn phím.
+5. **Tải CSV** xuất một bản ghi UTF-8 chứa năm đầu vào, predictor, chế độ, số mẫu fit, kết quả, hai cận và các metric phù hợp. **Đặt lại** đưa toàn bộ ứng dụng về ví dụ OLS mặc định. [Màn hình laptop](figures/wildlife/desktop.png) · [Màn hình điện thoại](figures/wildlife/mobile.webp)
 
-Trong chế độ **Benchmark**, giao diện gọi `predict` trên pipeline đã fit ở mục 3 của notebook. Một dự đoán dùng hàng đầu vào hiện tại. Biểu đồ tạo một dãy hàng chỉ thay biến đang chọn và giữ nguyên bốn đầu vào còn lại. Với biến phân loại, mô hình thử lần lượt các mức hợp lệ. Bật **So sánh các mô hình sẵn sàng** để hiện dự đoán và đường của các mô hình trên cùng đầu vào. Khi OLS và M3 cùng xuất hiện, biểu đồ số đo có thêm ô chênh lệch M3 − OLS theo gram. Các điểm nền là quan sát train với nhiều tổ hợp đầu vào. Dấu sao đánh dấu giá trị đang nhập và dự đoán của mô hình chính. Mục 4 có bảng MAE, MSE, RMSE và R² trên cùng tập test. [Mã giao diện](../source/prediction_app.py)
+Ba tấm ảnh thực địa ghi tên loài, địa điểm và tác giả. Các mốc trên ảnh chỉ vị trí giải phẫu. Số mm lấy từ ô nhập, còn khối lượng và khoảng xuất phát từ mô hình. Trên điện thoại, khi xem toàn thân, tiêu đề và credit có chỗ riêng để đầu, chân và đường đo đều nhìn rõ. [Nguồn ảnh và giấy phép](figures/wildlife/credits.md)
 
-Thanh trượt và ô nhập số dùng chung một giá trị, giới hạn trong khoảng quan sát gộp của train và dropdown lấy các mức đã gặp trên train. Một giá trị trống hoặc vượt miền sẽ hiện hướng dẫn ngay tại trường và khóa nút dự đoán. Nếu số đo nhập ngoài khoảng đã quan sát trong loài đang chọn, kết quả vẫn hiện với chú thích ghi rõ số đo cần thận trọng. Khoảng từng biến riêng lẻ là một kiểm tra đơn giản về mức hỗ trợ của dữ liệu. Một tổ hợp nằm trong cả ba khoảng vẫn có thể hiếm trên train.
+Gõ hoặc dán `44,7` hay `44.7` đều cho 44,7 mm. Ô sai giữ nguyên nội dung và báo lỗi tại chỗ. Giá trị phải nằm trong miền train và theo bước của trường. Ví dụ, với Gentoo ở chế độ **Khoảng cá thể**, cánh bơi 197 mm nằm ngoài dải 203–230 mm quan sát trên tập huấn luyện riêng. Cảnh báo đặt cạnh kết quả và có nút **Chỉnh cánh bơi**. Vẫn có thể dự đoán với số đo này. Bấm **Phạm vi đối chiếu** dưới biểu mẫu để đọc nguồn mẫu, số cá thể và giới hạn khi diễn giải các biên theo từng biến.
 
-Trong chế độ benchmark, khi chọn OLS làm mô hình chính, giao diện hiển thị CI 95% cho khối lượng trung bình có điều kiện và PI 95% cho một cá thể mới, theo giả định OLS cổ điển. Cả hai được tính từ thiết kế đã tiền xử lý và kết quả OLS trên train. Giao diện chuẩn bị suy luận một lần khi mở. Thay đầu vào chỉ gọi dự đoán và cập nhật khoảng. [Công thức và giới hạn của CI/PI](section-3-3-evaluation.md#khoảng-cho-trung-bình-và-cho-một-cá-thể)
+Sau khi kết nối trở lại, biểu mẫu hiển thị giá trị đã được kernel xác nhận. Xem lại các ô trước khi chọn **Tính lại kết quả**. **Đặt lại** khôi phục ví dụ ban đầu và tính lại. Nếu kernel đã dừng, mở lại Voilà hoặc khởi động lại kernel và chạy lại notebook.
 
-**Phần dư** dùng khối lượng thực trừ khối lượng dự đoán. Giá trị dương tương ứng với dự đoán thấp. **Sai số theo loài** dùng trị tuyệt đối nên biểu thị độ lớn sai lệch. Hộp cho biết khoảng tứ phân vị, vạch giữa là trung vị. Dùng phím mũi tên trong nhóm chọn biểu đồ để chuyển hình. Trên màn hình hẹp, **Xem biểu đồ**, **Đọc kết quả dự đoán** và **Đến nút dự đoán** chuyển tiêu điểm đến đúng vùng theo trạng thái của biểu mẫu. Cả hai hình lấy 69 cá thể test với predictor của chế độ đang chọn. Thay số đo của một cá thể có thể làm đổi dự đoán của cá thể đó, còn các sai số trên tập test cố định vẫn như cũ. Mở **Xem số liệu của biểu đồ** để đọc tần số hoặc các tứ phân vị. [Ảnh và kết quả kiểm thử](ui-audit.md)
+### Hai chế độ
 
-### Sơ đồ đo và cách đọc một điểm
+| | Khoảng cá thể | Benchmark |
+| --- | --- | --- |
+| Predictor | Chọn cấu hình và fit trên 218 cá thể. Hiệu chỉnh bán kính split conformal bằng 55 cá thể riêng. | Mô hình ở mục 3 của notebook, fit trên toàn bộ 273 mẫu train. |
+| Kết quả | Dự đoán điểm và khoảng cho một cá thể ở mục tiêu 90% hoặc 95%. | Dự đoán điểm. Riêng OLS có CI 95% cho trung bình có điều kiện và PI 95% cho cá thể mới theo các giả định OLS cổ điển. |
+| Đối chiếu | Kiểm bao nhiêu khối lượng thật rơi vào khoảng trên 69 ID test. | Đọc MAE, MSE, RMSE, R², CV cố định và nested CV. Bốn CI bootstrap ghép cặp 95% thể hiện độ bất định của ΔMAE so với OLS. |
 
-Ở bản vẽ bên cạnh kết quả, chọn cánh bơi hoặc một kích thước mỏ để chuyển tới ô nhập. Ngược lại, khi chạm, trỏ hoặc đưa tiêu điểm vào ô nhập, sơ đồ tô đậm đường tương ứng và ghi giá trị đang nhập theo mm. Hình toàn thân chỉ vị trí vai và chóp cánh bơi. Hình đầu phóng lớn tách chiều dài dọc sống mỏ lộ ra khỏi chiều sâu theo phương đứng. Viền mắt Adélie, dải cằm Chinstrap và mảng trắng trên đầu cùng màu mỏ Gentoo giúp nhận diện ba loài. Ba hình dùng chung tỷ lệ minh họa quy ước. [Cách hiểu số đo mỏ](https://allisonhorst.github.io/palmerpenguins/) · [Phép đo cánh bơi trong nghiên cứu thực địa](https://polarresearch.net/index.php/polar/article/download/3702/11088/) · [Nhận diện loài, Australian Antarctic Division](https://www.antarctica.gov.au/site/assets/files/45511/aad-penguin-poster.pdf)
+Mặc định, OLS dự đoán **3.571,7 g**, khoảng cá thể mục tiêu 95% **2.935,5–4.208,0 g**. Khối lượng thật của **67/69** cá thể test nằm trong khoảng (97,1%). Mục tiêu bao phủ áp dụng cho nhiều cá thể trao đổi được với mẫu hiệu chỉnh. Mỗi mô hình có bán kính riêng ở từng mức. [Bằng chứng thống kê](comparison.json)
 
-Các đường vector được vẽ riêng cho Lab 01 bằng mã SVG có hỗ trợ của Codex. Tác giả ghi công **Lab 01 Regression** khi dùng lại sơ đồ theo CC BY 4.0. Hình chỉ vị trí đo, không mang thông tin về tỷ lệ cơ thể của cá thể đang dự đoán. Minh họa của Allison Horst là nguồn tham khảo hình thái. Phong cảnh ở đầu trang là ảnh minh họa tạo bằng ImageGen từ phiên bản trước. [SVG gốc](../source/ui/anatomy.svg) · [Giấy phép CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Artwork của Allison Horst](https://allisonhorst.github.io/palmerpenguins/articles/art.html)
+Sửa một cá thể làm kết quả và CSV của cá thể đó chờ tính lại. Biểu đồ kiểm chứng và bảng Benchmark của tập test vẫn xem được. Bộ chọn 90%/95% chỉ hiện trong chế độ **Khoảng cá thể** và nhớ mức đã chọn. Với OLS ở Benchmark, dòng **95% cố định** cho biết mức PI cá thể. Hai tab cần khoảng đã hiệu chỉnh có nút **Chuyển sang Khoảng cá thể** ngay tại chỗ.
 
-Trỏ hoặc chạm một dấu trên biểu đồ, hoặc dùng phím mũi tên trong **Điểm dữ liệu**. Vòng tròn đánh dấu vị trí, nhãn ngắn nhận diện điểm và dòng bên dưới cho biết số liệu. Chẳng hạn, tại **Kiểm chứng khoảng**, chọn một ID có dấu ×. Đối chiếu khối lượng thật, dự đoán và hai cận rồi tìm cùng ID trong bảng. Mở rộng hình để xem rõ hơn và nhấn **Esc** để trở về điểm vừa chọn. Với các đường chồng nhau, danh sách cho phép chọn chính xác từng giá trị. [Điểm nằm ngoài khoảng](figures/application/point-inspector.png) · [Hình mở rộng](figures/application/expanded.png)
+### Đọc các biểu đồ
 
-**Tải CSV** xuất đúng một dòng UTF-8, kèm năm đầu vào, mô hình, protocol, cỡ tập fit, dự đoán, cận và độ rộng theo gram, các metric của predictor và cảnh báo nếu có. Benchmark OLS có hai cột CI cho trung bình bên cạnh PI cá thể. Các trường không có giá trị theo protocol được để trống. Khi sửa đầu vào, phải dự đoán lại để xuất. **Cách đọc kết quả** và trợ giúp dưới từng biểu đồ giải thích thuật ngữ ngay cạnh dữ liệu.
+| Màn | Cách kiểm |
+| --- | --- |
+| Dự đoán cá thể | Xu hướng thay một biến và giữ nguyên bốn biến còn lại. Chấm đặc là loài đang chọn, vòng rỗng là loài khác. Hai nét đứt giới hạn miền số đo quan sát của loài trong tập dùng để fit predictor. Histogram dùng phần dư có dấu bằng thực tế trừ dự đoán. Boxplot theo loài dùng sai số tuyệt đối. Hình thực tế–dự đoán dùng đường y = x. |
+| So sánh mô hình | Năm khoảng dùng chung trục gram. Dấu giữa là dự đoán điểm, độ dài đoạn là độ rộng khoảng. Ở Benchmark, xem hai phía đường ΔMAE = 0 rồi mở bảng năm mô hình. [Benchmark](figures/wildlife/benchmark.webp) |
+| Kiểm chứng khoảng | Chọn một ID có dấu × và đọc số thực, số dự đoán, cận dưới và cận trên. Bộ đọc ngay dưới hình cho biết phần dư và sai số tuyệt đối. Mở chi tiết để xem độ rộng. Với M2 mức 90%, ID 119 có khối lượng 3.325,0 g, dưới cận 3.445,3 g. [ID 119](figures/wildlife/outside.png) |
+| Phương pháp | Đọc nhánh 342 → 273 train + 69 test, rồi 273 → 218 học + 55 hiệu chỉnh. Lần theo đường sai số hiệu chỉnh rồi mở bảy bước, công thức hạng và giả định. Với 55 điểm, mức 90% dùng hạng 51 và mức 95% dùng hạng 54. [Hình phương pháp](figures/wildlife/method.webp) |
 
 ### Demo hai phút
 
-Chạy `python -m source.present` từ thư mục dự án. Mở địa chỉ localhost của Voilà, chờ khối lượng hiện ra và chọn **Toàn màn hình** nếu cần. Có thể dùng cùng kịch bản ở mục 5 của JupyterLab. [Màn hình trình diễn](figures/application/presentation.png)
-
-| Thời gian | Thao tác trực tiếp | Điều cần cho người xem thấy |
+| Thời gian | Thao tác | Kết quả cần đọc |
 | --- | --- | --- |
-| 0:00–0:20 | Chọn **Gentoo · gần trung vị**, chọn đường chiều dài mỏ trên hình rồi bấm **Dự đoán**. | Năm đầu vào thuộc cùng một cá thể train. Đọc khối lượng, hai cận theo gram, số cá thể test trong khoảng và MAE. |
-| 0:20–0:40 | Mở **So sánh mô hình**, giữ mức 95%. | Năm ký hiệu dùng một thước gram cho cùng cá thể. Độ rộng và mức chênh dự đoán điểm trả lời hai câu hỏi khác nhau. |
-| 0:40–1:05 | Chọn M2, 90%, bấm **Dự đoán**, mở **Kiểm chứng khoảng**. Chạm dấu × hoặc chọn ID trong danh sách. Xem lại ở 95%. | Đối chiếu khối lượng thật với hai cận. Từ 7 xuống 1 cá thể ngoài khoảng trên cùng 69 ID khi khoảng rộng thêm 343,9 g. |
-| 1:05–1:25 | Mở **Phương pháp**. Chuyển từ 95% về 90% và bấm **Dự đoán**. | Hạng được chọn đổi từ 54 về 51 trong 55 sai số hiệu chỉnh. Predictor fit trên 218 mẫu. Một tỉ lệ bao phủ trên test mô tả kết quả của cả tập. |
-| 1:25–1:45 | Mở **So sánh mô hình**, chọn Benchmark và bấm **Dự đoán**. | Đường đứng là ΔMAE bằng 0. Cả bốn CI bootstrap ghép cặp đi qua đường này. Các chênh lệch MAE quan sát được chỉ khoảng vài gram. |
-| 1:45–2:00 | Trở về **Dự đoán cá thể**, mở **Thực tế và dự đoán** hoặc **Sai số theo loài**. Tải CSV rồi chọn **Khôi phục mặc định**. | Điểm xa đường chéo giúp giải thích vì sao MAE trung bình có thể che một sai số cá thể lớn. Đối chiếu dự đoán xuất ra với màn hình. |
-
-Ba preset theo loài là hàng đầy đủ gần trung vị nhất theo ba số đo đã chuẩn hóa trong loài. Hai preset còn lại lấy cá thể nhẹ nhất và cánh bơi dài nhất trong các hàng train đầy đủ. Panel **Phương pháp** có đồ thị hạng sai số, quy trình bảy bước và giới hạn trao đổi được. Phần tra cứu ở cuối mỗi màn hình giải nghĩa 18 thuật ngữ. [Ảnh mọi khu vực và bảng nghiệm thu](ui-audit.md)
+| 0:00–0:25 | Từ mặc định, chọn chiều dài mỏ trên hình, gõ **44,7**, bấm **Dự đoán**. | Chú thích và thanh trượt đổi cùng nhau. OLS cho 3.574,2 g và khoảng 2.937,9–4.210,5 g. |
+| 0:25–0:43 | Chọn **Gentoo · gần trung vị**, bấm **Dự đoán**, mở **So sánh mô hình**. | Xem mỏ cam và mảng trắng trên đầu. Đối chiếu năm dự đoán điểm và độ rộng khoảng trên một thước gram. |
+| 0:43–1:08 | Chọn M2, mức 90%, mở **Kiểm chứng khoảng**, chọn ID 119 rồi ghim điểm. Đổi sang 95%. | Ở 90% có 62/69 trong và 7 ngoài. Ở 95% chỉ còn 1 ngoài trên cùng 69 ID. |
+| 1:08–1:27 | Mở **Phương pháp**, đọc ba giai đoạn và điểm phân vị. | Phân biệt 218 mẫu học, 55 mẫu hiệu chỉnh và 69 mẫu test. |
+| 1:27–1:48 | Mở **So sánh mô hình**, chọn **Benchmark**. Mở bảng chỉ số. | Cả bốn CI ghép cặp của ΔMAE đi qua 0. Thử đổi mô hình, bảng vẫn hiện. |
+| 1:48–2:00 | Bấm **Dự đoán**, tải CSV của cấu hình hiện hành rồi **Đặt lại**. | Kiểm tên mô hình, protocol và khối lượng trong CSV. Giao diện trở về Adélie và OLS mặc định. |
 
 ### Ví dụ số để tái lập riêng chế độ benchmark
 
-Chọn **Benchmark · toàn bộ train** và bật **So sánh các mô hình sẵn sàng** để tái hiện các giá trị trong bảng. Bấm **Dự đoán** sau khi đổi cá thể, mô hình, chế độ hoặc mức bao phủ. Đổi biểu đồ, biến hiển thị hoặc bật so sánh cập nhật ngay dự đoán đang xem.
+Chọn **Benchmark** và bật **So sánh các mô hình sẵn sàng** để tái hiện các giá trị trong bảng. Bấm **Dự đoán** sau khi đổi cá thể, mô hình, chế độ hoặc mức bao phủ. Đổi biểu đồ, biến hiển thị hoặc bật so sánh cập nhật ngay dự đoán đang xem.
 
 | Demo | Đầu vào ban đầu | Giá trị ban đầu | Thao tác và giá trị cập nhật |
 | --- | --- | ---: | --- |

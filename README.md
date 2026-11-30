@@ -28,7 +28,15 @@ $labPython = "python"
 .\.venv\Scripts\python.exe -m jupyterlab source/lab01.ipynb
 ```
 
-Trong JupyterLab, chọn kernel Python của môi trường vừa tạo và chạy **Kernel → Restart Kernel and Run All Cells**. Trong VS Code, mở notebook và chọn `.venv\Scripts\python.exe` làm kernel. Ở mục 5, chọn **Cá thể mẫu** hoặc nhập ba số đo, loài và giới tính, rồi bấm **Dự đoán**. Bốn khu vực dùng chung đầu vào và mô hình.
+Trên macOS hoặc Linux, có thể tạo môi trường và mở thẳng bản trình diễn từ thư mục dự án.
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m source.present
+```
+
+Trong JupyterLab, chọn kernel Python của môi trường vừa tạo và chạy **Kernel → Restart Kernel and Run All Cells**. Trong VS Code, mở notebook và chọn `.venv\Scripts\python.exe` làm kernel. Ở mục 5, dùng **Chọn cá thể mẫu** hoặc nhập ba số đo, loài và giới tính, rồi bấm **Dự đoán**. Bốn khu vực dùng chung đầu vào và mô hình.
 
 | Khu vực | Có thể đọc gì? |
 | --- | --- |
@@ -37,7 +45,7 @@ Trong JupyterLab, chọn kernel Python của môi trường vừa tạo và ch�
 | Kiểm chứng khoảng | Cận, dự đoán và khối lượng thật của 69 cá thể. So sánh độ bao phủ và độ rộng ở hai mức 90% và 95%. |
 | Phương pháp | Bảy bước tách tập, fit, hiệu chỉnh và kiểm chứng. Mở bảng để đọc 55 sai số đã xếp hạng. |
 
-**Khôi phục mặc định** đưa toàn bộ ứng dụng về ví dụ OLS ban đầu. Các hình có mô tả và bảng đọc được bằng bàn phím. Giữ `report/comparison.json` trong bản bàn giao để hiện CV và bootstrap đã đối chiếu. [Demo hai phút](report/section-3-4-application.md#demo-hai-phút) · [Ảnh và nghiệm thu](report/ui-audit.md)
+**Đặt lại** đưa toàn bộ ứng dụng về ví dụ OLS ban đầu. Các hình có mô tả và bảng đọc được bằng bàn phím. Giữ `report/comparison.json` trong bản bàn giao để hiện CV và bootstrap đã đối chiếu. [Demo hai phút](report/section-3-4-application.md#demo-hai-phút) · [Ảnh trên trình duyệt](report/wildlife-editorial.md)
 
 ## Trình diễn độc lập
 
@@ -49,7 +57,17 @@ python -m source.present
 
 Mở địa chỉ localhost mà Voilà in ra (mặc định `http://127.0.0.1:8866`). Chờ kết quả OLS đầu tiên rồi chọn **Toàn màn hình** nếu muốn chiếu. Mỗi phiên dùng cùng dữ liệu, mô hình và widget như mục 5 của notebook. Sau khi cài môi trường, ứng dụng chạy ngoại tuyến. Dùng **Ctrl+C** trong terminal để dừng.
 
-Chọn một đường đo trên sơ đồ để sửa số đo tương ứng. Trên biểu đồ, trỏ, chạm hoặc chọn **Điểm dữ liệu** để đọc quan sát. **Mở rộng biểu đồ** giữ điểm đang xem. **Tải CSV** lưu một dòng gồm đầu vào, mô hình, dự đoán, khoảng và kết quả kiểm chứng hiện hành. [Hướng dẫn đọc và xuất kết quả](report/section-3-4-application.md)
+Chọn loài qua ba ảnh nhỏ phía trên tên loài. Chạm vào mỏ hoặc chọn một số đo để xem vị trí trên toàn thân. Tên trường gạch dưới cho biết ô đang điều khiển thước. Có thể gõ hoặc dán 44,7 và 44.7. Cảnh báo về phạm vi quan sát xuất hiện cạnh khối lượng và khoảng. Dùng nút **Chỉnh** trong cảnh báo để trở về ô tương ứng. **Dự đoán** cập nhật khối lượng và đưa tiêu điểm tới kết quả trên điện thoại. Trong chế độ **Khoảng cá thể**, bạn chọn mục tiêu 90% hoặc 95%. Trong **Benchmark**, OLS có PI cá thể cố định 95%, bốn mô hình còn lại trả về dự đoán điểm.
+
+Nếu mất kết nối, kiểm tra lại đầu vào sau khi kernel xác nhận số liệu, rồi chọn **Tính lại kết quả**. Dùng **Đặt lại** nếu muốn trở về cá thể OLS ban đầu.
+
+Trên biểu đồ, chạm, trỏ hoặc chọn **Điểm dữ liệu** để đọc một quan sát. **Ghim điểm** giữ ID khi di chuyển chuột. **Tải CSV** lưu đầu vào, mô hình, dự đoán, khoảng và kết quả kiểm chứng. [Hướng dẫn tương tác](report/section-3-4-application.md) · [Ảnh thực địa, tác giả và giấy phép](report/figures/wildlife/credits.md)
+
+![Giao diện Voilà với ảnh Adélie của Christopher Michel và kết quả OLS mặc định.](report/figures/wildlife/desktop.png)
+
+## Trình diễn trực tuyến
+
+Mở ứng dụng Palmer Penguins trên Render bằng trình duyệt. Gói Free phục vụ tối đa hai phiên cùng lúc và lần mở đầu cần chờ kernel sẵn sàng. [Mở ứng dụng](https://palmer-penguins-lab01.onrender.com/) · [Cấu hình và kết quả kiểm thử](report/render-deployment.md)
 
 ## Phân công mô hình
 

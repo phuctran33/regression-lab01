@@ -16,6 +16,7 @@ from source.analysis.uncertainty import LEVELS, MODULES, fitting_procedure
 from source.modeling import FEATURES, TARGET, load_penguins, split_penguins
 from source.prediction_app import PredictionApp
 from source.prediction_figures import number
+from source.prediction_figures import trend_plot
 
 
 class PredictionEvidenceTests(TestCase):
@@ -58,6 +59,39 @@ class PredictionEvidenceTests(TestCase):
         app.controls["flipper_length_mm"].value += 1
         self.assertNotIn("data:text/csv", app.result.value)
 
+    def test_prediction_is_available_before_its_chart_and_an_edit_retires_both(self):
+        app = self.app
+        wing = app.controls["flipper_length_mm"]
+        app._recent_trends.clear()
+        wing.value = 196
+
+        def edit_during_render(*args, **kwargs):
+            self.assertIn("196.0", unquote(app.result.value))
+            self.assertIn("khối lượng dự đoán", app.result.announcement)
+            self.assertEqual(app.chart.value, b"")
+            self.assertIn("Đang vẽ biểu đồ", app.reading.value)
+            wing.value = 198
+            return trend_plot(*args, **kwargs)
+
+        with patch("source.prediction_app.trend_plot", side_effect=edit_during_render) as draw:
+            app.predict_button.click()
+        draw.assert_called_once()
+        self.assertNotIn("data:text/csv", app.result.value)
+        self.assertEqual(app.chart.value, b"")
+        app.predict_button.click()
+        self.assertIn("198.0", unquote(app.result.value))
+        self.assertIn(f'data-prediction-revision="{app.chart.prediction_revision}"', app.result.value)
+        self.assertTrue(app.chart.value)
+
+    def test_failed_chart_keeps_confirmed_prediction_and_csv(self):
+        app = self.app
+        app._recent_trends.clear()
+        with patch("source.prediction_app.trend_plot", side_effect=ValueError("invalid chart")):
+            app.predict_button.click()
+        self.assertIn("data:text/csv", app.result.value)
+        self.assertIn("Chưa vẽ được biểu đồ", app.reading.value)
+        self.assertEqual(app.chart.value, b"")
+
     def test_inspector_tracks_test_ids_and_calibration_rank_in_both_layouts(self):
         app = self.app
         app.model_picker.value = "M2"
@@ -66,7 +100,14 @@ class PredictionEvidenceTests(TestCase):
         app.section.value = "verify"
         inspection = app.chart.inspection
         expected = ev.test_rows(self.test, app.predictions["conformal", "M2"], app.calibrated["M2"].radii[.9])
-        for (idx, row), (title, detail) in zip(expected.iterrows(), inspection["labels"], strict=True):
+        for (idx, row), (title, detail), reading in zip(
+                expected.iterrows(), inspection["labels"], inspection["observations"], strict=True):
+            self.assertEqual(reading["heading"], f"ID {idx} · {row.species}")
+            self.assertEqual(reading["status"], "Trong khoảng" if row.inside else "Ngoài khoảng")
+            values = dict(reading["values"])
+            for key, value in (("Thực tế", row.actual), ("Dự đoán", row.pred), ("Cận dưới", row.low),
+                               ("Cận trên", row.high), ("Sai số tuyệt đối", abs(row.residual)), ("Phần dư", row.residual)):
+                self.assertEqual(values[key], number(value) + " g")
             self.assertEqual(title, f"M2 · ID {idx} · {row.species}")
             self.assertIn(number(row.actual), detail)
             self.assertIn(number(row.low), detail)
@@ -104,6 +145,97 @@ class PredictionEvidenceTests(TestCase):
         edge = ev.test_rows(pd.DataFrame({TARGET:[90., 110., 110.1]}), [100.]*3, 10.)
         self.assertEqual(edge.inside.tolist(), [True, True, False])
 
+    def test_coverage_inspector_opens_on_the_active_model_and_target(self):
+        app = self.app
+        app.section.value = "verify"
+        app.reliability.value = "width"
+        for name in app.calibrated:
+            app.model_picker.value = name
+            for level in LEVELS:
+                app.level.value = level
+                inspection = app.chart.inspection
+                labels = inspection["labels"]
+                self.assertEqual(len(labels), 2 * len(app.calibrated))
+                selected = inspection["selected"]
+                title, detail = labels[selected]
+                self.assertEqual(title, f"{name} · mục tiêu {level:.0%}")
+                info = app.performance[name, level]
+                self.assertIn(f"Rộng {number(info['width_g'])} g", detail)
+                self.assertIn(f"Ngoài {info['outside']}/{len(app.test)}", detail)
+                for layout in ("wide", "compact"):
+                    self.assertTrue(all(0 < coord < 1 for coord in inspection[layout][selected]))
+
+    def test_trend_uses_the_active_training_sample_and_preserves_predictions(self):
+        app = self.app
+        app.controls["species"].value = "Gentoo"
+        feature = "flipper_length_mm"
+        for mode, support in (("conformal", app.proper), ("full", app.train)):
+            app.protocol.value = mode
+            app.predict_button.click()
+            species_values = support.loc[support.species.eq("Gentoo"), feature].dropna()
+            all_values = support[feature].dropna()
+            self.assertIn(f"Gentoo ({species_values.min():g}–{species_values.max():g} mm)", app.caption.value)
+            training = "tập huấn luyện riêng của mô hình" if mode == "conformal" else "toàn bộ tập huấn luyện"
+            self.assertIn(f"{training} ({len(support)} cá thể) là {all_values.min():g}–{all_values.max():g} mm",
+                          app.caption.value)
+            self.assertIn("giữ cố định các đầu vào còn lại", app.caption.value)
+            self.assertIn(f"quan sát {species_values.min():g}–{species_values.max():g} mm", app.support_note.value)
+            self.assertIn("197 mm", app.support_note.value)
+            self.assertIn("tập huấn luyện riêng" if mode == "conformal" else "toàn bộ tập huấn luyện",
+                          app.support_note.value)
+            limits = app.controls[feature]
+            scenarios = np.linspace(limits.min, limits.max, 100)
+            points = pd.DataFrame([{**app.defaults, "species": "Gentoo", feature: x} for x in scenarios])
+            model = app.models["OLS"] if mode == "full" else app.calibrated["OLS"].predictor
+            estimates = model.predict(points)
+            marks = app.chart.inspection["labels"][1:1+len(scenarios)]
+            for (title, detail), x, prediction in zip(marks, scenarios, estimates, strict=True):
+                self.assertEqual(title, f"OLS · {number(x)} mm")
+                self.assertIn(f"Dự đoán {number(prediction)} g", detail)
+                self.assertEqual("Ngoài khoảng" in detail, not species_values.min() <= x <= species_values.max())
+            observed_ids = {int(title.split(" · ")[1].split()[-1]) for title, _ in app.chart.inspection["labels"]
+                            if title.startswith("Train · ID ")}
+            self.assertEqual(observed_ids, set(all_values.index))
+
+    def test_range_warning_matches_the_result_announcement_and_csv(self):
+        app = self.app
+        app._reset()
+        self.addCleanup(app._reset)
+        wing = app.controls["flipper_length_mm"]
+        bill = app.controls["bill_length_mm"]
+        app.controls["species"].value = "Gentoo"
+        wing.value = 197
+        app._render()
+        warning = app.result.support
+        self.assertIn("Cánh bơi 197 mm nằm ngoài khoảng quan sát của Gentoo", warning["summary"])
+        self.assertIn("203–230 mm", warning["summary"])
+        self.assertIn(warning["summary"], app.result.announcement)
+        uri = re.search(r'href="data:text/csv;charset=utf-8,([^"]+)"', app.result.value)
+        row, = csv.DictReader(StringIO(unquote(uri[1]).lstrip("\ufeff")))
+        self.assertIn(warning["summary"], row["warning"])
+        self.assertFalse(app.predict_button.disabled)
+        bill.value = 37
+        self.assertEqual(set(app.result.support["fields"]), {"flipper_length_mm", "bill_length_mm"})
+        bill.valid = False
+        self.assertTrue(app.predict_button.disabled)
+        self.assertEqual(set(app.result.support["fields"]), {"flipper_length_mm"})
+        app._reset()
+        self.assertEqual(app.result.support, {})
+        self.assertNotIn("ngoài khoảng quan sát", app.result.announcement)
+
+    def test_species_disclosure_counts_held_out_rows_at_each_target(self):
+        app = self.app
+        app.section.value = "verify"
+        app.model_picker.value = "M2"
+        for level in LEVELS:
+            app.level.value = level
+            fold = re.search(r"<details><summary>Theo loài</summary>(.*?)</details>", app.caption.value)[1]
+            _, lo, hi = app.calibrated["M2"].interval(self.test[FEATURES], level)
+            inside = self.test[TARGET].between(lo, hi)
+            for species, group in inside.groupby(self.test.species):
+                label = "Adélie" if species == "Adelie" else species
+                self.assertIn(f"<td>{label}</td><td>{group.sum()}/{len(group)}</td>", fold)
+
     def test_preset_reset_and_navigation_cannot_refit_or_show_stale_data(self):
         app = self.app
         with patch.object(Pipeline, "fit", side_effect=AssertionError("Refit from UI")):
@@ -132,7 +264,7 @@ class PredictionEvidenceTests(TestCase):
             self.assertEqual((app.section.value,app.view.value,app.protocol.value,app.level.value,app.preset.index),
                              ("predict","trend","conformal",.95,0))
             self.assertIn("2.935,5", app.result.announcement)
-            self.assertNotIn("pg-warning", app.result.value)
+            self.assertEqual(app.support_note.value, "")
 
     def test_actual_errors_and_calibration_notes_follow_the_active_fit(self):
         app = self.app
@@ -161,3 +293,38 @@ class PredictionEvidenceTests(TestCase):
         self.assertIn("4/4", app.chart.description)
         self.assertIn("Nested CV",app.caption.value)
         self.assertIsNone(ev.verified_benchmark(self.test.iloc[::-1], {"OLS":app.predictions["full","OLS"]}))
+
+    def test_population_charts_follow_the_fit_even_with_an_unfinished_specimen(self):
+        app = self.app
+        app.protocol.value = "full"
+        app.section.value = "compare"
+        chart = bytes(app.chart.value)
+        self.assertTrue(chart.startswith(b"\x89PNG"))
+        self.assertIn("4/4", app.chart.description)
+        app.controls["bill_length_mm"].valid = False
+        app.model_picker.value = "M2"
+        self.assertEqual(chart, bytes(app.chart.value))
+        self.assertIn("Nested CV", app.caption.value)
+        self.assertNotIn("data:text/csv", app.result.value)
+        app.section.value = "verify"
+        self.assertEqual(app.chart.value, b"")
+        self.assertEqual(app.switch_mode.layout.display, "")
+        app.switch_mode.click()
+        app.level.value = .90
+        self.assertIn("62/69 trong khoảng · 7 ngoài khoảng", app.reading.value)
+        app.level.value = .95
+        self.assertIn("68/69 trong khoảng · 1 ngoài khoảng", app.reading.value)
+        self.assertTrue(app.predict_button.disabled)
+        self.assertFalse(app.rendered)
+
+    def test_decimal_edit_reaches_the_actual_predictor_and_export(self):
+        app = self.app
+        app.controls["bill_length_mm"].value = 44.7
+        app.predict_button.click()
+        uri = re.search(r'href="data:text/csv;charset=utf-8,([^"]+)"', app.result.value)
+        row, = csv.DictReader(StringIO(unquote(unescape(uri[1])).lstrip("\ufeff")))
+        frame = pd.DataFrame([{**app.defaults, "bill_length_mm": 44.7}])
+        point, lower, upper = app.calibrated["OLS"].interval(frame, .95)
+        self.assertEqual(float(row["bill_length_mm"]), 44.7)
+        np.testing.assert_allclose([float(row[k]) for k in ("prediction_g","lower_g","upper_g")],
+                                   [point[0], lower[0], upper[0]])

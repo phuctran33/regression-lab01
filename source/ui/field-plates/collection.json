@@ -1,0 +1,146 @@
+{
+  "Adelie": {
+    "name": "Adélie",
+    "latin": "Pygoscelis adeliae",
+    "place": "Vịnh Hope",
+    "credit": "Godot13",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "url": "https://commons.wikimedia.org/wiki/File:Hope_Bay-2016-Trinity_Peninsula%E2%80%93Ad%C3%A9lie_penguin_(Pygoscelis_adeliae)_02.jpg",
+    "size": [
+      800,
+      533.3
+    ],
+    "eye": [
+      353,
+      168
+    ],
+    "headWidth": 71,
+    "bill": [
+      [
+        382.7,
+        163.7
+      ],
+      [
+        391.6,
+        174.0
+      ],
+      [
+        382.7,
+        177.9
+      ]
+    ],
+    "wing": [
+      [
+        289,
+        231
+      ],
+      [
+        221,
+        325
+      ]
+    ],
+    "extent": [
+      220,
+      144,
+      446,
+      403
+    ]
+  },
+  "Chinstrap": {
+    "name": "Chinstrap",
+    "latin": "Pygoscelis antarcticus",
+    "place": "Đảo Astrolabe",
+    "credit": "Sterling Sheehy",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "url": "https://www.inaturalist.org/photos/248703",
+    "size": [
+      800,
+      1202.1
+    ],
+    "eye": [
+      433,
+      328
+    ],
+    "headWidth": 172,
+    "bill": [
+      [
+        493,
+        340
+      ],
+      [
+        524,
+        377.7
+      ],
+      [
+        493,
+        373.1
+      ]
+    ],
+    "wing": [
+      [
+        450,
+        447
+      ],
+      [
+        518,
+        719
+      ]
+    ],
+    "extent": [
+      240,
+      279,
+      549,
+      847
+    ]
+  },
+  "Gentoo": {
+    "name": "Gentoo",
+    "latin": "Pygoscelis papua",
+    "place": "Nam Georgia và Nam Sandwich",
+    "credit": "Helen Bovill",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "url": "https://www.inaturalist.org/photos/732025624",
+    "size": [
+      800,
+      798.4
+    ],
+    "eye": [
+      442,
+      150
+    ],
+    "headWidth": 198,
+    "bill": [
+      [
+        492,
+        136.6
+      ],
+      [
+        549,
+        149
+      ],
+      [
+        492,
+        160.5
+      ]
+    ],
+    "wing": [
+      [
+        356,
+        278
+      ],
+      [
+        147,
+        409
+      ]
+    ],
+    "extent": [
+      85,
+      106,
+      551,
+      689
+    ]
+  }
+}

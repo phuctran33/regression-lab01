@@ -7,8 +7,10 @@ function render({ model, el }) {
     <div class="pg-plot-stage"><img alt=""><span class="pg-halo" aria-hidden="true"></span>
       <span class="pg-point-tag" aria-hidden="true" hidden></span></div>
     <div class="pg-inspect-tools"><div class="pg-picker-field"><label>Điểm dữ liệu</label><select></select></div>
+      <button type="button" class="pg-pin" aria-pressed="false">Ghim điểm</button>
       <button type="button" class="pg-expand">Mở rộng biểu đồ</button></div>
-    <p class="pg-tip"></p><span class="pg-sr-only" role="status" aria-live="polite"></span>`;
+    <div class="pg-tip"></div><details class="pg-point-detail"><summary>Phần dư, sai số và độ rộng</summary><p></p></details>
+    <span class="pg-sr-only" role="status" aria-live="polite"></span>`;
   const dialog = document.createElement("dialog");
   dialog.className = "pg-chart-dialog";
   dialog.setAttribute("aria-label", "Biểu đồ mở rộng");
@@ -33,7 +35,21 @@ function render({ model, el }) {
   const expand = frame.querySelector(".pg-expand");
   const tip = frame.querySelector(".pg-tip");
   const status = frame.querySelector("[role=status]");
-  let payload, currentBytes, url, positions = [], index = 0;
+  const pin = frame.querySelector(".pg-pin");
+  // Keep a quantity and its unit together in narrow chart readouts.
+  const joinUnits = text => text.replace(/(\d) (g|mm)\b/g, "$1\u00a0$2");
+  let pinned = false;
+  function setPinned(value) {
+    pinned = value;
+    pin.setAttribute("aria-pressed", String(value));
+    pin.textContent = value ? "Bỏ ghim" : "Ghim điểm";
+    tag.hidden = !value;
+  }
+  let payload, currentBytes, url, positions = [], index = 0, lastObservation, contact;
+  let summary;
+  const resultChanges = new MutationObserver(() => {
+    if (model.get("prediction_revision")) update();
+  });
   function locate(i, announce = false, reveal = false) {
     if (!positions.length || !payload.labels[i]) return;
     index = i;
@@ -43,13 +59,39 @@ function render({ model, el }) {
     halo.style.top = (100*y) + "%";
     const [title, detail] = payload.labels[i];
     if (reveal) tag.hidden = false;
-    tag.textContent = title;
+    const observation = payload.observations?.[i];
+    frame.classList.toggle("pg-observation", Boolean(observation));
+    if (observation && observation !== lastObservation) {
+      const heading = document.createElement("b");
+      heading.textContent = observation.heading + " · " + observation.status;
+      const values = document.createElement("dl");
+      for (const [label, value] of observation.values) {
+        const pair = document.createElement("div");
+        const term = document.createElement("dt");
+        const amount = document.createElement("dd");
+        term.textContent = label;
+        amount.textContent = value;
+        pair.append(term, amount);
+        values.append(pair);
+      }
+      tip.replaceChildren(heading, values);
+      const short = document.createElement("small");
+      short.textContent = observation.values.slice(0, 3).map(([k, v]) => k + " " + v).join(" · ")
+        + " · Khoảng " + observation.values[3][1] + " – " + observation.values[4][1];
+      tag.replaceChildren(heading.cloneNode(true), short);
+    } else if (!observation) {
+      tag.textContent = title;
+      tip.textContent = joinUnits(detail);
+    }
+    lastObservation = observation;
     tag.style.left = (100*x) + "%";
     tag.style.top = (100*y) + "%";
     tag.dataset.side = x > .5 ? "left" : "right";
     tag.dataset.below = String(y < .15);
-    tip.textContent = detail;
-    if (announce) status.textContent = title + ". " + detail;
+    const extra = frame.querySelector(".pg-point-detail");
+    extra.hidden = !payload.extra?.[i];
+    extra.querySelector("p").textContent = payload.extra?.[i] || "";
+    if (announce) status.textContent = observation ? observation.heading + ". " + observation.status + ". " + observation.values.map(pair => pair.join(" ")).join(". ") : title + ". " + detail;
   }
   function update() {
     const panel = el.closest(".penguin-panel");
@@ -57,11 +99,20 @@ function render({ model, el }) {
       panel.lang = "vi";
       panel.setAttribute("role", "region");
       panel.setAttribute("aria-label", "Dự đoán khối lượng chim cánh cụt");
+      const current = panel.querySelector(".pg-summary");
+      if (current && current !== summary) {
+        summary = current;
+        resultChanges.disconnect();
+        resultChanges.observe(summary, {childList:true, subtree:true});
+      }
     }
+    const revision = model.get("prediction_revision");
+    const answer = summary?.querySelector(".pg-answer");
     const wide = model.get("value");
-    if (!wide.byteLength && dialog.open) dialog.close();
-    frame.hidden = !wide.byteLength;
-    img.hidden = !wide.byteLength;
+    const visible = wide.byteLength && (!revision || answer?.dataset.predictionRevision === String(revision));
+    if (!visible && dialog.open) dialog.close();
+    frame.hidden = !visible;
+    img.hidden = !visible;
     const compact = stage.clientWidth < 440;
     const layout = compact ? "compact" : "wide";
     img.alt = model.get("description");
@@ -69,8 +120,12 @@ function render({ model, el }) {
     const next = model.get("inspection");
     if (payload !== next) {
       payload = next;
+      contact = null;
+      lastObservation = undefined;
+      setPinned(false);
       index = payload.selected || 0;
-      const options = (payload.labels || []).map(([title], i) => new Option((i+1) + ". " + title, i));
+      const options = (payload.labels || []).map(([title], i) =>
+        new Option((i+1) + ". " + title + (payload.outside?.includes(i) ? " · × Ngoài khoảng" : ""), i));
       picker.replaceChildren(...options);
       tag.hidden = true;
       tip.textContent = status.textContent = "";
@@ -88,23 +143,44 @@ function render({ model, el }) {
     }
     locate(index);
   }
-  function point(event) {
+  function point(event, commit) {
     const box = stage.getBoundingClientRect();
     const px = event.clientX-box.left, py = event.clientY-box.top;
-    let best = -1, distance = event.type === "pointerdown" ? 34 : 23;
+    let best = -1, distance = commit ? 34 : 23;
     positions.forEach(([x,y], i) => {
       const d = Math.hypot(x*box.width-px, y*box.height-py);
       if (d < distance) { best = i; distance = d; }
     });
-    if (best >= 0) locate(best, event.type === "pointerdown", true);
-    else tag.hidden = true;
+    if (best >= 0) {
+      const same = best === index;
+      locate(best, commit, true);
+      if (commit) setPinned(!pinned || !same);
+    } else if (!pinned) tag.hidden = true;
   }
-  stage.addEventListener("pointermove", point);
-  stage.addEventListener("pointerdown", point);
-  stage.addEventListener("pointerleave", () => { tag.hidden = true; });
+  function withinTap(event) {
+    return contact?.id === event.pointerId && Math.hypot(event.clientX-contact.x, event.clientY-contact.y) <= 8;
+  }
+  stage.addEventListener("pointerdown", event => {
+    contact = event.isPrimary && event.button === 0
+      ? {id:event.pointerId, x:event.clientX, y:event.clientY} : null;
+  });
+  stage.addEventListener("pointermove", event => {
+    if (contact && !withinTap(event)) contact = null;
+    if (event.pointerType !== "touch" && !event.buttons && !pinned) point(event, false);
+  });
+  stage.addEventListener("pointerup", event => {
+    if (withinTap(event)) point(event, true);
+    contact = null;
+  });
+  stage.addEventListener("pointercancel", () => { contact = null; });
+  stage.addEventListener("pointerleave", () => {
+    contact = null;
+    if (!pinned) tag.hidden = true;
+  });
+  pin.addEventListener("click", () => setPinned(!pinned));
   picker.addEventListener("change", () => locate(+picker.value, true, true));
   frame.addEventListener("keydown", e => {
-    if (e.key === "Escape") tag.hidden = true;
+    if (e.key === "Escape") setPinned(false);
     else e.stopPropagation();
   });
   expand.addEventListener("click", () => {
@@ -122,10 +198,28 @@ function render({ model, el }) {
     update();
     if (!frame.hidden) expand.focus();
   });
-  const ro = new ResizeObserver(update);
+  let resizeFrame;
+  const ro = new ResizeObserver(() => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(update);
+  });
+  function reset() {
+    if (dialog.open) dialog.close();
+    setPinned(false);
+    frame.querySelector(".pg-point-detail").open = false;
+    locate(payload?.selected || 0);
+  }
   ro.observe(stage);
   model.on("change", update);
+  model.on("change:reset_count", reset);
   update();
-  return () => { ro.disconnect(); model.off("change", update); if (url) URL.revokeObjectURL(url); };
+  return () => {
+    ro.disconnect();
+    resultChanges.disconnect();
+    cancelAnimationFrame(resizeFrame);
+    model.off("change", update);
+    model.off("change:reset_count", reset);
+    if (url) URL.revokeObjectURL(url);
+  };
 }
 export default { render };

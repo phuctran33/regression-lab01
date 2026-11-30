@@ -1,0 +1,141 @@
+{
+  "application_commit": "d437772d111032c1554f5c6e80cd5f051de5389c",
+  "baseline_commit": "31188618c859e895d5ce4081fb7909efab805ecb",
+  "checks_passed": [
+    "shared_data_protocol",
+    "requirements_versions",
+    "m1_cli",
+    "m1_configured",
+    "m2_cli",
+    "m2_configured",
+    "m3_cli",
+    "m3_configured",
+    "m4_cli",
+    "m4_configured",
+    "unit_suite",
+    "shared_ols_baseline",
+    "notebook_and_prediction_app",
+    "five_real_models_in_app"
+  ],
+  "unit_tests": 40,
+  "comparison_json_sha256": "f9bab94b4e82e0cd6a1149ff7c83f42ad6387774b225745efa5830de974cd503",
+  "entry_points": {
+    "voila_chromium": {
+      "engine": "chromium 159.0.8154.6",
+      "passed_states": [
+        "desktop",
+        "invalid",
+        "intervals",
+        "test-intervals",
+        "expanded",
+        "coverage-width",
+        "method",
+        "benchmark",
+        "actual",
+        "species-errors",
+        "mobile",
+        "dark"
+      ],
+      "axe_violations": 0,
+      "axe_manual_rules": [
+        "color-contrast"
+      ]
+    },
+    "jupyterlab_chromium": {
+      "engine": "chromium 159.0.8154.6",
+      "passed_states": [
+        "desktop",
+        "invalid",
+        "intervals",
+        "test-intervals",
+        "expanded",
+        "coverage-width",
+        "method",
+        "benchmark",
+        "actual",
+        "species-errors",
+        "mobile",
+        "dark"
+      ],
+      "axe_violations": 0,
+      "axe_manual_rules": []
+    },
+    "voila_webkit": {
+      "engine": "webkit 18.4",
+      "passed_states": [
+        "desktop",
+        "invalid",
+        "intervals",
+        "test-intervals",
+        "expanded",
+        "coverage-width",
+        "method",
+        "benchmark",
+        "actual",
+        "species-errors",
+        "mobile",
+        "dark"
+      ],
+      "axe_violations": 0,
+      "axe_manual_rules": [
+        "color-contrast"
+      ]
+    },
+    "voila_firefox": {
+      "engine": "firefox 159.0",
+      "interactive_suite": "PASS",
+      "axe_first_view": "70 individual WCAG rules, 0 violations; color-contrast flagged for manual review"
+    }
+  },
+  "science": {
+    "models": [
+      "OLS",
+      "M1",
+      "M2",
+      "M3",
+      "M4"
+    ],
+    "protocols": [
+      "conformal",
+      "benchmark"
+    ],
+    "nominal_coverage": [
+      0.9,
+      0.95
+    ],
+    "train": 273,
+    "proper_train": 218,
+    "calibration": 55,
+    "test": 69
+  },
+  "display": {
+    "widths": [
+      1920,
+      1440,
+      1366,
+      1280,
+      768,
+      430,
+      390,
+      320
+    ],
+    "offline_external_requests": 0,
+    "sampled_text_contrast": {
+      "states": "3 species × 2 framings × 2 viewports",
+      "samples": 390,
+      "minimum_ratio": 5.59,
+      "below_applicable_threshold": 0
+    }
+  },
+  "assistive_technology": {
+    "reader": "Orca 43.1",
+    "browser": "Chromium 156",
+    "bill_entry_mm": 44.7,
+    "spoken_mass_g": 3574.2,
+    "spoken_bounds_g": [
+      2937.9,
+      4210.5
+    ],
+    "escape_return": "Mở rộng biểu đồ"
+  }
+}

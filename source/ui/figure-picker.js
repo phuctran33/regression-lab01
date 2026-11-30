@@ -14,7 +14,13 @@ function render({ model, el }) {
     radio.type = "radio";
     radio.name = name;
     radio.value = value;
-    label.append(radio, document.createTextNode(title));
+    const text = document.createElement("span");
+    text.textContent = title;
+    label.append(radio, text);
+    if (model.get("fullscreen")) {
+      label.dataset.short = {predict:"Dự đoán", compare:"So sánh", verify:"Kiểm chứng", method:"Phương pháp"}[value];
+      radio.setAttribute("aria-label", title);
+    }
     group.append(label);
   }
   group.addEventListener("keydown", (event) => {
@@ -31,17 +37,43 @@ function render({ model, el }) {
   sync();
   el.append(group);
   const abort = new AbortController();
+  let reflow, styleChanges, sizeFrame;
+  if (model.get("fullscreen")) {
+    // Some engines evaluate container queries at the unzoomed width of a notebook output.
+    // The accessible working area is the panel's layout width in local CSS pixels.
+    let panel;
+    const updateSize = () => {
+      const current = el.closest(".penguin-panel");
+      if (!current) return;
+      if (current !== panel) {
+        panel = current;
+        reflow.observe(panel);
+        styleChanges.observe(panel, {attributes: true, attributeFilter: ["style"]});
+      }
+      panel.toggleAttribute("data-compact", panel.clientWidth <= 850);
+    };
+    const scheduleSize = () => {
+      cancelAnimationFrame(sizeFrame);
+      sizeFrame = requestAnimationFrame(updateSize);
+    };
+    reflow = new ResizeObserver(scheduleSize);
+    styleChanges = new MutationObserver(scheduleSize);
+    reflow.observe(el);
+    updateSize();
+  }
   if (model.get("fullscreen") && el.ownerDocument.fullscreenEnabled) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "pg-fullscreen";
-    button.textContent = "Toàn màn hình";
+    button.setAttribute("aria-label", "Toàn màn hình");
+    button.title = "Toàn màn hình";
     const doc = el.ownerDocument;
     let active = false;
     function syncFullscreen() {
       const wasActive = active;
       active = doc.fullscreenElement === el.closest(".penguin-panel");
-      button.textContent = active ? "Thoát toàn màn hình" : "Toàn màn hình";
+      button.title = active ? "Thoát toàn màn hình" : "Toàn màn hình";
+      button.setAttribute("aria-label", button.title);
       if (wasActive && !active) button.focus();
     }
     button.addEventListener("click", async () => {
@@ -55,6 +87,12 @@ function render({ model, el }) {
     doc.addEventListener("fullscreenchange", syncFullscreen, {signal:abort.signal});
     el.append(button);
   }
-  return () => { abort.abort(); model.off("change:value", sync); };
+  return () => {
+    abort.abort();
+    cancelAnimationFrame(sizeFrame);
+    reflow?.disconnect();
+    styleChanges?.disconnect();
+    model.off("change:value", sync);
+  };
 }
 export default { render };

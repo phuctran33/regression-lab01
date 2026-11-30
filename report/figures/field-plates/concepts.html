@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Palmer Penguins · Hai phác thảo</title>
+<style>
+  * {box-sizing:border-box}
+  body {margin:0;color:#edf1eb;background:#17242d;font:16px/1.45 system-ui}
+  nav {display:flex;gap:18px;flex-wrap:wrap;align-items:center;padding:8px 3vw}
+  nav small {margin-left:auto}
+  a {color:inherit}
+  main {position:relative;width:min(100%,170vh);aspect-ratio:16/9;margin:auto}
+  img {display:block;width:100%;height:100%}
+  .hotspot {position:absolute;border:0;background:transparent;cursor:pointer}
+  .hotspot:focus-visible,.hotspot:hover {outline:2px solid #f5ad77;outline-offset:-2px}
+  dialog {border:1px solid #9d8563;background:#172831;color:#fff3df;padding:24px}
+  dialog label,dialog input,dialog select {display:block;margin-block:0 12px;font:inherit}
+  dialog button {padding:7px 14px;font:inherit}
+  dialog::backdrop {background:#10293380}
+</style>
+<nav aria-label="Phác thảo"><a href="?soundings">Ảnh chạng vạng</a><a href="?glacier">Dòng nước</a><small>Bản thử bố cục · số liệu minh họa</small></nav>
+<main><img alt=""></main>
+<dialog aria-label="Thử tương tác"><form method="dialog"><label></label><button>Áp dụng</button></form></dialog>
+<script>
+  const water = new URLSearchParams(location.search).has('glacier');
+  const image = document.querySelector('img');
+  image.src = water ? 'concept-glacier.webp' : 'concept-soundings.webp';
+  image.alt = water ? 'Mẫu vật bơi giữa băng và lề số liệu' : 'Chân dung chim trong ánh chạng vạng và lề số liệu';
+  const fields = water
+    ? [[2, 19, 11, 41, 'Loài'], [65, 68, 28, 5, 'Dài mỏ'], [80, 17, 18, 25, 'Khoảng dự đoán']]
+    : [[4, 36, 23, 31, 'Loài'], [42, 84, 13, 11, 'Dài mỏ'], [65, 45, 30, 10, 'Khoảng dự đoán']];
+  const values = {'Loài':'Adélie', 'Dài mỏ':'44.5', 'Khoảng dự đoán':'2.935,5 – 4.208,0 g'};
+  const dialog = document.querySelector('dialog');
+  for (const [x, y, width, height, title] of fields) {
+    const button = document.createElement('button');
+    button.className = 'hotspot';
+    button.type = 'button';
+    button.setAttribute('aria-label', title);
+    Object.assign(button.style, {left:x+'%', top:y+'%', width:width+'%', height:height+'%'});
+    button.addEventListener('click', () => {
+      const label = dialog.querySelector('label');
+      const field = document.createElement(title === 'Loài' ? 'select' : 'input');
+      if (title === 'Loài') {
+        for (const name of ['Adélie', 'Chinstrap', 'Gentoo']) field.add(new Option(name, name));
+      } else if (title === 'Dài mỏ') {
+        field.type = 'number';
+        field.step = '.1';
+      } else {
+        field.readOnly = true;
+      }
+      field.value = values[title];
+      dialog.querySelector('form').onsubmit = () => { values[title] = field.value; };
+      label.replaceChildren(title, field);
+      dialog.showModal();
+      field.focus();
+    });
+    document.querySelector('main').append(button);
+  }
+</script>
+</html>

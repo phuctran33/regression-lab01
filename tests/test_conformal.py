@@ -101,12 +101,14 @@ class ConformalTests(unittest.TestCase):
         app = PredictionApp({"OLS": model}, train, {})
         field = app.controls["flipper_length_mm"]
 
-        def edit_while_drawing(*args):
+        def edit_while_drawing(*args, **kwargs):
             field.value = field.value + 1
             return b"old image", "old description", "old caption"
 
+        old_value = field.value
         with patch("source.prediction_app.trend_plot", side_effect=edit_while_drawing):
             app.predict_button.click()
+        self.assertEqual(field.value, old_value + 1)
         self.assertFalse(app.rendered)
         self.assertEqual(app.chart.value, b"")
         self.assertIn("Bấm Dự đoán", app.result.value)
