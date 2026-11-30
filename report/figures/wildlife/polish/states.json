@@ -1,0 +1,431 @@
+{
+  "gentoo-390": {
+    "baseline": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "deviceScaleFactor": 1,
+      "scroll": {
+        "x": 0,
+        "y": 0
+      },
+      "panelTop": 0,
+      "section": "predict",
+      "species": "Gentoo",
+      "frame": "body",
+      "activeMeasurement": "flipper_length_mm",
+      "measurements": {
+        "flipper_length_mm": "197",
+        "bill_length_mm": "44,5",
+        "bill_depth_mm": "17,3"
+      },
+      "controls": {
+        "Chọn cá thể mẫu": "Tùy chỉnh",
+        "Loài": "Gentoo",
+        "Giới tính": "Cái",
+        "Mô hình": "OLS · Tuyến tính",
+        "Chế độ": "Khoảng cá thể",
+        "Mức bao phủ": "95%",
+        "Biến trên biểu đồ": "Chiều dài cánh bơi (mm)"
+      },
+      "disclosures": {
+        "Cách đọc kết quả": false,
+        "Phần dư, sai số và độ rộng": false,
+        "Xem số liệu của biểu đồ": false,
+        "Cách đọc xu hướng": false,
+        "Tra cứu thuật ngữ thống kê": false
+      },
+      "predictedMass": "4.753,3 g",
+      "interval": "4.117,0–5.389,6 g",
+      "chart": "Dự đoán theo Chiều dài cánh bơi (mm). Dấu sao ứng với OLS, 4.753,3 g.",
+      "inspectedPoint": "1. OLS · cá thể đang khảo sát",
+      "pinned": false,
+      "dialogOpen": false
+    },
+    "candidate": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "deviceScaleFactor": 1,
+      "scroll": {
+        "x": 0,
+        "y": 0
+      },
+      "panelTop": 0,
+      "section": "predict",
+      "species": "Gentoo",
+      "frame": "body",
+      "activeMeasurement": "flipper_length_mm",
+      "measurements": {
+        "flipper_length_mm": "197",
+        "bill_length_mm": "44,5",
+        "bill_depth_mm": "17,3"
+      },
+      "controls": {
+        "Chọn cá thể mẫu": "Tùy chỉnh",
+        "Loài": "Gentoo",
+        "Giới tính": "Cái",
+        "Mô hình": "OLS · Tuyến tính",
+        "Chế độ": "Khoảng cá thể",
+        "Mức bao phủ": "95%",
+        "Biến trên biểu đồ": "Chiều dài cánh bơi (mm)"
+      },
+      "renderedControls": [
+        "Chọn cá thể mẫu",
+        "Loài",
+        "Giới tính",
+        "Mô hình",
+        "Chế độ",
+        "Mức bao phủ",
+        "Biến trên biểu đồ"
+      ],
+      "protocolIntervalNote": null,
+      "disclosures": {
+        "Cách đọc kết quả": false,
+        "Phạm vi đối chiếu": false,
+        "Phần dư, sai số và độ rộng": false,
+        "Xem số liệu của biểu đồ": false,
+        "Cách đọc xu hướng": false,
+        "Tra cứu thuật ngữ thống kê": false
+      },
+      "predictedMass": "4.753,3 g",
+      "interval": "4.117,0–5.389,6 g",
+      "chart": "Dự đoán theo Chiều dài cánh bơi (mm). Dấu sao ứng với OLS, 4.753,3 g.",
+      "inspectedPoint": "1. OLS · cá thể đang khảo sát",
+      "pinned": false,
+      "dialogOpen": false
+    }
+  },
+  "laptop-1366": {
+    "baseline": {
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "deviceScaleFactor": 1,
+      "scroll": {
+        "x": 0,
+        "y": 0
+      },
+      "panelTop": 0,
+      "section": "predict",
+      "species": "Adelie",
+      "frame": "encounter",
+      "activeMeasurement": "bill_length_mm",
+      "measurements": {
+        "flipper_length_mm": "197",
+        "bill_length_mm": "44,5",
+        "bill_depth_mm": "17,3"
+      },
+      "controls": {
+        "Chọn cá thể mẫu": "Tùy chỉnh",
+        "Loài": "Adelie",
+        "Giới tính": "Cái",
+        "Mô hình": "OLS · Tuyến tính",
+        "Chế độ": "Khoảng cá thể",
+        "Mức bao phủ": "95%",
+        "Biến trên biểu đồ": "Chiều dài cánh bơi (mm)"
+      },
+      "disclosures": {
+        "Cách đọc kết quả": false,
+        "Phần dư, sai số và độ rộng": false,
+        "Xem số liệu của biểu đồ": false,
+        "Cách đọc xu hướng": false,
+        "Tra cứu thuật ngữ thống kê": false
+      },
+      "predictedMass": "3.571,7 g",
+      "interval": "2.935,5–4.208,0 g",
+      "chart": "Dự đoán theo Chiều dài cánh bơi (mm). Dấu sao ứng với OLS, 3.571,7 g.",
+      "inspectedPoint": "1. OLS · cá thể đang khảo sát",
+      "pinned": false,
+      "dialogOpen": false
+    },
+    "candidate": {
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "deviceScaleFactor": 1,
+      "scroll": {
+        "x": 0,
+        "y": 0
+      },
+      "panelTop": 0,
+      "section": "predict",
+      "species": "Adelie",
+      "frame": "encounter",
+      "activeMeasurement": "bill_length_mm",
+      "measurements": {
+        "flipper_length_mm": "197",
+        "bill_length_mm": "44,5",
+        "bill_depth_mm": "17,3"
+      },
+      "controls": {
+        "Chọn cá thể mẫu": "Tùy chỉnh",
+        "Loài": "Adelie",
+        "Giới tính": "Cái",
+        "Mô hình": "OLS · Tuyến tính",
+        "Chế độ": "Khoảng cá thể",
+        "Mức bao phủ": "95%",
+        "Biến trên biểu đồ": "Chiều dài cánh bơi (mm)"
+      },
+      "renderedControls": [
+        "Chọn cá thể mẫu",
+        "Loài",
+        "Giới tính",
+        "Mô hình",
+        "Chế độ",
+        "Mức bao phủ",
+        "Biến trên biểu đồ"
+      ],
+      "protocolIntervalNote": null,
+      "disclosures": {
+        "Cách đọc kết quả": false,
+        "Phần dư, sai số và độ rộng": false,
+        "Xem số liệu của biểu đồ": false,
+        "Cách đọc xu hướng": false,
+        "Tra cứu thuật ngữ thống kê": false
+      },
+      "predictedMass": "3.571,7 g",
+      "interval": "2.935,5–4.208,0 g",
+      "chart": "Dự đoán theo Chiều dài cánh bơi (mm). Dấu sao ứng với OLS, 3.571,7 g.",
+      "inspectedPoint": "1. OLS · cá thể đang khảo sát",
+      "pinned": false,
+      "dialogOpen": false
+    }
+  },
+  "method-1366": {
+    "baseline": {
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "deviceScaleFactor": 1,
+      "scroll": {
+        "x": 0,
+        "y": 0
+      },
+      "panelTop": 0,
+      "section": "method",
+      "species": "Adelie",
+      "frame": "encounter",
+      "activeMeasurement": "bill_length_mm",
+      "measurements": {
+        "flipper_length_mm": "197",
+        "bill_length_mm": "44,5",
+        "bill_depth_mm": "17,3"
+      },
+      "controls": {
+        "Chọn cá thể mẫu": "Tùy chỉnh",
+        "Loài": "Adelie",
+        "Giới tính": "Cái",
+        "Mô hình": "OLS · Tuyến tính",
+        "Chế độ": "Khoảng cá thể",
+        "Mức bao phủ": "95%",
+        "Biến trên biểu đồ": "Chiều dài cánh bơi (mm)"
+      },
+      "disclosures": {
+        "Cách đọc kết quả": false,
+        "Phần dư, sai số và độ rộng": false,
+        "Bảy bước, công thức chọn hạng và giả định": false,
+        "Xem số liệu của biểu đồ": false,
+        "Hiệu chỉnh khoảng": false,
+        "Tra cứu thuật ngữ thống kê": false
+      },
+      "predictedMass": "3.571,7 g",
+      "interval": null,
+      "chart": "OLS · mục tiêu 95%, hạng 54/55, bán kính 636,3 g.",
+      "inspectedPoint": "54. OLS · hạng 54/55",
+      "pinned": false,
+      "dialogOpen": false
+    },
+    "candidate": {
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "deviceScaleFactor": 1,
+      "scroll": {
+        "x": 0,
+        "y": 0
+      },
+      "panelTop": 0,
+      "section": "method",
+      "species": "Adelie",
+      "frame": "encounter",
+      "activeMeasurement": "bill_length_mm",
+      "measurements": {
+        "flipper_length_mm": "197",
+        "bill_length_mm": "44,5",
+        "bill_depth_mm": "17,3"
+      },
+      "controls": {
+        "Chọn cá thể mẫu": "Tùy chỉnh",
+        "Loài": "Adelie",
+        "Giới tính": "Cái",
+        "Mô hình": "OLS · Tuyến tính",
+        "Chế độ": "Khoảng cá thể",
+        "Mức bao phủ": "95%",
+        "Biến trên biểu đồ": "Chiều dài cánh bơi (mm)"
+      },
+      "renderedControls": [
+        "Mô hình",
+        "Chế độ",
+        "Mức bao phủ"
+      ],
+      "protocolIntervalNote": null,
+      "disclosures": {
+        "Cách đọc kết quả": false,
+        "Phần dư, sai số và độ rộng": false,
+        "Bảy bước, công thức chọn hạng và giả định": false,
+        "Xem số liệu của biểu đồ": false,
+        "Hiệu chỉnh khoảng": false,
+        "Tra cứu thuật ngữ thống kê": false
+      },
+      "predictedMass": "3.571,7 g",
+      "interval": null,
+      "chart": "OLS · mục tiêu 95%, hạng 54/55, bán kính 636,3 g.",
+      "inspectedPoint": "54. OLS · hạng 54/55",
+      "pinned": false,
+      "dialogOpen": false
+    }
+  },
+  "trend-1366": {
+    "baseline": {
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "state": {
+        "framing": "encounter",
+        "species": "Gentoo",
+        "fields": {
+          "flipper_length_mm": "197",
+          "bill_length_mm": "44,5",
+          "bill_depth_mm": "17,3"
+        },
+        "selects": {
+          "Chọn cá thể mẫu": "Tùy chỉnh",
+          "Loài": "Gentoo",
+          "Giới tính": "Cái",
+          "Mô hình": "OLS · Tuyến tính",
+          "Chế độ": "Khoảng cá thể",
+          "Mức bao phủ": "95%",
+          "Biến trên biểu đồ": "Chiều dài cánh bơi (mm)"
+        },
+        "checked": [
+          "predict",
+          "trend",
+          "individual"
+        ],
+        "open": [],
+        "pinned": "false",
+        "plot": "Dự đoán theo Chiều dài cánh bơi (mm). Dấu sao ứng với OLS, 4.753,3 g.",
+        "scroll": 0
+      }
+    },
+    "candidate": {
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "state": {
+        "framing": "encounter",
+        "species": "Gentoo",
+        "fields": {
+          "flipper_length_mm": "197",
+          "bill_length_mm": "44,5",
+          "bill_depth_mm": "17,3"
+        },
+        "selects": {
+          "Chọn cá thể mẫu": "Tùy chỉnh",
+          "Loài": "Gentoo",
+          "Giới tính": "Cái",
+          "Mô hình": "OLS · Tuyến tính",
+          "Chế độ": "Khoảng cá thể",
+          "Mức bao phủ": "95%",
+          "Biến trên biểu đồ": "Chiều dài cánh bơi (mm)"
+        },
+        "checked": [
+          "predict",
+          "trend",
+          "individual"
+        ],
+        "open": [],
+        "pinned": "false",
+        "plot": "Dự đoán theo Chiều dài cánh bơi (mm). Dấu sao ứng với OLS, 4.753,3 g.",
+        "scroll": 0
+      }
+    }
+  },
+  "coverage-1366": {
+    "baseline": {
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "state": {
+        "framing": "encounter",
+        "species": "Gentoo",
+        "fields": {
+          "flipper_length_mm": "197",
+          "bill_length_mm": "44,5",
+          "bill_depth_mm": "17,3"
+        },
+        "selects": {
+          "Chọn cá thể mẫu": "Tùy chỉnh",
+          "Loài": "Gentoo",
+          "Giới tính": "Cái",
+          "Mô hình": "OLS · Tuyến tính",
+          "Chế độ": "Khoảng cá thể",
+          "Mức bao phủ": "95%",
+          "Biến trên biểu đồ": "Chiều dài cánh bơi (mm)"
+        },
+        "checked": [
+          "verify",
+          "trend",
+          "width"
+        ],
+        "open": [],
+        "pinned": "false",
+        "plot": "OLS: từ 90% lên 95%, khoảng rộng thêm 107,7 g. Số cá thể ngoài khoảng lần lượt là 3 và 2 trên 69 mẫu.",
+        "scroll": 0
+      }
+    },
+    "candidate": {
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "state": {
+        "framing": "encounter",
+        "species": "Gentoo",
+        "fields": {
+          "flipper_length_mm": "197",
+          "bill_length_mm": "44,5",
+          "bill_depth_mm": "17,3"
+        },
+        "selects": {
+          "Chọn cá thể mẫu": "Tùy chỉnh",
+          "Loài": "Gentoo",
+          "Giới tính": "Cái",
+          "Mô hình": "OLS · Tuyến tính",
+          "Chế độ": "Khoảng cá thể",
+          "Mức bao phủ": "95%",
+          "Biến trên biểu đồ": "Chiều dài cánh bơi (mm)"
+        },
+        "checked": [
+          "verify",
+          "trend",
+          "width"
+        ],
+        "open": [],
+        "pinned": "false",
+        "plot": "OLS: từ 90% lên 95%, khoảng rộng thêm 107,7 g. Số cá thể ngoài khoảng lần lượt là 3 và 2 trên 69 mẫu.",
+        "scroll": 0
+      }
+    }
+  }
+}

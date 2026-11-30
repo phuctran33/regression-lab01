@@ -143,6 +143,10 @@ class PredictionEvidenceTests(TestCase):
             self.assertIn(f"Gentoo ({species_values.min():g}–{species_values.max():g} mm)", app.caption.value)
             self.assertIn(f"toàn tập huấn luyện là {all_values.min():g}–{all_values.max():g} mm", app.caption.value)
             self.assertIn("giữ cố định các đầu vào còn lại", app.caption.value)
+            self.assertIn(f"quan sát {species_values.min():g}–{species_values.max():g} mm", app.support_note.value)
+            self.assertIn("197 mm", app.support_note.value)
+            self.assertIn("tập huấn luyện riêng" if mode == "conformal" else "toàn bộ tập huấn luyện",
+                          app.support_note.value)
             limits = app.controls[feature]
             scenarios = np.linspace(limits.min, limits.max, 100)
             points = pd.DataFrame([{**app.defaults, "species": "Gentoo", feature: x} for x in scenarios])
@@ -198,7 +202,7 @@ class PredictionEvidenceTests(TestCase):
             self.assertEqual((app.section.value,app.view.value,app.protocol.value,app.level.value,app.preset.index),
                              ("predict","trend","conformal",.95,0))
             self.assertIn("2.935,5", app.result.announcement)
-            self.assertNotIn("pg-warning", app.result.value)
+            self.assertEqual(app.support_note.value, "")
 
     def test_actual_errors_and_calibration_notes_follow_the_active_fit(self):
         app = self.app

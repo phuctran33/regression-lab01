@@ -105,7 +105,7 @@ Từ **Kiểm chứng khoảng**, người xem có thể đọc loài, khối l�
 ![Dải khoảng dự đoán trên 69 cá thể.](figures/wildlife/outside.png)
 *M2 ở mức 90%. Bảy dấu × nằm ngoài dải khi sắp xếp 69 cá thể test theo dự đoán tăng dần.*
 
-Thanh trượt và ô nhập số dùng giới hạn của train. Histogram thể hiện phần dư có dấu (thực tế trừ dự đoán). Boxplot so sánh độ lớn sai số theo loài. Đồ thị thực tế so với dự đoán dùng đường tham chiếu y = x. Ba hình và các bảng đi kèm dùng cùng 69 cá thể test và đúng predictor của chế độ đang chọn. Nếu một số đo ngoài miền train của loài, giao diện ghi tên số đo cần thận trọng. Tổ hợp đầu vào vẫn có thể hiếm ngay cả khi từng số đo nằm trong miền. Xem [kịch bản demo và cách đọc kết quả](section-3-4-application.md).
+Thanh trượt và ô nhập số dùng giới hạn của train. Trên biểu đồ xu hướng, cặp nét đứt đánh dấu hai biên số đo của loài trong tập dùng để fit. Cảnh báo ghi giá trị đang nhập và hai biên quan sát, bấm vào số đo để sửa. Tổ hợp đầu vào vẫn có thể hiếm ngay cả khi từng số đo nằm trong miền. Histogram dùng phần dư bằng thực tế trừ dự đoán. Boxplot so sánh sai số tuyệt đối theo loài. Đồ thị thực tế–dự đoán dùng đường y = x. Ba hình và các bảng sai số dùng cùng 69 cá thể test và predictor của chế độ đang chọn. [Kịch bản demo và cách đọc kết quả](section-3-4-application.md)
 
 ## Kết luận
 

@@ -10,9 +10,9 @@ Chạy `python -m source.present` trong môi trường đã cài requirements r�
 4. Mở **Xem biểu đồ**, chọn điểm, trỏ hoặc chạm vào dấu để xem thông tin. **Ghim điểm** giữ quan sát khi di chuyển chuột. **Mở rộng biểu đồ** giữ ID đã chọn. Nhấn **Esc** để quay về nút mở hình. Các bảng có thể cuộn bằng bàn phím.
 5. **Tải CSV** xuất một bản ghi UTF-8 chứa năm đầu vào, predictor, chế độ, số mẫu fit, kết quả, hai cận và các metric phù hợp. **Đặt lại** đưa toàn bộ ứng dụng về ví dụ OLS mặc định. [Màn hình laptop](figures/wildlife/desktop.png) · [Màn hình điện thoại](figures/wildlife/mobile.webp)
 
-Ba tấm ảnh thực địa ghi tên loài, địa điểm và tác giả. Các mốc trên ảnh chỉ vị trí giải phẫu. Số mm lấy từ ô nhập, còn khối lượng và khoảng xuất phát từ mô hình. [Nguồn ảnh và giấy phép](figures/wildlife/credits.md)
+Ba tấm ảnh thực địa ghi tên loài, địa điểm và tác giả. Các mốc trên ảnh chỉ vị trí giải phẫu. Số mm lấy từ ô nhập, còn khối lượng và khoảng xuất phát từ mô hình. Trên điện thoại, khi xem toàn thân, tiêu đề và credit có chỗ riêng để đầu, chân và đường đo đều nhìn rõ. [Nguồn ảnh và giấy phép](figures/wildlife/credits.md)
 
-Gõ hoặc dán `44,7` hay `44.7` đều cho 44,7 mm. Ô sai giữ nguyên nội dung và báo lỗi tại chỗ. Giá trị phải nằm trong miền train và theo bước của trường. Một số đo hợp lệ nhưng nằm ngoài miền train riêng của loài vẫn có thể dự đoán, kèm cảnh báo. Các khoảng theo từng biến chưa đủ để kết luận một tổ hợp đầu vào là phổ biến.
+Gõ hoặc dán `44,7` hay `44.7` đều cho 44,7 mm. Ô sai giữ nguyên nội dung và báo lỗi tại chỗ. Giá trị phải nằm trong miền train và theo bước của trường. Ví dụ, với Gentoo ở chế độ **Khoảng cá thể**, cánh bơi 197 mm nằm ngoài dải 203–230 mm quan sát trên tập huấn luyện riêng. Bấm tên số đo trong cảnh báo để trở về đúng ô. Bấm **Phạm vi đối chiếu** để xem tập và số cá thể của loài. Các biên theo từng biến chưa đủ để kết luận một tổ hợp đầu vào là phổ biến.
 
 ### Hai chế độ
 
@@ -24,13 +24,13 @@ Gõ hoặc dán `44,7` hay `44.7` đều cho 44,7 mm. Ô sai giữ nguyên nội
 
 Mặc định, OLS dự đoán **3.571,7 g**, khoảng cá thể mục tiêu 95% **2.935,5–4.208,0 g**. Khối lượng thật của **67/69** cá thể test nằm trong khoảng (97,1%). Mục tiêu bao phủ áp dụng cho nhiều cá thể trao đổi được với mẫu hiệu chỉnh. Mỗi mô hình có bán kính riêng ở từng mức. [Bằng chứng thống kê](comparison.json)
 
-Sửa một cá thể làm kết quả và CSV của cá thể đó chờ tính lại. Biểu đồ kiểm chứng và bảng Benchmark của tập test vẫn xem được. Ở Benchmark, hai tab cần khoảng đã hiệu chỉnh có nút **Chuyển sang Khoảng cá thể** ngay tại chỗ.
+Sửa một cá thể làm kết quả và CSV của cá thể đó chờ tính lại. Biểu đồ kiểm chứng và bảng Benchmark của tập test vẫn xem được. Bộ chọn 90%/95% chỉ hiện trong chế độ **Khoảng cá thể** và nhớ mức đã chọn. Với OLS ở Benchmark, dòng **95% cố định** cho biết mức PI cá thể. Hai tab cần khoảng đã hiệu chỉnh có nút **Chuyển sang Khoảng cá thể** ngay tại chỗ.
 
 ### Đọc các biểu đồ
 
 | Màn | Cách kiểm |
 | --- | --- |
-| Dự đoán cá thể | Xu hướng thay một biến và giữ nguyên bốn biến còn lại. Các chấm nền thuộc train. Histogram dùng phần dư có dấu bằng thực tế trừ dự đoán. Boxplot theo loài dùng sai số tuyệt đối. Hình thực tế–dự đoán dùng đường y = x. |
+| Dự đoán cá thể | Xu hướng thay một biến và giữ nguyên bốn biến còn lại. Chấm đặc là loài đang chọn, vòng rỗng là loài khác. Hai nét đứt giới hạn miền số đo quan sát của loài trong tập dùng để fit predictor. Histogram dùng phần dư có dấu bằng thực tế trừ dự đoán. Boxplot theo loài dùng sai số tuyệt đối. Hình thực tế–dự đoán dùng đường y = x. |
 | So sánh mô hình | Năm khoảng dùng chung trục gram. Dấu giữa là dự đoán điểm, độ dài đoạn là độ rộng khoảng. Ở Benchmark, xem hai phía đường ΔMAE = 0 rồi mở bảng năm mô hình. [Benchmark](figures/wildlife/benchmark.webp) |
 | Kiểm chứng khoảng | Chọn một ID có dấu × và đọc số thực, số dự đoán, cận dưới và cận trên. Bộ đọc ngay dưới hình cho biết phần dư và sai số tuyệt đối. Mở chi tiết để xem độ rộng. Với M2 mức 90%, ID 119 có khối lượng 3.325,0 g, dưới cận 3.445,3 g. [ID 119](figures/wildlife/outside.png) |
 | Phương pháp | Đọc nhánh 342 → 273 train + 69 test, rồi 273 → 218 học + 55 hiệu chỉnh. Lần theo đường sai số hiệu chỉnh rồi mở bảy bước, công thức hạng và giả định. Với 55 điểm, mức 90% dùng hạng 51 và mức 95% dùng hạng 54. [Hình phương pháp](figures/wildlife/method.webp) |
