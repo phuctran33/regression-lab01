@@ -9,10 +9,16 @@ async function render({ model, el }) {
   const pendingInputs = new Map();
   let queuedPrediction = false, enabling;
   const panel = () => el.closest(".pg-summary")?.closest(".penguin-panel");
-  let connection = "ready";
+  let connection = "ready", request = null, recoveryTimer, waitTimer;
+  const available = () => connection === "ready" || connection === "recovered";
   const waitingForInputs = () => pendingInputs.size || panel()?.querySelector("[data-syncing]");
+  function stopWaiting() {
+    clearTimeout(waitTimer);
+    enabling?.disconnect();
+    enabling = null;
+  }
   function forwardPrediction() {
-    if (!queuedPrediction || waitingForInputs() || connection === "lost" || connection === "ended") return;
+    if (!queuedPrediction || waitingForInputs() || !available()) return;
     const button = panel()?.querySelector(".pg-predict");
     if (!button) return;
     if (button.disabled) {
@@ -23,15 +29,20 @@ async function render({ model, el }) {
       return;
     }
     queuedPrediction = false;
-    enabling?.disconnect();
-    enabling = null;
+    stopWaiting();
     button.click();
   }
   el.ownerDocument.addEventListener("pg-measurement-applied", event => {
     if (panel()?.contains(event.target)) acknowledgeInputs();
   }, {signal:abort.signal});
-  // A rapid return to the previous selection also needs an acknowledgment. Use the
-  // native dropdown's index patch and idle callback, just like the measurement widget.
+  el.ownerDocument.addEventListener("pg-measurement-input", event => {
+    if (!panel()?.contains(event.target)) return;
+    const {key, value} = event.detail;
+    pendingInputs.set(key, value);
+    acknowledgeInputs();
+  }, {signal:abort.signal});
+  // Send directly on the shell channel, like measurements. A missing idle reply
+  // must not leave a second native index patch buffered behind it.
   const selectIds = Object.entries(model.get("select_ids") || {});
   const selects = new Map(await Promise.all(selectIds.map(async ([label, id]) =>
     [label, await model.widget_manager.get_model(id)])));
@@ -40,12 +51,15 @@ async function render({ model, el }) {
     const select = event.target;
     if (!select.matches("select") || !panel()?.contains(select)) return;
     const control = selects.get(select.labels?.[0]?.textContent.trim());
-    if (!control || control.get("index") === select.selectedIndex) return;
-    const revision = (selectEdits.get(select) || 0) + 1;
+    if (!control) return;
+    event.stopPropagation();
+    if (!available() || control.get("index") === select.selectedIndex) return;
+    const revision = Symbol();
     selectEdits.set(select, revision);
     select.dataset.syncing = "";
-    control.set("index", select.selectedIndex);
-    control.save_changes({iopub:{status(reply) {
+    const index = select.selectedIndex;
+    control.set_state({index});
+    control.comm.send({method:"update", state:{index}, buffer_paths:[]}, {iopub:{status(reply) {
       if (reply.content.execution_state !== "idle" || selectEdits.get(select) !== revision) return;
       delete select.dataset.syncing;
       acknowledgeInputs();
@@ -57,10 +71,12 @@ async function render({ model, el }) {
       if (applied[key] === value) pendingInputs.delete(key);
     }
     forwardPrediction();
+    updateSupport();
   }
   el.ownerDocument.addEventListener("input", event => {
     if (!panel()?.contains(event.target)) return;
     queuedPrediction = false;
+    stopWaiting();
     const select = event.target.closest(".pg-form select,.pg-command select");
     if (select) {
       const label = select.labels?.[0]?.textContent.trim();
@@ -69,10 +85,7 @@ async function render({ model, el }) {
         if (select.selectedIndex === 0) return;
       }
       if (label) pendingInputs.set(label, select.value);
-    } else if (event.target.matches(".pg-measure input")) {
-      const key = event.target.closest("[data-field]").dataset.field;
-      const raw = event.target.value.trim();
-      pendingInputs.set(key, raw ? Number(raw.replace(",", ".")) : null);
+      updateSupport();
     }
   }, {capture:true, signal:abort.signal});
   el.ownerDocument.addEventListener("click", event => {
@@ -80,15 +93,27 @@ async function render({ model, el }) {
     if (!group?.contains(event.target)) return;
     if (event.target.closest(".pg-reset")) {
       queuedPrediction = false;
-      pendingInputs.clear();
+      stopWaiting();
+      if (!available() || connection === "recovered" || waitingForInputs()) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (available()) requestInputs(true);
+        return;
+      }
     }
     if (!event.target.closest(".pg-predict")) return;
     queuedPrediction = false;
     acknowledgeInputs();
-    if (!waitingForInputs() && connection !== "lost" && connection !== "ended") return;
+    if (!waitingForInputs() && available()) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    queuedPrediction = connection !== "lost" && connection !== "ended";
+    queuedPrediction = available();
+    if (queuedPrediction) {
+      stopWaiting();
+      waitTimer = setTimeout(() => {
+        if (queuedPrediction && available()) requestInputs(false);
+      }, 5000);
+    }
   }, {capture:true, signal:abort.signal});
   model.on("change:applied_inputs", acknowledgeInputs);
   function invalidateResult(event) {
@@ -142,7 +167,9 @@ async function render({ model, el }) {
   status.className = "pg-sr-only";
   status.setAttribute("role", "status");
   status.setAttribute("aria-atomic", "true");
-  el.append(output, status);
+  const descriptions = document.createElement("div");
+  descriptions.className = "pg-sr-only";
+  el.append(output, status, descriptions);
   output.addEventListener("click", (event) => {
     const editField = event.target.closest("[data-edit-field]")?.dataset.editField;
     const toggle = event.target.closest(".pg-settings-toggle");
@@ -188,9 +215,9 @@ async function render({ model, el }) {
     const wasOpen = output.querySelector("details")?.open;
     output.innerHTML = model.get("value");
     const exportLink = output.querySelector(".pg-export");
-    if (exportLink && pendingInputs.size) {
+    if (exportLink && waitingForInputs()) {
       const snapshot = JSON.parse(exportLink.dataset.inputs || "{}");
-      if ([...pendingInputs].some(([key, value]) => snapshot[key] !== value)) {
+      if (panel()?.querySelector("[data-syncing]") || [...pendingInputs].some(([key, value]) => snapshot[key] !== value)) {
         showNotice("Khối lượng dự đoán", "Số liệu cá thể đã đổi. Bấm Dự đoán để cập nhật.");
         return;
       }
@@ -198,8 +225,83 @@ async function render({ model, el }) {
     connectSettings(output.querySelector(".pg-settings-toggle"));
     const details = output.querySelector("details");
     if (details && wasOpen) details.open = true;
+    updateSupport();
   }
-  function announce() { if (connection === "ready") status.textContent = model.get("announcement"); }
+  let warningKey = "", warningTimer;
+  function updateSupport() {
+    const group = panel();
+    if (!group) return;
+    const support = available() && !pendingInputs.size ? model.get("support") : {};
+    const fields = support.fields || {};
+    const summary = output.querySelector(".pg-answer, .pg-notice");
+    const previous = summary?.querySelector(".pg-support-summary");
+    const same = previous && previous.querySelector("p").textContent === support.summary &&
+      [...previous.querySelectorAll("button")].map(button => button.dataset.editField).join() === Object.keys(fields).join();
+    if (!same) {
+      previous?.remove();
+      insertSupport(summary, support, fields);
+    }
+    for (const input of group.querySelectorAll(".pg-measure input")) {
+      const key = input.closest("[data-field]").dataset.field;
+      const id = settingsId + "-support-" + key;
+      const ids = (input.getAttribute("aria-describedby") || "").split(/\s+/).filter(v => v && v !== id);
+      if (fields[key]) ids.push(id);
+      if (ids.length) input.setAttribute("aria-describedby", ids.join(" "));
+      else input.removeAttribute("aria-describedby");
+    }
+    descriptions.replaceChildren(...Object.entries(fields).map(([key, field]) => {
+      const text = document.createElement("span");
+      text.id = settingsId + "-support-" + key;
+      text.textContent = field.text;
+      return text;
+    }));
+  }
+  function insertSupport(summary, support, fields) {
+    if (support.summary && summary && connection === "ready") {
+      const warning = document.createElement("div"), text = document.createElement("p");
+      warning.className = "pg-support-summary";
+      text.textContent = support.summary;
+      warning.append(text);
+      for (const [key, field] of Object.entries(fields)) {
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.dataset.editField = key;
+        edit.textContent = "Chỉnh " + field.label.toLowerCase();
+        warning.append(edit);
+      }
+      const reading = summary.querySelector(".pg-reading");
+      summary.insertBefore(warning, reading);
+    }
+  }
+  function speak(message) {
+    if (status.textContent !== message) status.textContent = message;
+  }
+  function supportChanged() {
+    updateSupport();
+    if (connection !== "ready") return;
+    const support = model.get("support");
+    // Changes within the same range condition remain available at the field,
+    // without repeating a warning for every digit the user types.
+    const key = support.summary ? JSON.stringify([support.species, support.sample,
+      Object.entries(support.fields).map(([name, field]) => [name, field.range])]) : "";
+    if (key === warningKey) return;
+    warningKey = key;
+    clearTimeout(warningTimer);
+    warningTimer = setTimeout(() => {
+      const current = model.get("support");
+      if (pendingInputs.size) return;
+      const invalid = panel()?.querySelector('.pg-measure input[aria-invalid="true"]');
+      speak(current.summary || (invalid ? "Kiểm tra ô số đo đang báo lỗi." :
+        "Các số đo hợp lệ hiện không có cảnh báo ngoài phạm vi."));
+    }, 500);
+  }
+  function announce() {
+    if (connection !== "ready" || !output.querySelector(".pg-answer")) return;
+    const announcement = model.get("announcement");
+    if (!announcement.includes("khối lượng dự đoán")) return;
+    clearTimeout(warningTimer);
+    speak(announcement);
+  }
   function closeDetails() {
     for (const details of output.querySelectorAll("details[open]")) details.open = false;
   }
@@ -223,7 +325,60 @@ async function render({ model, el }) {
       notice.append(retry);
     }
     output.replaceChildren(notice);
-    status.textContent = message;
+    if (connection === "ready") updateSupport();
+    speak(message);
+  }
+  const standalone = Boolean(el.ownerDocument.body.dataset.voila);
+  function lockInputs(lock) {
+    for (const part of panel()?.querySelectorAll(".pg-form, .pg-command, .pg-atlas, .pg-switch") || []) {
+      part.inert = lock;
+    }
+  }
+  function restart(message) {
+    connection = "ended";
+    request = null;
+    clearTimeout(recoveryTimer);
+    lockInputs(true);
+    updateSupport();
+    showNotice("Kết nối mô hình", message + (standalone ? "" : " Khởi động lại kernel và chạy lại các ô trong notebook."),
+      standalone ? "Mở lại ứng dụng" : null, () => location.reload());
+  }
+  function requestInputs(reset) {
+    stopWaiting();
+    clearTimeout(warningTimer);
+    clearTimeout(recoveryTimer);
+    queuedPrediction = false;
+    connection = "reconciling";
+    lockInputs(true);
+    updateSupport();
+    showNotice("Kết nối mô hình", reset ? "Đang đặt lại số đo." : "Đang xác nhận số đo với kernel.");
+    request = crypto.getRandomValues(new Uint32Array(4)).join("-");
+    model.send({reconcile:request, reset});
+    recoveryTimer = setTimeout(() => restart("Kernel chưa xác nhận số đo. Cần mở lại phiên."), 12000);
+  }
+  async function reconciled(message) {
+    if (!request || message.reconciled !== request) return;
+    await Promise.all([...selects.values()].map(control => control.state_change));
+    if (message.reconciled !== request || connection !== "reconciling") return;
+    clearTimeout(recoveryTimer);
+    request = null;
+    pendingInputs.clear();
+    for (const select of panel()?.querySelectorAll("select[data-syncing]") || []) {
+      selectEdits.delete(select);
+      delete select.dataset.syncing;
+    }
+    for (const measurement of panel()?.querySelectorAll(".pg-measure") || []) {
+      measurement.dispatchEvent(new CustomEvent("pg-reconciled-measurement", {detail:message.inputs[measurement.dataset.field]}));
+    }
+    lockInputs(false);
+    if (message.reset) {
+      connection = "ready";
+      complete();
+    } else {
+      connection = "recovered";
+      showNotice("Kết nối mô hình", "Đã xác nhận đầu vào với kernel. Biểu mẫu hiển thị các giá trị kernel đã nhận.",
+        "Tính lại kết quả", () => panel()?.querySelector(".pg-predict")?.click());
+    }
   }
   function updateConnection() {
     const ended = kernel.isDisposed || ["dead", "restarting", "autorestarting"].includes(kernel.status);
@@ -232,22 +387,22 @@ async function render({ model, el }) {
     if (interrupted) {
       const state = ended ? "ended" : "lost";
       if (connection === state) return;
+      if (ended) {
+        restart("Phiên mô hình đã dừng.");
+        return;
+      }
       connection = state;
       queuedPrediction = false;
-      const standalone = Boolean(el.ownerDocument.body.dataset.voila);
-      const message = ended ? "Phiên mô hình đã dừng." : "Mất kết nối với kernel. Đang thử kết nối lại.";
-      showNotice("Kết nối mô hình", message + (ended && !standalone ? " Khởi động lại kernel và chạy lại các ô trong notebook." : ""),
+      request = null;
+      stopWaiting();
+      clearTimeout(warningTimer);
+      clearTimeout(recoveryTimer);
+      updateSupport();
+      lockInputs(true);
+      showNotice("Kết nối mô hình", "Mất kết nối với kernel. Đang thử kết nối lại.",
         standalone ? "Mở lại ứng dụng" : null, () => location.reload());
     } else if (connection === "lost") {
-      connection = "recovered";
-      showNotice("Kết nối mô hình", "Đã kết nối lại. Tính lại dự đoán từ số liệu hiện tại.",
-        "Tính lại kết quả", () => panel()?.querySelector(".pg-predict")?.click());
-    } else {
-      return;
-    }
-    const group = panel();
-    for (const part of group?.querySelectorAll(".pg-form, .pg-command, .pg-atlas") || []) {
-      part.inert = interrupted;
+      requestInputs(false);
     }
   }
   function complete() {
@@ -265,6 +420,8 @@ async function render({ model, el }) {
   if (kernel && (kernel.isDisposed || kernel.connectionStatus !== "connected")) updateConnection();
   model.on("change:value", show);
   model.on("change:announcement", announce);
+  model.on("change:support", supportChanged);
+  model.on("msg:custom", reconciled);
   model.on("change:completed", complete);
   model.on("change:reset_count", closeDetails);
   show();
@@ -277,7 +434,11 @@ async function render({ model, el }) {
     kernel?.connectionStatusChanged.disconnect(updateConnection);
     kernel?.statusChanged.disconnect(updateConnection);
     kernel?.disposed.disconnect(updateConnection);
-    enabling?.disconnect();
+    stopWaiting();
+    clearTimeout(warningTimer);
+    clearTimeout(recoveryTimer);
+    model.off("change:support", supportChanged);
+    model.off("msg:custom", reconciled);
     model.off("change:applied_inputs", acknowledgeInputs);
     model.off("change:reset_count", closeDetails);
   };

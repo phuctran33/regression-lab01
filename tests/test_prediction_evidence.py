@@ -141,7 +141,9 @@ class PredictionEvidenceTests(TestCase):
             species_values = support.loc[support.species.eq("Gentoo"), feature].dropna()
             all_values = support[feature].dropna()
             self.assertIn(f"Gentoo ({species_values.min():g}–{species_values.max():g} mm)", app.caption.value)
-            self.assertIn(f"toàn tập huấn luyện là {all_values.min():g}–{all_values.max():g} mm", app.caption.value)
+            training = "tập huấn luyện riêng của mô hình" if mode == "conformal" else "toàn bộ tập huấn luyện"
+            self.assertIn(f"{training} ({len(support)} cá thể) là {all_values.min():g}–{all_values.max():g} mm",
+                          app.caption.value)
             self.assertIn("giữ cố định các đầu vào còn lại", app.caption.value)
             self.assertIn(f"quan sát {species_values.min():g}–{species_values.max():g} mm", app.support_note.value)
             self.assertIn("197 mm", app.support_note.value)
@@ -160,6 +162,32 @@ class PredictionEvidenceTests(TestCase):
             observed_ids = {int(title.split(" · ")[1].split()[-1]) for title, _ in app.chart.inspection["labels"]
                             if title.startswith("Train · ID ")}
             self.assertEqual(observed_ids, set(all_values.index))
+
+    def test_range_warning_matches_the_result_announcement_and_csv(self):
+        app = self.app
+        app._reset()
+        self.addCleanup(app._reset)
+        wing = app.controls["flipper_length_mm"]
+        bill = app.controls["bill_length_mm"]
+        app.controls["species"].value = "Gentoo"
+        wing.value = 197
+        app._render()
+        warning = app.result.support
+        self.assertIn("Cánh bơi 197 mm nằm ngoài khoảng quan sát của Gentoo", warning["summary"])
+        self.assertIn("203–230 mm", warning["summary"])
+        self.assertIn(warning["summary"], app.result.announcement)
+        uri = re.search(r'href="data:text/csv;charset=utf-8,([^"]+)"', app.result.value)
+        row, = csv.DictReader(StringIO(unquote(uri[1]).lstrip("\ufeff")))
+        self.assertIn(warning["summary"], row["warning"])
+        self.assertFalse(app.predict_button.disabled)
+        bill.value = 37
+        self.assertEqual(set(app.result.support["fields"]), {"flipper_length_mm", "bill_length_mm"})
+        bill.valid = False
+        self.assertTrue(app.predict_button.disabled)
+        self.assertEqual(set(app.result.support["fields"]), {"flipper_length_mm"})
+        app._reset()
+        self.assertEqual(app.result.support, {})
+        self.assertNotIn("ngoài khoảng quan sát", app.result.announcement)
 
     def test_species_disclosure_counts_held_out_rows_at_each_target(self):
         app = self.app

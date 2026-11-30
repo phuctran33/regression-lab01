@@ -63,7 +63,7 @@ function render({ model, el }) {
   function updatePreview() {
     el.dispatchEvent(new Event("pg-measurement", {bubbles:true}));
   }
-  let editNumber = 0;
+  let editNumber = 0, current = model.get("value"), valid = model.get("valid");
   function commit(raw) {
     const spelling = raw.trim();
     const value = Number(spelling.replace(",", "."));
@@ -75,44 +75,62 @@ function render({ model, el }) {
     else if (Math.abs((value-min)/step - Math.round((value-min)/step)) > 1e-7)
       message = `Nhập theo bước ${fmt.format(step)} mm.`;
     error(message);
-    const changed = model.get("valid") !== !message || (!message && model.get("value") !== value);
-    model.set("valid", !message);
+    const changed = valid !== !message || (!message && current !== value);
+    valid = !message;
     if (!message) {
       range.value = value;
-      model.set("value", value);
+      current = value;
     }
     if (changed) {
       const edit = ++editNumber;
       el.dataset.syncing = "";
-      // A→B→A can equal the previous server snapshot while B is still in flight.
-      // ipywidgets associates this idle callback with the patch that reached the kernel.
-      model.save_changes({iopub:{status(reply) {
+      // Send every edit on the shell channel. The widget throttle would keep a
+      // newer patch in memory if the previous idle reply never arrived.
+      const measurement = valid ? {valid, value:current} : {valid};
+      model.send({measurement}, {iopub:{status(reply) {
         if (reply.content.execution_state !== "idle" || edit !== editNumber) return;
         delete el.dataset.syncing;
         el.dispatchEvent(new Event("pg-measurement-applied", {bubbles:true}));
       }}});
     }
     updatePreview();
+    el.dispatchEvent(new CustomEvent("pg-measurement-input",
+      {bubbles:true, detail:{key, value:valid ? current : null}}));
   }
   input.addEventListener("input", () => commit(input.value));
   range.addEventListener("input", () => {
     input.value = fmt.format(Number(range.value));
     commit(input.value);
   });
-  function reset() {
-    range.value = model.get("value");
-    input.value = fmt.format(model.get("value"));
+  function restore(value) {
+    editNumber++;
+    delete el.dataset.syncing;
+    current = value;
+    valid = true;
+    range.value = value;
+    input.value = fmt.format(value);
     error("");
     updatePreview();
   }
+  const reset = () => {
+    if (!el.hasAttribute("data-syncing")) restore(model.get("value"));
+  };
   function sync() {
-    range.value = model.get("value");
-    if (document.activeElement !== input) input.value = fmt.format(model.get("value"));
+    if (el.hasAttribute("data-syncing")) return;
+    current = model.get("value");
+    range.value = current;
+    if (document.activeElement !== input) input.value = fmt.format(current);
     updatePreview();
   }
+  const reconcile = event => restore(event.detail);
+  el.addEventListener("pg-reconciled-measurement", reconcile);
   model.on("change:value", sync);
   model.on("change:reset_count", reset);
   reset();
-  return () => { model.off("change:value", sync); model.off("change:reset_count", reset); };
+  return () => {
+    el.removeEventListener("pg-reconciled-measurement", reconcile);
+    model.off("change:value", sync);
+    model.off("change:reset_count", reset);
+  };
 }
 export default {render};

@@ -24,6 +24,7 @@ ASSETS = Path(__file__).with_name("ui")
 MODEL_NAMES = {"OLS": "OLS · Tuyến tính", "M1": "M1 · Ridge", "M2": "M2 · Spline cơ sở",
                "M3": "M3 · Spline làm mượt", "M4": "M4 · Huber"}
 SEX = {"female": "Cái", "male": "Đực"}
+MEASUREMENT_NAMES = {"flipper_length_mm": "Cánh bơi", "bill_length_mm": "Dài mỏ", "bill_depth_mm": "Sâu mỏ"}
 
 
 def _image_url(filename):
@@ -46,9 +47,23 @@ class Measurement(anywidget.AnyWidget):
     min = traitlets.Float().tag(sync=True)
     max = traitlets.Float().tag(sync=True)
     step = traitlets.Float(.1).tag(sync=True)
-    value = traitlets.Float().tag(sync=True)
+    value = traitlets.Float().tag(sync=True, echo_update=False)
     reset_count = traitlets.Int().tag(sync=True)
-    valid = traitlets.Bool(True).tag(sync=True)
+    valid = traitlets.Bool(True).tag(sync=True, echo_update=False)
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.on_msg(self._receive_edit)
+
+    def _receive_edit(self, _widget, content, _buffers):
+        state = content.get("measurement")
+        if isinstance(state, dict) and set(state) <= {"value", "valid"}:
+            self.set_state(state)
+
+
+class InputDropdown(widgets.Dropdown):
+    # The form applies its own optimistic index. Older packets must not echo over it.
+    index = traitlets.Int(None, allow_none=True).tag(sync=True, echo_update=False)
 
 
 class Anatomy(anywidget.AnyWidget):
@@ -90,6 +105,7 @@ class Result(anywidget.AnyWidget):
     value = traitlets.Unicode().tag(sync=True)
     announcement = traitlets.Unicode().tag(sync=True)
     applied_inputs = traitlets.Dict().tag(sync=True)
+    support = traitlets.Dict().tag(sync=True)
     select_ids = traitlets.Dict().tag(sync=True)
     completed = traitlets.Int().tag(sync=True)
     reset_count = traitlets.Int().tag(sync=True)
@@ -140,14 +156,14 @@ class PredictionApp:
         modes = [("Benchmark", "full")]
         if self.calibrated:
             modes.insert(0, ("Khoảng cá thể", "conformal"))
-        self.protocol = widgets.Dropdown(options=modes, description="Chế độ")
-        self.level = widgets.Dropdown(options=[("90%", .90), ("95%", .95)], value=.95,
+        self.protocol = InputDropdown(options=modes, description="Chế độ")
+        self.level = InputDropdown(options=[("90%", .90), ("95%", .95)], value=.95,
                                       description="Mức bao phủ")
         self.fixed_interval = widgets.HTML(
             '<div class="pg-fixed-level"><span>PI cá thể OLS</span><strong>95% cố định</strong></div>'
         )
         self.interval_control = widgets.VBox([self.level, self.fixed_interval]).add_class("pg-interval-control")
-        self.model_picker = widgets.Dropdown(description="Mô hình")
+        self.model_picker = InputDropdown(description="Mô hình")
         self.feature_picker = widgets.Dropdown(
             options=[(labels.get(f, f), f) for f in FEATURES], description="Biến trên biểu đồ")
         views = [("Xu hướng", "trend")]
@@ -166,7 +182,7 @@ class PredictionApp:
             label = labels.get(feature, feature)
             if feature in CATEGORICAL:
                 options = [(SEX.get(v, v), v) for v in sorted(observed.unique())]
-                control = widgets.Dropdown(description=label, options=options, value=observed.mode().iloc[0])
+                control = InputDropdown(description=label, options=options, value=observed.mode().iloc[0])
             else:
                 control = Measurement(field=feature, description=label, min=observed.min(), max=observed.max(),
                                       value=observed.median(), step=1 if feature == "year" else .1)
@@ -175,10 +191,11 @@ class PredictionApp:
 
         self.defaults = {key: c.value for key, c in self.controls.items()}
         self.presets = evidence.demo_rows(train)
-        self.preset = widgets.Dropdown(description="Chọn cá thể mẫu", options=["Tùy chỉnh", *self.presets]).add_class("pg-preset")
-        selectors = (self.preset, self.model_picker, self.protocol, self.level,
-                     *(self.controls[k] for k in CATEGORICAL if k in self.controls))
-        self.result.select_ids = {control.description: control.model_id for control in selectors}
+        self.preset = InputDropdown(description="Chọn cá thể mẫu", options=["Tùy chỉnh", *self.presets]).add_class("pg-preset")
+        self.selectors = (self.preset, self.model_picker, self.protocol, self.level,
+                          *(self.controls[k] for k in CATEGORICAL if k in self.controls))
+        self.result.select_ids = {control.description: control.model_id for control in self.selectors}
+        self.result.on_msg(self._reconcile_inputs)
         self.reset_button = widgets.Button(description="Đặt lại").add_class("pg-reset")
         sections = [("Dự đoán cá thể", "predict")]
         if self.residuals:
@@ -292,12 +309,41 @@ class PredictionApp:
 
     def _acknowledge_inputs(self):
         # Native ipywidgets selects expose the display label as their DOM option value.
-        choices = [self.preset, self.model_picker, self.protocol, self.level,
-                   *(control for key, control in self.controls.items() if key in CATEGORICAL)]
-        values = {choice.description: choice.label for choice in choices}
+        values = {choice.description: choice.label for choice in self.selectors}
         values.update({key: self.controls[key].value if self.controls[key].valid else None
                        for key in self.numeric_features})
         self.result.applied_inputs = values
+
+    def _reconcile_inputs(self, _widget, content, _buffers):
+        token = content.get("reconcile")
+        if not isinstance(token, str):
+            return
+        # The request is on the shell channel, ordered after edits sent by this client.
+        # Restore valid numbers from the kernel. A partial/invalid spelling is local only.
+        reset = content.get("reset") is True
+        if reset:
+            self._reset()
+        else:
+            self._batch = True
+            try:
+                for key in self.numeric_features:
+                    self.controls[key].valid = True
+            finally:
+                self._batch = False
+            self._input_changed()
+        for control in self.selectors:
+            control.send_state(["_options_labels", "index"])
+        for key in self.numeric_features:
+            self.controls[key].send_state(["value", "valid"])
+        self.anatomy.send_state(["species", "values"])
+        self.predict_button.send_state(["disabled", "description"])
+        for control in (self.level, self.fixed_interval, self.interval_control):
+            control.layout.send_state("display")
+        self.level.send_state("disabled")
+        self.result.send_state(["support", "applied_inputs", "value", "announcement"])
+        # Include a snapshot even where a value did not change, so an optimistic
+        # frontend value that never made it across the socket can be restored.
+        self.result.send({"reconciled": token, "reset": reset, "inputs": self.result.applied_inputs})
 
     def _show_notice(self, text):
         self.result.value = (f'<section class="pg-notice" lang="vi"><h3>Khối lượng dự đoán</h3>'
@@ -317,7 +363,7 @@ class PredictionApp:
         self.level.layout.display = "" if conformal else "none"
         self.fixed_interval.layout.display = "" if classical else "none"
         self.interval_control.layout.display = "" if conformal or classical else "none"
-        self._support_warning, self.support_note.value = self._measurement_support(conformal)
+        self.result.support, self._support_warning, self.support_note.value = self._measurement_support(conformal)
         self.support_note.layout.display = "" if self._support_warning else "none"
         self._revision += 1
         self._rendering = False
@@ -340,9 +386,11 @@ class PredictionApp:
         species = self.controls["species"].value
         group = sample.loc[sample.species.eq(species)]
         if group.empty:
-            return "", ""
+            return {}, "", ""
         limits = []
         rows = []
+        fields = {}
+        name = self.anatomy.plates.get(species, {}).get("name", species)
         for key in self.numeric_features:
             value = self.anatomy.values.get(key)
             low, high = group[key].min(), group[key].max()
@@ -352,22 +400,27 @@ class PredictionApp:
             unit = " mm" if key.endswith("_mm") else ""
             current, lower, upper = (number(v).removesuffix(",0") for v in (value, low, high))
             observed = f"{lower}–{upper}{unit}"
-            limits.append(f"{label} {current}{unit}, quan sát {observed}")
-            rows.append(f'<li><button type="button" data-edit-field="{escape(key)}" '
-                        f'aria-label="Chỉnh {escape(label.lower())}">{escape(label)} <b>{current}{unit}</b></button>'
-                        f'<span>quan sát {observed}</span></li>')
+            short = MEASUREMENT_NAMES.get(key, label)
+            sentence = f"{short} {current}{unit} nằm ngoài khoảng quan sát của {name} ({observed})."
+            count = int(group[key].count())
+            fields[key] = {"label": short, "text": sentence, "range": observed, "n": count}
+            limits.append(sentence)
+            measured = f" · {count}/{len(group)} cá thể có số đo" if count < len(group) else ""
+            rows.append(f'<li><button type="button" data-edit-field="{escape(key)}">'
+                        f'{escape(label)} <b>{current}{unit}</b></button>'
+                        f'<span>quan sát {observed}{measured}</span></li>')
         if not limits:
-            return "", ""
+            return {}, "", ""
         sample_name = "tập huấn luyện riêng" if conformal else "toàn bộ tập huấn luyện"
-        name = self.anatomy.plates.get(species, {}).get("name", species)
         heading = f"Số đo ngoài phạm vi của {name}"
         source = f"Đối chiếu {len(group)} cá thể {name} trong {sample_name}."
         scope = "Các biên mô tả từng biến riêng lẻ. Một tổ hợp nằm trong các biên vẫn có thể hiếm."
-        text = f"{heading}. " + ". ".join(limits) + f". {source} {scope}"
+        summary = limits[0] if len(limits) == 1 else f"{len(limits)} số đo nằm ngoài khoảng quan sát của {name}."
+        text = " ".join(limits) + f" {source} {scope}"
         notice = (f'<section class="pg-warning" lang="vi"><h4>{escape(heading)}</h4>'
                   f'<ul>{"".join(rows)}</ul><details><summary>Phạm vi đối chiếu</summary>'
                   f'{escape(source)} {scope}</details></section>')
-        return text, notice
+        return {"summary": summary, "species": name, "sample": sample_name, "fields": fields}, text, notice
 
     def _pending_chart(self):
         section = self.section.value
@@ -506,7 +559,8 @@ class PredictionApp:
                     trends = {n: predictors[n].predict(scenarios) for n in names}
                     if not np.isfinite(list(trends.values())).all():
                         raise ValueError("Non-finite conditional prediction.")
-                    drawn = trend_plot(name, feature, self.labels, point, values, estimate, trends, support, radius)
+                    drawn = trend_plot(name, feature, self.labels, point, values, estimate, trends, support, radius,
+                                       conformal=conformal)
                     if revision != self._revision:
                         return
                     if len(self._recent_trends) >= 6:
@@ -521,7 +575,8 @@ class PredictionApp:
                 return
             self.result.value = result
             spoken = f"{name}, khối lượng dự đoán {number(estimate[name])} g."
-            self.result.announcement = f"{spoken} {interval_text} {alt}".strip()
+            warning = self.result.support.get("summary", "")
+            self.result.announcement = " ".join(filter(None, (spoken, interval_text, warning, alt)))
             self._publish_chart(image, alt, caption)
             self.rendered = True
             if _button is self.predict_button:

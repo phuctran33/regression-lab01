@@ -94,7 +94,7 @@ def finish(fig, marks, *, categorical_x=False, categorical_y=False, selected=0, 
                               compact=compact_coords, selected=int(selected), takeaway=takeaway)
 
 
-def trend_plot(selected, feature, labels, point, values, estimate, trends, support, radius):
+def trend_plot(selected, feature, labels, point, values, estimate, trends, support, radius, *, conformal):
     categorical = feature in CATEGORICAL
     difference = not categorical and {"OLS", "M3"}.issubset(trends)
     fig = Figure(figsize=(7.2, 4.45 if difference else 3.2), layout="constrained")
@@ -119,7 +119,10 @@ def trend_plot(selected, feature, labels, point, values, estimate, trends, suppo
         def limits(observed):
             return "–".join(number(v, 0 if float(v).is_integer() else 1)
                             for v in (observed.min(), observed.max())) + unit
-        support_note = f" Miền quan sát trên toàn tập huấn luyện là {limits(measured)}."
+        training = "tập huấn luyện riêng của mô hình" if conformal else "toàn bộ tập huấn luyện"
+        count = (f"{len(support)} cá thể" if len(sample) == len(support)
+                 else f"{len(sample)}/{len(support)} cá thể có số đo")
+        support_note = f" Miền quan sát trong {training} ({count}) là {limits(measured)}."
         if numeric_support:
             low, high = own.min(), own.max()
             species_legend = f"{species_label}\n{limits(own)}"

@@ -362,6 +362,21 @@
 .penguin-panel .pg-warning button {padding:0;min-height:28px;background:none;border:0;text-decoration:underline;text-underline-offset:3px}
 .penguin-panel .pg-warning details {max-width:70ch;font-size:14px}
 .penguin-panel .pg-warning summary {width:fit-content;min-height:24px}
+.penguin-panel .pg-support-summary {
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:0 12px;margin:5px 0 0;
+  padding:3px 8px;border-inline-start:2px solid #976540;
+  color:#51351f;background:#f6eee0;font:500 13px/1.35 var(--body);
+}
+.penguin-panel .pg-support-summary p {margin:0;color:inherit}
+.penguin-panel .pg-support-summary button {
+  min-width:24px;min-height:26px;padding:0 2px;border:0;background:none;
+  color:inherit;font:inherit;font-weight:650;text-decoration:underline;text-underline-offset:3px;cursor:pointer;
+}
+.penguin-panel .pg-page-predict .pg-support-summary {width:fit-content;max-width:100%;background:#162e36;color:#ffe0b4;border-color:#d19d72}
+.penguin-panel .pg-analysis .pg-context>.pg-support-summary {margin-bottom:4px}
+@media (forced-colors:active) {
+  .penguin-panel .pg-support-summary {border-color:CanvasText}
+}
 .penguin-panel .pg-reconnect {display:inline-block;margin-top:6px;padding:4px 0;min-height:32px;border:0;background:transparent;color:inherit;font:600 15px/1.35 var(--body);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 
 /* A full-body mobile plate gives the animal its own light and the credits a printed margin. */

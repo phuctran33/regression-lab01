@@ -44,11 +44,19 @@ def capture_viewport(page, app, path, anchor=None):
             disclosures: pairs(node.querySelectorAll('details'), details => [
                 details.querySelector('summary')?.textContent.trim(), details.open]),
             predictedMass: text('.pg-mass'), interval: text('.pg-bounds'),
+            supportWarning: text('.pg-support-summary p'), notice: text('.pg-notice p'),
+            focused: document.activeElement?.closest('[data-field]')?.dataset.field || null,
+            scrollContainers: [...new Set([node, ...ancestors(node)])]
+                .filter(parent => parent.scrollTop || parent.scrollLeft)
+                .map(parent => ({className: parent.className, x:parent.scrollLeft,y:parent.scrollTop})),
             chart: chart?.querySelector('img')?.alt || null,
             inspectedPoint: chart?.querySelector('select')?.selectedOptions[0]?.text || null,
             pinned: chart?.querySelector('.pg-pin')?.getAttribute('aria-pressed') === 'true',
             dialogOpen: Boolean(chart?.querySelector('dialog[open]'))
         };
+        function* ancestors(element) {
+            for (let p = element.parentElement; p && p !== document.body; p = p.parentElement) yield p;
+        }
     }""")
     page.screenshot(path=path, full_page=False, scale="css")
     path.with_suffix(".json").write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
