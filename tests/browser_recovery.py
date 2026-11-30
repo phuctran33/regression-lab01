@@ -22,23 +22,28 @@ class KernelChannel:
         self.held = []
         self.cut = False
         self.missed = 0
+        self.kernel_id = None
         page.route_web_socket(re.compile(r"/kernels/[^/?]+/channels"), self.connect)
 
     def connect(self, route):
+        kernel_id = urlparse(route.url).path.split("/")[-2]
+        if self.kernel_id and self.kernel_id != kernel_id:
+            route.connect_to_server()
+            return
         if self.cut:
             route.close()
             return
         server = route.connect_to_server()
-        self.routes.append((route, server))
+        self.routes.append((route, server, kernel_id))
 
         def send(frame):
-            if self.hold == "write":
+            if self.hold == "write" and kernel_id == self.kernel_id:
                 self.held.append(frame)
             else:
                 server.send(frame)
 
         def receive(frame):
-            if self.hold == "read":
+            if self.hold == "read" and kernel_id == self.kernel_id:
                 self.held.append(frame)
             else:
                 route.send(frame)
@@ -48,7 +53,9 @@ class KernelChannel:
 
     def disconnect(self):
         self.cut = True
-        for route, server in self.routes:
+        for route, server, kernel_id in self.routes:
+            if kernel_id != self.kernel_id:
+                continue
             route.close()
             server.close()
         self.missed += len(self.held)
@@ -56,7 +63,7 @@ class KernelChannel:
         self.hold = None
 
     def deliver(self, frames):
-        route, _ = self.routes[-1]
+        route = next(r for r, _, kernel_id in reversed(self.routes) if kernel_id == self.kernel_id)
         for frame in frames:
             route.send(frame)
 
@@ -71,7 +78,7 @@ def idle(frame):
 
 def open_app(page, url):
     page.goto(url, wait_until="commit", timeout=180_000)
-    if "/lab/tree/" in url:
+    if "/tree/" in url:
         path = unquote(urlparse(url).path.split("/tree/", 1)[1])
         page.wait_for_function("() => !!window.jupyterapp", timeout=120_000)
         page.evaluate("""async path => {
@@ -99,6 +106,9 @@ def record(app):
 def exercise(page, url, evidence, baseline=False):
     channel = KernelChannel(page)
     app = open_app(page, url)
+    channel.kernel_id = (page.evaluate(
+        "() => window.jupyterapp?.shell.currentWidget?.sessionContext?.session?.kernel?.id"
+    ) or channel.routes[-1][2])
     bill = app.locator("[data-field=bill_length_mm] input[inputmode]")
     button = app.locator(".pg-predict")
     notice = app.locator(".pg-summary .pg-notice")

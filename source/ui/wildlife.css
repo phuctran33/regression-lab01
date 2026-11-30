@@ -374,6 +374,7 @@
 }
 .penguin-panel .pg-page-predict .pg-support-summary {width:fit-content;max-width:100%;background:#162e36;color:#ffe0b4;border-color:#d19d72}
 .penguin-panel .pg-analysis .pg-context>.pg-support-summary {margin-bottom:4px}
+.penguin-panel .pg-reading .pg-export {display:inline-flex;align-items:center;min-height:24px}
 @media (forced-colors:active) {
   .penguin-panel .pg-support-summary {border-color:CanvasText}
 }
