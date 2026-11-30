@@ -4,6 +4,14 @@
 
 Chọn đường đo trên mỏ hoặc cánh bơi để đưa tiêu điểm về ô mm tương ứng. Khi đổi từ chân dung sang toàn thân, thước giữ biến đang chọn và kính phóng đại dùng chính ảnh đó. Sau khi sửa số đo, bấm **Dự đoán** để cập nhật khối lượng, khoảng và CSV. [Điện thoại](figures/wildlife/mobile.webp) · [Góc toàn thân](figures/wildlife/body.webp) · [Chinstrap](figures/wildlife/chinstrap.webp) · [Gentoo](figures/wildlife/gentoo.webp)
 
+## Bàn giao sau bản `db3f7de`
+
+- Cảnh báo phạm vi nằm cùng khối lượng và khoảng dự đoán. Gentoo với cánh bơi 197 mm vẫn cho OLS 4.753,3 g và khoảng 4.117,0–5.389,6 g ở mục tiêu 95%. Cảnh báo cho biết miền quan sát 203–230 mm, có nút đưa tiêu điểm về ô Cánh bơi và đi cùng bản ghi CSV. Disclosure giữ số cá thể và cách diễn giải miền theo từng biến. [Desktop 1366 × 768](figures/wildlife/handoff/warning-desktop.webp) · [Mobile 390 × 844](figures/wildlife/handoff/warning-mobile.webp) · [Vùng kết quả sau cuộn](figures/wildlife/handoff/warning-mobile-result.webp) · [Thanh kết quả khi so sánh](figures/wildlife/handoff/warning-analysis.webp)
+- Khi thử mất WebSocket sau khi kernel đã nhận 45,2 mm nhưng trước khi trình duyệt thấy xác nhận, bản `db3f7de` không xuất lại CSV sau hai thao tác tính lại và đặt lại. Bản mới đồng bộ biểu mẫu từ dữ liệu kernel xác nhận trước khi cho tính lại. Số đo đã gửi và tới kernel được giữ. Số đo dừng ở phía trình duyệt được khôi phục theo kernel, với thông báo ngay cạnh nút tính lại. [Sau lần thử tính lại](figures/wildlife/handoff/reconnect.webp) · [Viewport, đầu vào và vị trí cuộn](figures/wildlife/handoff/states.json)
+- Caption xu hướng nêu đúng mẫu huấn luyện của predictor. Khoảng cá thể dùng 218 cá thể và Benchmark dùng 273 cá thể. Caption ghi số có số đo nếu biến đang xem có giá trị thiếu.
+
+[Lệnh, phiên bản, cây mã và cây kiểm thử đã nghiệm thu](wildlife-handoff-checks.json) · [Lời Orca đọc trong luồng Gentoo](figures/wildlife/handoff/reader.txt)
+
 ## Đối chiếu với bản đã duyệt `e061863`
 
 | Tình huống | Kết quả chạy trên ứng dụng |

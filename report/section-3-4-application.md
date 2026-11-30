@@ -12,7 +12,9 @@ Chạy `python -m source.present` trong môi trường đã cài requirements r�
 
 Ba tấm ảnh thực địa ghi tên loài, địa điểm và tác giả. Các mốc trên ảnh chỉ vị trí giải phẫu. Số mm lấy từ ô nhập, còn khối lượng và khoảng xuất phát từ mô hình. Trên điện thoại, khi xem toàn thân, tiêu đề và credit có chỗ riêng để đầu, chân và đường đo đều nhìn rõ. [Nguồn ảnh và giấy phép](figures/wildlife/credits.md)
 
-Gõ hoặc dán `44,7` hay `44.7` đều cho 44,7 mm. Ô sai giữ nguyên nội dung và báo lỗi tại chỗ. Giá trị phải nằm trong miền train và theo bước của trường. Ví dụ, với Gentoo ở chế độ **Khoảng cá thể**, cánh bơi 197 mm nằm ngoài dải 203–230 mm quan sát trên tập huấn luyện riêng. Bấm tên số đo trong cảnh báo để trở về đúng ô. Bấm **Phạm vi đối chiếu** để xem tập và số cá thể của loài. Các biên theo từng biến chưa đủ để kết luận một tổ hợp đầu vào là phổ biến.
+Gõ hoặc dán `44,7` hay `44.7` đều cho 44,7 mm. Ô sai giữ nguyên nội dung và báo lỗi tại chỗ. Giá trị phải nằm trong miền train và theo bước của trường. Ví dụ, với Gentoo ở chế độ **Khoảng cá thể**, cánh bơi 197 mm nằm ngoài dải 203–230 mm quan sát trên tập huấn luyện riêng. Cảnh báo đặt cạnh kết quả và có nút **Chỉnh cánh bơi**. Vẫn có thể dự đoán với số đo này. Bấm **Phạm vi đối chiếu** dưới biểu mẫu để đọc nguồn mẫu, số cá thể và giới hạn khi diễn giải các biên theo từng biến.
+
+Sau khi kết nối trở lại, biểu mẫu hiển thị giá trị đã được kernel xác nhận. Xem lại các ô trước khi chọn **Tính lại kết quả**. **Đặt lại** khôi phục ví dụ ban đầu và tính lại. Nếu kernel đã dừng, mở lại Voilà hoặc khởi động lại kernel và chạy lại notebook.
 
 ### Hai chế độ
 

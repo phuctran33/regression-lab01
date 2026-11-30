@@ -1,0 +1,6 @@
+09:12:06.437362 - SPEECH OUTPUT: 'Cánh bơi 197 mm nằm ngoài khoảng quan sát của Gentoo (203–230 mm).'{'established': False}
+09:12:09.283794 - SPEECH OUTPUT: 'OLS, khối lượng dự đoán 4.753,3 g. Khoảng cá thể 95% từ 4.117,0 đến 5.389,6 g. Cánh bơi 197 mm nằm ngoài khoảng quan sát của Gentoo (203–230 mm). Dự đoán theo Chiều dài cánh bơi (mm). Dấu sao ứng với OLS, 4.753,3 g.'{'established': False}
+09:12:14.558337 - SPEECH OUTPUT: 'Chiều dài cánh bơi (mm) entry 197 required.'{'established': False}
+09:12:14.601765 - SPEECH OUTPUT: 'Cánh bơi 197 mm nằm ngoài khoảng quan sát của Gentoo (203–230 mm).'{'established': False}
+09:12:14.904953 - SPEECH OUTPUT: '197'{'established': False}
+09:12:16.172129 - SPEECH OUTPUT: 'Các số đo hợp lệ hiện không có cảnh báo ngoài phạm vi.'{'established': False}

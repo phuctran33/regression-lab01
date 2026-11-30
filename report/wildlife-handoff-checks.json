@@ -1,0 +1,197 @@
+{
+  "date": "2026-11-30",
+  "baseline": "db3f7decf9c86b85fc068be8f258b7d26d0a6085",
+  "tested_commit": "738d3060584edfcc1d0d3272bc84ee22d464e6fc",
+  "source_tree": "f97b883a17b3227ec7ac26722a18f87e49e517bb",
+  "tests_tree": "0be470e96cbd96d27c71d60a5a13169a2cc4f549",
+  "working_tree": "source and tests matched the checked-in tree; evidence was written separately",
+  "environment": {
+    "platform": "macOS 14.6.1 arm64",
+    "python": "3.12.15",
+    "jupyterlab": "4.5.6",
+    "voila": "0.5.13",
+    "ipywidgets": "8.1.8",
+    "anywidget": "0.11.0",
+    "axe": "4.14.1",
+    "playwright": "Version 1.65.2",
+    "browser_ui": "headless Chromium and WebKit, localhost; Orca in an isolated Linux Xvfb session"
+  },
+  "commands": {
+    "checks": [
+      "python -m pip check",
+      "python -m compileall -q source tests",
+      "python -m unittest discover -s tests -v (also invoked by the integration gate)",
+      "python -m source.check_week2 --notebook --output-dir <scratch>/finish-gates",
+      "python -m source.analysis.comparison --output <scratch>/comparison.json",
+      "cmp report/comparison.json <scratch>/comparison.json"
+    ],
+    "local_servers": [
+      "python -m source.present --no-browser --port=8871",
+      "python -m jupyterlab --no-browser --port=18815 --ServerApp.root_dir=<scratch>/notebook --LabApp.expose_app_in_browser=True"
+    ],
+    "browser": [
+      "python tests/browser_warning.py <voila-url> <screenshots> --axe <axe.min.js>",
+      "python tests/browser_recovery.py <voila-or-notebook-url> --evidence <screenshots>",
+      "python tests/browser_prediction.py <voila-url> --presentation --touch --axe <axe.min.js>",
+      "python tests/browser_prediction.py <notebook-url> --axe <axe.min.js>",
+      "python tests/browser_prediction.py <voila-url> --browser webkit --presentation --touch --axe <axe.min.js>"
+    ]
+  },
+  "rerun": {
+    "unit": {
+      "passed": 44,
+      "seconds": 51.501,
+      "invoked_by": "unit_suite"
+    },
+    "integration": [
+      {
+        "name": "shared_data_protocol",
+        "status": "PASS"
+      },
+      {
+        "name": "requirements_versions",
+        "status": "PASS"
+      },
+      {
+        "name": "m1_cli",
+        "status": "PASS"
+      },
+      {
+        "name": "m1_configured",
+        "status": "PASS"
+      },
+      {
+        "name": "m2_cli",
+        "status": "PASS"
+      },
+      {
+        "name": "m2_configured",
+        "status": "PASS"
+      },
+      {
+        "name": "m3_cli",
+        "status": "PASS"
+      },
+      {
+        "name": "m3_configured",
+        "status": "PASS"
+      },
+      {
+        "name": "m4_cli",
+        "status": "PASS"
+      },
+      {
+        "name": "m4_configured",
+        "status": "PASS"
+      },
+      {
+        "name": "unit_suite",
+        "status": "PASS"
+      },
+      {
+        "name": "shared_ols_baseline",
+        "status": "PASS"
+      },
+      {
+        "name": "notebook_and_prediction_app",
+        "status": "PASS"
+      },
+      {
+        "name": "five_real_models_in_app",
+        "status": "PASS"
+      }
+    ],
+    "evaluation": {
+      "baseline_and_regenerated_sha256": "f9bab94b4e82e0cd6a1149ff7c83f42ad6387774b225745efa5830de974cd503",
+      "bytes": 49330,
+      "models": [
+        "OLS",
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "full_train": 273,
+      "proper_train": 218,
+      "calibration": 55,
+      "test": 69
+    },
+    "chromium": {
+      "warning_keyboard_and_csv": "PASS",
+      "recovery": {
+        "voila": {
+          "accepted_edit": "45.2",
+          "reset_and_new_edit": "44.7",
+          "dropdown_and_aba": "M2",
+          "late_idle_did_not_release_new_edit": true,
+          "delayed_benchmark_to_conformal_kept_focus": true,
+          "frames_withheld": 18
+        },
+        "jupyterlab": {
+          "accepted_edit": "45.2",
+          "reset_and_new_edit": "44.7",
+          "dropdown_and_aba": "M2",
+          "late_idle_did_not_release_new_edit": true,
+          "delayed_benchmark_to_conformal_kept_focus": true,
+          "frames_withheld": 18
+        }
+      }
+    },
+    "screen_reader": {
+      "software": "Orca 43.1 / Chromium 156.0.8078.114, Linux Xvfb",
+      "evidence": "figures/wildlife/handoff/reader.txt",
+      "application": "d70e362"
+    },
+    "visual": {
+      "shot_states": "figures/wildlife/handoff/states.json",
+      "background_pixel_and_target_measurements": "figures/wildlife/handoff/layout.json",
+      "minimum_measured_warning_contrast": 9.7
+    },
+    "startup": "Loading status seen; isolated Voilà presentation cell made to fail; retry opened a fresh healthy kernel."
+  },
+  "fault_injection": {
+    "baseline_voila": {
+      "recalculation_stalled": true,
+      "reset_stalled": true,
+      "kernel_frames_withheld": 10
+    },
+    "description": "Proxy over the actual Jupyter WebSocket. Hold inbound idle after the kernel publishes applied_inputs, drop outgoing edit before Python, replay the old idle while the new idle is held. Baseline db3f7de confirmed in Voilà. Final active-kernel proxy checked on both entrypoints."
+  },
+  "other_app_trees_tested_in_this_round": {
+    "d70e362": {
+      "full_voila_chromium": {
+        "engine": "chromium 159.0.8154.6",
+        "states": 12,
+        "violations": 0,
+        "incomplete": [
+          "color-contrast"
+        ]
+      },
+      "difference_from_final": "Minimum CSV target, active-kernel targeting in the test, hiding the old chart during recovery"
+    },
+    "3c73766": {
+      "full_jupyterlab_chromium": {
+        "engine": "chromium 159.0.8154.6",
+        "states": 12,
+        "violations": 0,
+        "incomplete": []
+      },
+      "warning_axe": {
+        "states": 2,
+        "violations": 0,
+        "details": "figures/wildlife/handoff/warning-axe.json"
+      },
+      "difference_from_final": "Hiding the old chart during recovery and tests asserting it is hidden"
+    }
+  },
+  "inherited": {
+    "artwork_and_crop_matrix": "wildlife-checks.json",
+    "performance": "Previous 3 cold/warm trials in wildlife-checks.json. This round used individual startup timing for smoke tests, not a new comparative benchmark."
+  },
+  "limits": [
+    "Firefox axe and interactions were not rerun in this round.",
+    "Headless WebKit 27.2 stalled before the initial result. Short probes also stalled at both baseline and candidate URLs. No WebKit result counted.",
+    "Touch and short viewport are simulated. No physical phone, virtual keyboard on a physical device or projector was used.",
+    "CI status is reported separately from local checks."
+  ]
+}

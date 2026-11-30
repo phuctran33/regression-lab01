@@ -57,7 +57,9 @@ python -m source.present
 
 Mở địa chỉ localhost mà Voilà in ra (mặc định `http://127.0.0.1:8866`). Chờ kết quả OLS đầu tiên rồi chọn **Toàn màn hình** nếu muốn chiếu. Mỗi phiên dùng cùng dữ liệu, mô hình và widget như mục 5 của notebook. Sau khi cài môi trường, ứng dụng chạy ngoại tuyến. Dùng **Ctrl+C** trong terminal để dừng.
 
-Chọn loài qua ba ảnh nhỏ phía trên tên loài. Chạm vào mỏ hoặc chọn một số đo để xem vị trí trên toàn thân. Tên trường gạch dưới cho biết ô đang điều khiển thước. Có thể gõ hoặc dán 44,7 và 44.7. Nếu cân nhắc một số đo ngoài phạm vi của loài, bấm tên số đo trong cảnh báo để chỉnh lại. **Dự đoán** cập nhật khối lượng và đưa tiêu điểm tới kết quả trên điện thoại. Trong chế độ **Khoảng cá thể**, bạn chọn mục tiêu 90% hoặc 95%. Trong **Benchmark**, OLS có PI cá thể cố định 95%, bốn mô hình còn lại trả về dự đoán điểm.
+Chọn loài qua ba ảnh nhỏ phía trên tên loài. Chạm vào mỏ hoặc chọn một số đo để xem vị trí trên toàn thân. Tên trường gạch dưới cho biết ô đang điều khiển thước. Có thể gõ hoặc dán 44,7 và 44.7. Cảnh báo về phạm vi quan sát xuất hiện cạnh khối lượng và khoảng. Dùng nút **Chỉnh** trong cảnh báo để trở về ô tương ứng. **Dự đoán** cập nhật khối lượng và đưa tiêu điểm tới kết quả trên điện thoại. Trong chế độ **Khoảng cá thể**, bạn chọn mục tiêu 90% hoặc 95%. Trong **Benchmark**, OLS có PI cá thể cố định 95%, bốn mô hình còn lại trả về dự đoán điểm.
+
+Nếu mất kết nối, kiểm tra lại đầu vào sau khi kernel xác nhận số liệu, rồi chọn **Tính lại kết quả**. Dùng **Đặt lại** nếu muốn trở về cá thể OLS ban đầu.
 
 Trên biểu đồ, chạm, trỏ hoặc chọn **Điểm dữ liệu** để đọc một quan sát. **Ghim điểm** giữ ID khi di chuyển chuột. **Tải CSV** lưu đầu vào, mô hình, dự đoán, khoảng và kết quả kiểm chứng. [Hướng dẫn tương tác](report/section-3-4-application.md) · [Ảnh thực địa, tác giả và giấy phép](report/figures/wildlife/credits.md)
 
