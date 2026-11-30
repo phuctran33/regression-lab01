@@ -96,9 +96,20 @@ def check(page, url):
         expect(export).to_be_visible(timeout=25_000)
         assert float(record(page)["flipper_length_mm"]) == 203
         expect(plot).to_be_visible(timeout=25_000)
+
+        page.set_viewport_size({"width": 390, "height": 844})
+        for value in (204, 205, 206):
+            wing.fill(str(value))
+            expect(export).to_have_count(0)
+            button.press("Enter")
+            expect(output.locator("h3")).to_be_focused(timeout=25_000)
+            expect(plot).to_be_visible(timeout=25_000)
+            expect(output.locator("h3")).to_be_focused()
+            assert float(record(page)["flipper_length_mm"]) == value
         print(json.dumps({"opening_seconds": round(opening, 2), "result_seconds": time_to_result,
                           "chart_seconds": time_to_chart, "result_median": median(time_to_result),
-                          "chart_median": median(time_to_chart), "late_chart_ignored": True}), flush=True)
+                          "chart_median": median(time_to_chart), "late_chart_ignored": True,
+                          "mobile_keyboard_focus_retained": True}), flush=True)
     finally:
         for kernel in channels:
             release(page.context, url, kernel)

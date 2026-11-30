@@ -133,6 +133,7 @@ async function render({ model, el }) {
   }
   el.ownerDocument.addEventListener("input", invalidateResult, {capture:true, signal:abort.signal});
   const output = document.createElement("div");
+  let shownValue;
   const settingsId = "pg-settings-" + crypto.getRandomValues(new Uint32Array(2)).join("-");
   function connectSettings(toggle) {
     const field = panel()?.querySelector(".pg-field");
@@ -211,9 +212,12 @@ async function render({ model, el }) {
   });
   function show() {
     if (connection !== "ready") return;
+    const html = model.get("value");
+    if (html === shownValue) return;
     // Editing a measurement must not move the form underneath the pointer.
     const wasOpen = output.querySelector("details")?.open;
-    output.innerHTML = model.get("value");
+    output.innerHTML = html;
+    shownValue = html;
     const exportLink = output.querySelector(".pg-export");
     if (exportLink && waitingForInputs()) {
       const snapshot = JSON.parse(exportLink.dataset.inputs || "{}");
@@ -325,6 +329,7 @@ async function render({ model, el }) {
       notice.append(retry);
     }
     output.replaceChildren(notice);
+    shownValue = undefined;
     if (connection === "ready") updateSupport();
     speak(message);
   }
@@ -411,9 +416,9 @@ async function render({ model, el }) {
     if (connection === "recovered") connection = "ready";
     if (connection !== "ready") return;
     panel()?.removeAttribute("data-kernel-pending");
-    // An accepted repeat prediction can yield byte-identical HTML, so the
-    // value-change handler alone cannot restore a locally retired result.
-    if (!output.querySelector(".pg-answer")) show();
+    // A result and its completion arrive in one widget update. Render once even
+    // when the completion listener runs before the value listener.
+    show();
     announce();
     revealResult();
   }
