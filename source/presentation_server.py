@@ -7,7 +7,7 @@ from secrets import token_urlsafe
 from jupyter_core.utils import ensure_async
 from jupyter_server.services.kernels.handlers import KernelHandler
 from jupyter_server.services.kernels.kernelmanager import AsyncMappingKernelManager
-from tornado.web import HTTPError, RequestHandler
+from tornado.web import RequestHandler
 from traitlets.config import Config
 from voila.app import Voila
 from voila.shutdown_kernel_handler import VoilaShutdownKernelHandler
@@ -93,8 +93,14 @@ class OwnKernel:
     async def prepare(self):
         kernel = self.path_kwargs["kernel_id"]
         owner = self.get_secure_cookie(COOKIE, max_age_days=1)
-        if owner is None or self.kernel_manager.owners.get(kernel) != owner:
-            raise HTTPError(404)
+        if (owner is None or self.kernel_manager.owners.get(kernel) != owner
+                or kernel not in self.kernel_manager):
+            # Jupyter's error renderer requires authentication state from prepare().
+            # Finish directly without entering its renderer or opening a channel.
+            self.set_status(404)
+            self.set_header("Content-Type", "text/plain; charset=utf-8")
+            self.finish("Không tìm thấy phiên Palmer Penguins.\n")
+            return
         await ensure_async(super().prepare())
 
 

@@ -3,3 +3,8 @@ __pycache__/
 .ipynb_checkpoints/
 .palmer-fits.joblib
 .palmer-fits.tmp
+
+# Generated browser demo and its verification artifacts
+/dist/
+/.vercel/
+/output/

@@ -1,0 +1,11 @@
+body.palmer-static { margin: 0; background: #f4f2ea; }
+.palmer-static .penguin-panel [hidden] { display: none !important; }
+.palmer-static .pg-intro, .palmer-static .pg-view { display: flex; flex-direction: column; }
+.palmer-static .pg-feature .widget-dropdown { max-width: 370px; }
+.palmer-static .pg-plot-stage svg { display: block; width: 100%; height: auto; }
+.palmer-static .pg-plot-stage { background: #f4f2ea; }
+.palmer-static .pg-plot-text { font-family: var(--body); }
+.palmer-static .pg-plot-stage [data-chart-ready] { overflow: hidden; }
+.palmer-static .pg-build { padding: 0 14px 15px; font: 13px/1.4 var(--body); color: #425b65; }
+.palmer-static .pg-build a { color: inherit; }
+.palmer-static .pg-status-error { padding: 7px 0; }

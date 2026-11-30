@@ -40,6 +40,7 @@ function render({ model, el }) {
     button.type = "button";
     button.dataset.species = species;
     button.setAttribute("aria-label", "Quan sát " + plate.name);
+    Object.assign(thumb, {width: 180, height: 125, loading: "lazy", decoding: "async"});
     thumb.src = model.get("portraits")[species];
     thumb.alt = "";
     title.textContent = plate.name;
