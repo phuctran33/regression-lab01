@@ -65,6 +65,10 @@ Trên biểu đồ, chạm, trỏ hoặc chọn **Điểm dữ liệu** để đ
 
 ![Giao diện Voilà với ảnh Adélie của Christopher Michel và kết quả OLS mặc định.](report/figures/wildlife/desktop.png)
 
+## Trình diễn trực tuyến
+
+Mở ứng dụng Palmer Penguins trên Render bằng trình duyệt. Gói Free phục vụ tối đa hai phiên cùng lúc và lần mở đầu cần chờ kernel sẵn sàng. [Mở ứng dụng](https://palmer-penguins-lab01.onrender.com/) · [Cấu hình và kết quả kiểm thử](report/render-deployment.md)
+
 ## Phân công mô hình
 
 | Thành viên | Tệp phụ trách | Thuật toán |

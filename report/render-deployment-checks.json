@@ -1,0 +1,132 @@
+{
+  "date": "2026-11-30",
+  "deployed_commit": "f60d567fa9e1152ba385d368a2b388e322fa9d5e",
+  "baseline": "0dc44c072f6a473dcb3ae725e028dd8d299aab6f",
+  "render": {
+    "service": "srv-dc6l0ap5efls73970reg",
+    "deploy": "dep-dc6l3fajnfac73akqrhg",
+    "region": "singapore",
+    "plan": "free",
+    "auto_deploy": false,
+    "health_status": 200
+  },
+  "public_sessions": {
+    "url": "https://palmer-penguins-lab01.onrender.com/",
+    "chromium": "159.0.8154.6",
+    "two_independent_contexts": true,
+    "seconds_to_first_results": [
+      66.95,
+      64.26
+    ],
+    "other_routes": {
+      "/lab": 404,
+      "/tree": 404,
+      "/terminals/1": 404,
+      "/api/kernels": 404,
+      "/api/contents": 404,
+      "/source/present.py": 404,
+      "/voila/files/Palmer%20Penguins.ipynb": 404,
+      "/api/kernels/<other-kernel>": 404
+    },
+    "third_session": 503,
+    "shutdown": 204
+  },
+  "full_public_browser_flow": {
+    "first_result_one_session_seconds": 23.08,
+    "models": [
+      "OLS",
+      "M1",
+      "M2",
+      "M3",
+      "M4"
+    ],
+    "species": [
+      "Adélie",
+      "Chinstrap",
+      "Gentoo"
+    ],
+    "protocols": [
+      "Benchmark",
+      "Khoảng cá thể"
+    ],
+    "conformal_targets": [
+      0.9,
+      0.95
+    ],
+    "annotation_and_csv": "PASS",
+    "mobile_touch": "PASS",
+    "axe_states": 12,
+    "axe_violations": 0,
+    "axe_incomplete_rules": [
+      "color-contrast"
+    ],
+    "controlled_websocket_disconnect": {
+      "accepted_edit": "45.2",
+      "reset_and_new_edit": "44.7",
+      "dropdown_and_aba": "M2",
+      "late_idle_did_not_release_new_edit": true,
+      "delayed_benchmark_to_conformal_kept_focus": true,
+      "frames_withheld": 22
+    }
+  },
+  "memory": {
+    "render_cgroup_samples": [
+      {
+        "sessions": 2,
+        "current_bytes": 528580608,
+        "peak_bytes": 529027072,
+        "limit_bytes": 536870912
+      },
+      {
+        "sessions": 2,
+        "current_bytes": 528252928,
+        "peak_bytes": 529367040,
+        "limit_bytes": 536870912
+      },
+      {
+        "sessions": 1,
+        "current_bytes": 363622400,
+        "peak_bytes": 536940544,
+        "limit_bytes": 536870912
+      },
+      {
+        "sessions": 1,
+        "current_bytes": 370642944,
+        "peak_bytes": 536940544,
+        "limit_bytes": 536870912
+      }
+    ],
+    "native_linux_arm64_512m_no_swap": {
+      "idle_max_MiB": 80.68,
+      "peak_MiB": 457.1,
+      "oom_kill": 0
+    },
+    "preoptimization_linux_amd64_rosetta": {
+      "unconstrained_peak_MiB": 619.8,
+      "oom_kill_with_512m_cap": 1
+    }
+  },
+  "culling": {
+    "local_short_timeout_seen": true,
+    "render_idle_timeout_seconds": 300
+  },
+  "offline_unit_tests": 44,
+  "offline_integration": [
+    "shared_data_protocol",
+    "requirements_versions",
+    "m1_cli",
+    "m1_configured",
+    "m2_cli",
+    "m2_configured",
+    "m3_cli",
+    "m3_configured",
+    "m4_cli",
+    "m4_configured",
+    "unit_suite",
+    "shared_ols_baseline",
+    "notebook_and_prediction_app",
+    "five_real_models_in_app"
+  ],
+  "comparison_sha256": "f9bab94b4e82e0cd6a1149ff7c83f42ad6387774b225745efa5830de974cd503",
+  "cold_scope": "New service process and new browser kernels. Free-tier wake after 15 minutes of inactivity was not timed."
+}
