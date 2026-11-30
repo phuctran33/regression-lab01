@@ -15,7 +15,7 @@ import pandas as pd
 import traitlets
 
 from .analysis.uncertainty import MODULES, fit_calibrated, interval_summary, proper_calibration_split
-from .evaluation import fit_ols_inference, ols_prediction_intervals
+from .ols_intervals import fit_ols_inference, ols_prediction_intervals
 from .modeling import CATEGORICAL, FEATURES, TARGET, regression_metrics
 from . import prediction_evidence as evidence
 from .prediction_figures import error_plot, number, trend_plot
@@ -112,7 +112,7 @@ class Result(anywidget.AnyWidget):
 
 
 class PredictionApp:
-    def __init__(self, models, train, labels, *, test=None):
+    def __init__(self, models, train, labels, *, test=None, calibrated=None):
         self.models = models
         self.train = train
         self.test = test
@@ -132,7 +132,8 @@ class PredictionApp:
             if not test.index.intersection(train.index).empty:
                 raise ValueError("Test rows overlap training rows.")
             self.proper, calibration = proper_calibration_split(train)
-            self.calibrated = fit_calibrated(self.proper, calibration, [n for n in models if n in MODULES])
+            self.calibrated = (calibrated if calibrated is not None else
+                               fit_calibrated(self.proper, calibration, [n for n in models if n in MODULES]))
             for name, fitted in models.items():
                 prediction = fitted.predict(test[FEATURES])
                 self.predictions["full", name] = prediction

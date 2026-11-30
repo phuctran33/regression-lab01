@@ -16,6 +16,7 @@ from statsmodels.stats.stattools import jarque_bera
 
 from .modeling import CATEGORICAL, FEATURES, TARGET, load_penguins, regression_metrics, split_penguins
 from .models import m3, ols
+from .ols_intervals import fit_ols_inference, ols_design, ols_prediction_intervals
 
 NUMERIC = [feature for feature in FEATURES if feature not in CATEGORICAL]
 LABELS = {
@@ -27,29 +28,6 @@ MODELS = (ols, m3)
 COLORS = {"OLS": "#a54c20", "M3": "#156581"}
 SEED = 42
 FIGURES = Path(__file__).resolve().parents[1] / "report" / "figures"
-
-
-def ols_design(pipeline, rows):
-    """Use the fitted sklearn design and retain its column order and row labels."""
-    preprocess = pipeline.named_steps["preprocess"]
-    design = pd.DataFrame(
-        preprocess.transform(rows[FEATURES]),
-        index=rows.index,
-        columns=preprocess.get_feature_names_out(),
-    )
-    return sm.add_constant(design, has_constant="add")
-
-
-def fit_ols_inference(pipeline, train):
-    result = sm.OLS(train[TARGET], ols_design(pipeline, train), missing="raise").fit()
-    expected = pipeline.predict(train[FEATURES])
-    np.testing.assert_allclose(result.fittedvalues, expected, rtol=0, atol=1e-8)
-    return result, float(np.abs(result.fittedvalues - expected).max())
-
-
-def ols_prediction_intervals(pipeline, result, rows):
-    """Return the classical OLS 95% mean and individual intervals for raw inputs."""
-    return result.get_prediction(ols_design(pipeline, rows)).summary_frame(alpha=0.05)
 
 
 def ols_tables(result, train):
