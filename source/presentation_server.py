@@ -53,6 +53,12 @@ class SessionKernelManager(AsyncMappingKernelManager):
 
 class PublicNotebook(TornadoVoilaHandler):
     async def get(self):
+        # Browser navigations ask for HTML. Keep generic uptime and deployment
+        # probes from occupying a kernel before a visitor opens the application.
+        if "text/html" not in self.request.headers.get("Accept", ""):
+            self.set_header("Content-Type", "text/plain; charset=utf-8")
+            self.finish("Palmer Penguins · Mở URL này bằng trình duyệt.\n")
+            return
         lease = self.kernel_manager.reserve()
         if lease is None:
             self.set_status(503)
