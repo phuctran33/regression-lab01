@@ -1,6 +1,6 @@
 # Lab 01 – Dự đoán khối lượng chim cánh cụt
 
-[![Live Demo trên Render](https://img.shields.io/badge/Live%20Demo-Render-176B55?style=for-the-badge)](https://palmer-penguins-lab01.onrender.com/)
+[![Live Demo · Palmer Penguins](https://img.shields.io/badge/Live%20Demo-Palmer%20Penguins-176B55?style=for-the-badge)](https://palmer-penguins-lab01.vercel.app/)
 
 Đồ án hồi quy tuyến tính với bộ dữ liệu Palmer Penguins. Biến đích là `body_mass_g` (g). Bản tích hợp có OLS, M1 Ridge, M2 spline cơ sở, M3 spline làm mượt và M4 Huber. EDA thống kê phân tích tương quan, khác biệt giữa nhóm và hình dạng quan hệ trên train. Notebook dùng chung bộ đầu vào và tập kiểm tra để so sánh.
 
@@ -69,7 +69,21 @@ Trên biểu đồ, chạm, trỏ hoặc chọn **Điểm dữ liệu** để đ
 
 ## Trình diễn trực tuyến
 
-Mở ứng dụng Palmer Penguins trên Render bằng trình duyệt. Gói Free phục vụ tối đa hai phiên cùng lúc và lần mở đầu cần chờ kernel sẵn sàng. [Mở ứng dụng](https://palmer-penguins-lab01.onrender.com/) · [Cấu hình và kết quả kiểm thử](report/render-deployment.md)
+Mở Palmer Penguins bằng trình duyệt. Năm mô hình chạy ngay trong trang ở hai chế độ Benchmark và Khoảng cá thể. Sau khi trang đã tải mô hình và số liệu, tab đang mở vẫn tính dự đoán, vẽ biểu đồ và xuất CSV khi mất mạng. Lần mở đầu cần kết nối. [Mở ứng dụng](https://palmer-penguins-lab01.vercel.app/) · [Phiên bản mô hình](https://palmer-penguins-lab01.vercel.app/manifest.json) · [Kết quả nghiệm thu và cách deploy lại](report/static-deployment.md)
+
+Bản dự phòng Voilà trên Render có tối đa hai phiên và cần đánh thức máy chủ sau khi ngủ. [Mở bản Render](https://palmer-penguins-lab01.onrender.com/) · [Ghi nhận triển khai Render](report/render-deployment.md)
+
+### Chạy bản web tĩnh trên máy
+
+Dùng Python 3.12.15. Từ repo Git, tạo môi trường và chạy các lệnh dưới đây sau khi kích hoạt môi trường.
+
+```bash
+python -m pip install -r requirements.txt -r web/build-requirements.txt
+python -m source.static_build
+python -m http.server 8867 --bind 127.0.0.1 --directory dist
+```
+
+Mở [http://127.0.0.1:8867](http://127.0.0.1:8867) để dùng bản tĩnh qua localhost, kể cả khi máy mất Internet. Thư mục `dist/` có toàn bộ ảnh, phông chữ, mô hình và số liệu. Quy trình chạy notebook và Voilà độc lập nằm ở các mục trên.
 
 ## Phân công mô hình
 
