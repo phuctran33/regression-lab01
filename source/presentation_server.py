@@ -22,7 +22,6 @@ KERNEL_ENV = {
     "JUPYTER_PATH", "JUPYTER_CONFIG_DIR", "JUPYTER_RUNTIME_DIR", "MPLCONFIGDIR",
     "OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS",
     "VOILA_PREHEAT", "VOILA_BASE_URL", "VOILA_SERVER_URL", "VOILA_REQUEST_URL", "VOILA_APP_PORT",
-    "PALMER_FIT_CACHE",
 }
 browser_owner = ContextVar("palmer_browser_owner", default=None)
 
@@ -81,7 +80,7 @@ class PublicNotebook(TornadoVoilaHandler):
 
 class OwnKernel:
     async def prepare(self):
-        kernel = self.path_args[0]
+        kernel = self.path_kwargs["kernel_id"]
         owner = self.get_secure_cookie(COOKIE, max_age_days=1)
         if owner is None or self.kernel_manager.owners.get(kernel) != owner:
             raise HTTPError(404)
@@ -128,7 +127,7 @@ class CloudPresentation(Voila):
             elif handler in kernel_handlers:
                 # Voilà uses a broad segment for shutdown. Use the kernel UUID form for every route.
                 if handler is VoilaShutdownKernelHandler:
-                    path = r"/voila/api/shutdown/([0-9a-f-]{36})"
+                    path = r"/voila/api/shutdown/(?P<kernel_id>[0-9a-f-]{36})"
                 public.append((path, kernel_handlers[handler], *options))
             elif path.startswith(PUBLIC_ASSETS):
                 public.append((path, handler, *options))
