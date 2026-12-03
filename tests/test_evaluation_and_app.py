@@ -13,7 +13,7 @@ from sklearn.pipeline import Pipeline
 matplotlib.use("Agg")
 
 from source.evaluation import analyze, fit_ols_inference, heldout_tables, ols_prediction_intervals, paired_bootstrap
-from source.modeling import FEATURES, TARGET, load_penguins, split_penguins
+from source.modeling import FEATURES, TARGET, cv_splitter, load_penguins, split_penguins
 from source.models import m1, m2, m3, ols
 from source.prediction_figures import number
 from source.prediction_app import PredictionApp
@@ -94,9 +94,9 @@ class EvaluationTests(TestCase):
         with TemporaryDirectory() as directory, patch.object(Pipeline, "fit", tracked_fit):
             figure_dir = Path(directory)
             tables = analyze(self.train, self.test, figure_dir)
-            self.assertEqual(len(fit_indices), 12)
-            self.assertEqual(fit_indices[2:7], fit_indices[7:12])
-            self.assertTrue(all(len(indices) < len(self.train) for indices in fit_indices[2:]))
+            full = frozenset(self.train.index)
+            inner = [frozenset(self.train.index[fit]) for fit, _ in cv_splitter().split(self.train)]
+            self.assertEqual(fit_indices, [full, *inner * len(m3.LAMBDA_CANDIDATES), full, *inner, *inner])
             self.assertEqual(tables["OLS coefficients"].shape, (7, 11))
             joint = tables["OLS joint species tests"]
             self.assertEqual(list(joint["df numerator"]), [2, 2])

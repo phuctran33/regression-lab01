@@ -9,3 +9,5 @@ __pycache__/
 /dist/
 /.vercel/
 /output/
+
+.DS_Store

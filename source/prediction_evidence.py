@@ -1,26 +1,31 @@
 """Read-only views of fitted predictors and the published cross-validation experiment."""
 import json
-from math import ceil
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from matplotlib.figure import Figure
 
-from .analysis.uncertainty import LEVELS
-from .modeling import CATEGORICAL, FEATURES, TARGET
+from .analysis.comparison import ARTIFACT, experiment_fingerprint
+from .analysis.uncertainty import LEVELS, conformal_rank
+from .modeling import FEATURES, NUMERIC, TARGET, regression_metrics
 from .prediction_figures import Mark, STYLES, finish, number, table
 
-ARTIFACT = Path(__file__).resolve().parents[1] / "report/comparison.json"
+LABELS = {
+    "flipper_length_mm": "Chiều dài cánh bơi (mm)",
+    "bill_length_mm": "Chiều dài mỏ (mm)",
+    "bill_depth_mm": "Độ sâu mỏ (mm)",
+    "species": "Loài",
+    "sex": "Giới tính",
+    TARGET: "Khối lượng cơ thể (g)",
+}
 
 
 def demo_rows(train):
     complete = train.dropna(subset=[*FEATURES, TARGET])
-    numeric = [f for f in FEATURES if f not in CATEGORICAL]
     result = {}
     for species, group in complete.groupby("species"):
-        scales = group[numeric].std().replace(0, 1).fillna(1)
-        distance = ((group[numeric] - group[numeric].median()) / scales).pow(2).sum(axis=1)
+        scales = group[NUMERIC].std().replace(0, 1).fillna(1)
+        distance = ((group[NUMERIC] - group[NUMERIC].median()) / scales).pow(2).sum(axis=1)
         result[f"{species} · gần trung vị"] = distance.idxmin()
     if len(complete):
         result["Cá thể nhẹ nhất train có đủ số đo"] = complete[TARGET].idxmin()
@@ -52,14 +57,17 @@ def verified_benchmark(test, predictions, path=ARTIFACT):
     if not path.is_file() or test is None:
         return None
     data = json.loads(path.read_text(encoding="utf-8"))
+    if data.get("experiment_sha256") != experiment_fingerprint():
+        return None
     recorded = pd.DataFrame(data["test_predictions"]).set_index("row_id")
     if not recorded.index.equals(test.index) or not predictions.keys() <= set(recorded.columns):
         return None
     for name, values in predictions.items():
         if not np.allclose(recorded[name], values, rtol=0, atol=1e-6):
             return None
-        actual_mae = np.mean(np.abs(test[TARGET] - values))
-        if not np.isclose(actual_mae, data["benchmark"][name]["MAE (g)"], rtol=0, atol=1e-6):
+        actual = regression_metrics(test[TARGET], values)
+        stored = data["benchmark"][name]
+        if not all(np.isclose(value, stored[key], rtol=1e-10, atol=1e-8) for key, value in actual.items()):
             return None
     return data
 
@@ -229,7 +237,7 @@ def benchmark_plot(data, names, n):
     takeaway = ("Chưa thấy mô hình nào giảm MAE rõ rệt so với OLS." if contrasts and containing == len(contrasts) else alt)
     return finish(fig, marks, categorical_y=True, takeaway=takeaway), alt, (alt + " Δ âm là giảm MAE. "
         "CV cố định dùng cấu hình đã chọn trên toàn tập train. Với mô hình có bước chọn cấu hình, "
-        "Nested CV chọn lại bằng CV trong phần huấn luyện của từng fold ngoài, rồi đánh giá trên phần giữ lại." + details +
+        "Nested CV chọn lại theo fold ngoài với năm đầu vào đã chốt trên train." + details +
         table(["So với OLS", "ΔMAE (g)", "CI dưới (g)", "CI trên (g)"], paired))
 
 
@@ -237,7 +245,7 @@ def method_plot(scores, name, level, n_train, n_test):
     fig, ax = canvas()
     scores = np.sort(scores)
     n = len(scores)
-    k = ceil((n+1)*level)
+    k = conformal_rank(n, level)
     ax.plot(np.arange(1, n+1), scores, color="#285772", label="Sai số hiệu chỉnh")
     q = scores[k-1] if k <= n else np.inf
     if np.isfinite(q):
@@ -258,6 +266,7 @@ def method_plot(scores, name, level, n_train, n_test):
     flow = '<ol class="pg-method">' + ''.join(f"<li><strong>{title}</strong> {text}</li>" for title,text in steps) + "</ol>"
     marks = [Mark(i, v, f"{name} · hạng {i}/{n}", f"Sai số hiệu chỉnh {number(v)} g" + (" · Bán kính đã chọn" if i == k else ""))
              for i, v in enumerate(scores, 1)]
-    return finish(fig, marks, selected=min(k,n)-1), alt, (alt + "<details><summary>Bảy bước, công thức chọn hạng và giả định</summary>" + flow + "Bao phủ biên áp dụng trên các cá thể có thể trao đổi được với mẫu hiệu chỉnh. "
-        "Tỷ lệ có thể khác theo loài. Dữ liệu ít khiến tỷ lệ quan sát dao động. Tập test đã được nhóm đánh giá trước đây. "
+    return finish(fig, marks, selected=min(k,n)-1), alt, (alt + "<details><summary>Bảy bước, công thức chọn hạng và giả định</summary>" + flow +
+        "Bao phủ biên đòi hỏi tính trao đổi và quy trình dự đoán độc lập với nhãn hiệu chỉnh. Tỷ lệ có thể khác theo loài. "
+        "Nhóm đã xem dữ liệu train khi chọn đầu vào và đã dùng tập test trong các đợt đánh giá trước. "
         "Đổi predictor cần hiệu chỉnh lại khoảng.</details>" + table(["Hạng", "|Phần dư| (g)"], [(i, number(v)) for i,v in enumerate(scores,1)]))

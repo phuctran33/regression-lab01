@@ -1,6 +1,6 @@
 # M2 – Cubic Spline Basis Regression · Nội dung báo cáo tuần 2
 
-**Phụ trách:** Nguyễn Khang Hy (TV2) · **Issue:** #11 · **Số liệu:** do `source/analysis/m2_week2.py` sinh ra (xem `run_log.txt`, `tables/`, `results.json`).
+**Phụ trách:** Nguyễn Khang Hy (TV2) · **Issue:** #11 · **Số liệu:** do `source/analysis/m2_week2.py` sinh ra (xem `tables/` và `results.json`).
 
 Quy ước chung: 273 mẫu train, 69 mẫu test, seed 42; CV 5-fold `shuffle=True`, `random_state=42`; test set chỉ dùng để báo cáo kết quả, không dùng để lựa chọn siêu tham số.
 
@@ -9,7 +9,7 @@ Quy ước chung: 273 mẫu train, 69 mẫu test, seed 42; CV 5-fold `shuffle=Tr
 ### 3.2.1 Kiểm tra cấu hình và rò rỉ dữ liệu
 
 - Cấu hình giữ nguyên tuần 1: `degree=3`, `n_knots=3`, `knots="uniform"`, `include_bias=False`, `extrapolation="constant"`, estimator cuối `LinearRegression`.
-- Ma trận đặc trưng sau biến đổi có kích thước `(273, 15)`: gồm 12 spline basis (4 hàm cơ sở cho mỗi trong 3 biến số) và 3 biến giả (`species_Chinstrap`, `species_Gentoo`, `sex_male`).
+- Ma trận đặc trưng sau biến đổi có kích thước `(273, 15)`, gồm 12 cột spline và ba biến giả (`species_Chinstrap`, `species_Gentoo`, `sex_male`). Cộng cột chặn cho hạng 16 và số điều kiện 422,02 trên train.
 - Chạy lại cấu hình trên train/test chung cho kết quả trùng tuần 1 (MAE 252.934 g, RMSE 308.237 g, R² 0.832).
 - Trong từng fold, median của imputer, mốc biên (min/max) của `SplineTransformer` và mức phổ biến nhất của biến phân loại đều khớp với dữ liệu fit của fold đó (`tables/A_leakage_check_per_fold.csv`). `cross_validate` clone cả `Pipeline`, nên bước tiền xử lý được fit lại trong mỗi fold, không học từ fold kiểm tra hay từ test.
 - Không có quan sát test nào nằm ngoài miền giá trị của train. Mỗi fold CV có 1–2 giá trị kiểm tra nằm ngoài miền fold-train, nên extrapolation hằng số ảnh hưởng rất ít.
@@ -34,12 +34,12 @@ Giá trị là trung bình ± độ lệch chuẩn giữa 5 fold (ddof = 1). RMS
 
 M2 có MAE thấp hơn OLS ở 2/5 fold (fold 3 và 4); ở 3 fold còn lại M2 kém hơn, fold 2 kém nhất (+26.8 g). Điểm đáng chú ý là tuần 1 chọn `n_knots = 3` bằng CV, và chính CV này cho thấy mô hình tuyến tính không kém hơn spline.
 
-Vì `n_knots` được chọn trên cùng các fold, ước lượng CV của M2 có thể hơi lạc quan. Nested CV (vòng trong chọn `n_knots` ∈ {3, 4, 5, 6}) cho MAE = **239.0 ± 28.3 g**; `n_knots = 3` được chọn ở 4/5 fold (fold 5 chọn 6). Con số này còn cao hơn OLS (225.6 g).
+CV cấu hình cố định dùng lại các fold đã chọn `n_knots`. Nested CV chọn `n_knots` ∈ {3, 4, 5, 6} trong vòng trong, với bộ năm biến đã chốt trên toàn train. MAE là **238,95 ± 28,29 g**. Bốn fold ngoài chọn 3 mốc và fold 5 chọn 6. MAE OLS trên cùng các fold là 225,59 g.
 
 ### 3.2.4 Phần dư và sai số theo nhóm
 
 - `figures/fig01_actual_vs_predicted.png`: điểm dự đoán của M2 và OLS bám đường chéo tương tự nhau.
-- `figures/fig02_residuals.png`: phần dư không có xu hướng rõ theo giá trị dự đoán. Phần dư out-of-fold của M2 (n = 273) không cho thấy bằng chứng đủ mạnh để bác bỏ giả thuyết phân phối chuẩn (Shapiro p = 0.345). Kiểm định Levene cũng chưa phát hiện khác biệt phương sai có ý nghĩa thống kê giữa ba loài (p = 0.875).
+- `figures/fig02_residuals.png` trình bày phần dư theo dự đoán. Shapiro (p = 0,345) và Levene theo loài (p = 0,875) trên 273 phần dư ngoài fold là chẩn đoán thăm dò. Các lượt fit chồng lấn khiến phần dư có thể phụ thuộc nhau.
 
 Sai số M2 trên test (bias = trung bình của thực tế − dự đoán). Nhóm có n nhỏ chỉ nên đọc để tham khảo.
 
@@ -70,7 +70,7 @@ Có 73.5% lần bootstrap cho ΔMAE < 0; đây chỉ là tần suất, không ph
 
 ## 3.3 Diễn giải đường cong spline và nhu cầu phi tuyến
 
-### 3.3.1 Cách spline tạo đường cong (ISLP, Chương 7, §7.3–7.4)
+### 3.3.1 Cách spline tạo đường cong (ISLP, Chương 7, §7.4)
 
 Với mỗi biến số, `SplineTransformer` thay một cột x bằng 4 hàm cơ sở B-spline bậc 3 trải trên các mốc uniform (3 mốc). Hồi quy tuyến tính ước lượng một hệ số cho mỗi hàm cơ sở, nên đường dự đoán là tổ hợp tuyến tính của các hàm cơ sở: từng đoạn là đa thức bậc 3, nối trơn tại mốc. Vì mô hình cộng các thành phần của từng biến (additive, tương tự GAM ở ISLP §7.7), hình dạng đường cong của mỗi biến không phụ thuộc vào giá trị cố định của các biến còn lại; đổi giá trị tham chiếu chỉ dịch cả đường lên hoặc xuống.
 
@@ -119,6 +119,6 @@ Kết quả từ các góc nhìn đều cùng hướng. **Chưa đủ bằng ch�
 
 ## Tài liệu tham khảo
 
-1. James, Witten, Hastie, Tibshirani, Taylor (2023). *An Introduction to Statistical Learning with Applications in Python* – Chương 3 (F-statistic cho mô hình lồng nhau), Chương 5 (cross-validation, bootstrap), Chương 7 (§7.3–7.4 regression splines, chọn số mốc; §7.7 GAM). Số mục theo mục lục bản Python, nên đối chiếu lại với bản bạn đang dùng.
+1. James, Witten, Hastie, Tibshirani, Taylor (2023). *An Introduction to Statistical Learning with Applications in Python* – Chương 3 (F-statistic cho mô hình lồng nhau), Chương 5 (cross-validation, bootstrap), Chương 7 (§7.4 regression splines, chọn số mốc; §7.7 GAM). [Trang tài liệu của tác giả](https://www.statlearning.com/resources-python).
 2. Horst, A. M., Hill, A. P., & Gorman, K. B. (2020). *palmerpenguins*. https://doi.org/10.5281/zenodo.3960218
 3. Scikit-learn documentation: `SplineTransformer`, `cross_validate`, `GridSearchCV`.

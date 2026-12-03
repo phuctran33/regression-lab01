@@ -63,7 +63,13 @@ export function verify(model, golden, create = createEngine) {
 
 if (typeof process !== "undefined" && process.argv[1] &&
     import.meta.url === (await import("node:url")).pathToFileURL(process.argv[1]).href) {
+  const {throws} = await import("node:assert/strict");
   const {readFileSync} = await import("node:fs");
   const [model, golden] = process.argv.slice(2).map(path => JSON.parse(readFileSync(path, "utf8")));
+  const engine = createEngine(model);
+  for (const invalid of [NaN, Infinity, -Infinity, "abc"]) {
+    throws(() => engine.predict("full", "OLS", {flipper_length_mm: invalid}), TypeError);
+  }
+  throws(() => engine.predict("conformal", "OLS", {}, 0.99), RangeError);
   console.log(JSON.stringify(verify(model, golden), null, 2));
 }

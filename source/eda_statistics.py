@@ -8,17 +8,16 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy import stats
-from sklearn.model_selection import KFold, cross_validate
+from sklearn.model_selection import cross_validate
 from statsmodels.formula.api import ols
 from statsmodels.nonparametric.smoothers_lowess import lowess
 from statsmodels.stats.multitest import multipletests
 from statsmodels.stats.oneway import anova_oneway
 
-from .modeling import FEATURES, TARGET, load_penguins, make_pipeline, split_penguins
+from .modeling import CV_SCORING, FEATURES, NUMERIC, SEED, TARGET, cv_splitter, load_penguins, make_pipeline, split_penguins
 
-MEASUREMENTS = ("flipper_length_mm", "bill_length_mm", "bill_depth_mm")
+MEASUREMENTS = NUMERIC
 DEPTH = "bill_depth_mm"
-SEED = 42
 
 
 def correlation_tables(train):
@@ -167,16 +166,16 @@ def distribution_audit(train):
 
 def feature_cv(train):
     """Refit the shared OLS pipeline on identical folds for each feature set."""
-    folds = list(KFold(n_splits=5, shuffle=True, random_state=SEED).split(train))
-    scoring = {
-        "MAE": "neg_mean_absolute_error", "MSE": "neg_mean_squared_error",
-        "RMSE": "neg_root_mean_squared_error", "R²": "r2",
-    }
+    folds = list(cv_splitter().split(train))
+    scoring = {label.split()[0]: scorer for label, scorer in CV_SCORING.items()}
     configurations = [
         ("Đủ 5 biến", FEATURES),
         ("Chỉ ba số đo", list(MEASUREMENTS)),
         *((f"Bỏ {feature}", [column for column in FEATURES if column != feature])
           for feature in FEATURES),
+        ("Thêm đảo", [*FEATURES, "island"]),
+        ("Thêm năm", [*FEATURES, "year"]),
+        ("Thêm đảo và năm", [*FEATURES, "island", "year"]),
     ]
     rows = []
     for label, columns in configurations:

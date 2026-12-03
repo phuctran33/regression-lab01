@@ -1,10 +1,14 @@
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 from scipy.interpolate import make_smoothing_spline
+from sklearn.base import clone
+from sklearn.exceptions import ConvergenceWarning, NotFittedError
 
 from source.modeling import CATEGORICAL, FEATURES, TARGET, load_penguins, split_penguins
 from source.models import m3, ols
+from source.training import fitting_procedure
 
 
 class RegressionTests(unittest.TestCase):
@@ -54,3 +58,51 @@ class RegressionTests(unittest.TestCase):
                         regression.smooth_indices_, regression.splines_, regression.centers_, strict=True
                     ):
                         self.assertAlmostEqual((spline(x_train[:, index]) - center).mean(), 0)
+
+
+class SmoothingSplineSelectionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        train, _ = split_penguins(load_penguins())
+        cls.X, cls.y = train[FEATURES], train[TARGET]
+
+    def test_fold_failure_is_ineligible_and_is_never_scored(self):
+        search = clone(fitting_procedure("M3")).set_params(
+            lambdas=(0.1, 100.0), estimator__regression__max_iter=100,
+        ).fit(self.X, self.y)
+        failed, valid = search.candidates_
+        self.assertIsNone(failed["mean_mae_g"])
+        self.assertTrue(all(fold["mae_g"] is None for fold in failed["folds"]))
+        self.assertNotIn("refit", failed)
+        self.assertTrue(all(fold["mae_g"] is not None for fold in valid["folds"]))
+        self.assertEqual(search.best_params_, {"regression__lam": 100.0})
+        self.assertTrue(search.named_steps["regression"].converged_)
+
+    def test_failed_best_refit_uses_next_eligible_candidate(self):
+        search = fitting_procedure("M3").set_params(lambdas=(100.0, 300.0))
+        original = search._fit_at
+
+        def fail_first_refit(lam, X, y):
+            fitted, spline = original(lam, X, y)
+            if lam == 100 and len(X) == len(self.X):
+                spline.converged_ = False
+            return fitted, spline
+
+        with patch.object(search, "_fit_at", side_effect=fail_first_refit):
+            search.fit(self.X, self.y)
+        first, second = search.candidates_
+        self.assertLess(first["mean_mae_g"], second["mean_mae_g"])
+        self.assertFalse(first["refit"]["converged"])
+        self.assertTrue(second["refit"]["converged"])
+        self.assertEqual(search.best_params_, {"regression__lam": 300.0})
+
+    def test_no_eligible_candidate_raises_and_does_not_publish_a_fit(self):
+        search = fitting_procedure("M3").set_params(lambdas=(100.0,))
+        search.fit(self.X, self.y)
+        search.set_params(estimator__regression__max_iter=1)
+        with self.assertWarns(ConvergenceWarning):
+            search.estimator.fit(self.X, self.y)
+        with self.assertRaisesRegex(RuntimeError, "No M3 lambda converged"):
+            search.fit(self.X, self.y)
+        with self.assertRaises(NotFittedError):
+            search.predict(self.X)

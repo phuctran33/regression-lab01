@@ -6,7 +6,7 @@
 
 ## Dữ liệu và phạm vi phân tích
 
-CSV gốc có **344 dòng, 8 cột**. Sau khi loại 2 dòng thiếu `body_mass_g`, hàm dùng chung chia 80/20 với seed 42. Các thống kê và biểu đồ dưới đây dùng **273 mẫu train**. 69 mẫu test được dành cho lượt đánh giá sau khi nhóm chốt mô hình. [Notebook, mục 2](../source/lab01.ipynb) · [Nguồn Palmer Penguins](https://allisonhorst.github.io/palmerpenguins/)
+CSV gốc có **344 dòng, 8 cột**. Sau khi loại 2 dòng thiếu `body_mass_g`, hàm dùng chung chia 80/20 với seed 42. Các thống kê và biểu đồ dưới đây dùng **273 mẫu train**. 69 mẫu test giữ riêng khi fit và chấm CV. Nhóm đã đọc kết quả test trong các giai đoạn phát triển trước. [Notebook, mục 2](../source/lab01.ipynb) · [Nguồn Palmer Penguins](https://allisonhorst.github.io/palmerpenguins/)
 
 Trong tập train, `sex` thiếu ở **5/273 mẫu (1,83%)**. Ba số đo, loài, đảo và năm đầy đủ. Số dòng trùng trên toàn bộ cột là 0. Khối lượng nằm trong khoảng **2.700–6.300 g**, với trung vị **4.000 g**.
 
@@ -18,7 +18,7 @@ Trong tập train, `sex` thiếu ở **5/273 mẫu (1,83%)**. Ba số đo, loài
 | Chiều dài mỏ | 0,580 |
 | Độ sâu mỏ | −0,475 |
 
-Cell 3 bắt đầu với ba scatterplot một màu. Cánh bơi và chiều dài mỏ đều có tương quan gộp dương. Độ sâu mỏ có tương quan gộp âm và xuất hiện hai vùng điểm: nhiều cá thể nặng có mỏ nông, còn nhiều cá thể nhẹ hơn có mỏ sâu. Quan sát này dẫn đến câu hỏi **ba nhãn loài, đảo và giới tính cho thấy cấu trúc các vùng điểm như thế nào?** Chiều dài mỏ và chiều dài cánh bơi cũng tương quan với nhau (r = 0,651), nên có thể kiểm tra giá trị bổ sung của từng số đo bằng cross-validation trên train.
+Ba scatterplot ban đầu dùng cùng màu cho tất cả cá thể. Cánh bơi và chiều dài mỏ đều có tương quan gộp dương. Độ sâu mỏ có tương quan gộp âm và xuất hiện hai vùng điểm: nhiều cá thể nặng có mỏ nông, còn nhiều cá thể nhẹ hơn có mỏ sâu. Quan sát này dẫn đến câu hỏi **ba nhãn loài, đảo và giới tính cho thấy cấu trúc các vùng điểm như thế nào?** Chiều dài mỏ và chiều dài cánh bơi cũng tương quan với nhau (r = 0,651), nên có thể kiểm tra giá trị bổ sung của từng số đo bằng cross-validation trên train.
 
 ![Phân bố khối lượng và scatterplot một màu của ba số đo](figures/eda-numeric.png)
 
@@ -47,7 +47,7 @@ Tổng số mẫu theo loài gồm cả 5 cá thể thiếu `sex`. Biểu đồ 
 | `year` | Để ngoài bộ biến ban đầu. Dữ liệu chỉ có ba năm 2007–2009 và trung vị khối lượng theo năm lần lượt là 3.900, 4.275 và 3.987,5 g. |
 | `body_mass_g` | Dùng làm biến đích. |
 
-Bộ đề xuất cho cả bốn mô hình là **ba số đo, loài và giới tính**, trùng với cấu hình mẫu. Khi chốt, nhóm xác nhận khả năng biết loài và giới tính lúc nhập dự đoán. Nếu cần kiểm tra trường hợp chỉ có các số đo, so sánh hai bộ biến trên cùng một thuật toán và cùng các lượt chia train. [Cấu hình `FEATURES`](../source/modeling.py)
+Cả năm mô hình dùng ba số đo, loài và giới tính. Nhóm giả định có thể ghi nhận hai thuộc tính trước khi dự đoán. Kiểm tra thêm hoặc bỏ từng biến dựa vào CV trên train. [Cấu hình `FEATURES`](../source/modeling.py)
 
 ## EDA bổ sung · Kiểm định thống kê
 
@@ -55,9 +55,9 @@ Các phân tích dưới đây dùng 273 mẫu train với cách chia hiện có
 
 ### Đối chiếu cách phân tầng
 
-Bùi Tiến Lên, *Phân tích dữ liệu* (2023), trình bày Pearson cho hai biến số và bảng chéo cho hai biến định tính ở trang PDF **109**. Ví dụ ở **§8.8**, trang PDF **182–183**, minh họa nghịch lý Simpson bằng cách đối chiếu kết quả gộp và kết quả trong từng nhóm.
+So sánh Pearson gộp với Pearson trong từng nhóm giúp nhận ra trường hợp đổi dấu. Đối chiếu thêm trung bình nhóm, vì thành phần loài có thể tạo ra quan hệ gộp khác với quan hệ trong loài.
 
-**Kiểm tra giả thuyết ở cell 4.** Scatterplot độ sâu mỏ–khối lượng được vẽ lại ba lần, lần lượt tô theo `species`, `island` và `sex`. Các biểu đồ dùng cùng 268 điểm và chung thang trục. Hai bảng chéo giúp đối chiếu thành phần loài khi tô theo đảo và giới tính. [Notebook](../source/lab01.ipynb)
+**Đối chiếu theo nhóm.** Scatterplot độ sâu mỏ–khối lượng được vẽ lại ba lần, lần lượt tô theo `species`, `island` và `sex`. Các biểu đồ dùng cùng 268 điểm và chung thang trục. Hai bảng chéo giúp đối chiếu thành phần loài khi tô theo đảo và giới tính. [Notebook](../source/lab01.ipynb)
 
 Để so sánh trên cùng cá thể, dùng chung **268 mẫu train** có đủ hai biến đang xét và ba nhãn nhóm. Ba cách phân tầng dưới đây đều dùng Pearson và cùng tập mẫu. Các phân tích khác trong báo cáo dùng lại 273 mẫu train khi đủ cột cho câu hỏi tương ứng.
 
@@ -103,7 +103,7 @@ Hai mô hình gộp dùng `body_mass_g ~ bill_depth_mm` và `body_mass_g ~ bill_
 
 ### Khác biệt khối lượng theo loài và giới tính
 
-Cell `In [6]` trình bày mục D của issue #10 theo thứ tự: mô tả bằng boxplot, Welch ANOVA theo loài, so sánh từng cặp, rồi kiểm định chênh lệch đực–cái trong từng loài và tương tác loài × giới tính. [Notebook](../source/lab01.ipynb)
+Phân tích theo nhóm đi theo thứ tự: mô tả bằng boxplot, Welch ANOVA theo loài, so sánh từng cặp, rồi kiểm định chênh lệch đực–cái trong từng loài và tương tác loài × giới tính. [Notebook](../source/lab01.ipynb)
 
 SD khối lượng theo loài lần lượt là **448,3 g** (Adelie), **385,3 g** (Chinstrap), **500,9 g** (Gentoo). Welch ANOVA xét H₀ rằng trung bình của ba loài bằng nhau. Kết quả **F(2, 155,73) = 274,07, p = 9,74 × 10⁻⁵²**. Hai họ so sánh đã đặt ra là ba cặp loài và ba so sánh đực–cái trong cùng loài. Mỗi cặp dùng Welch t-test với giả thuyết hai trung bình bằng nhau, báo chênh lệch theo gram và CI 95% riêng lẻ. Holm được áp dụng cho p-value trong từng họ. [Welch ANOVA](https://www.statsmodels.org/v0.14.6/generated/statsmodels.stats.oneway.anova_oneway.html) · [Welch t-test](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.ttest_ind.html) · [ISLP, hiệu chỉnh Holm](https://islp.readthedocs.io/en/main/labs/Ch13-multiple-lab.html#family-wise-error-rate)
 
@@ -146,15 +146,18 @@ Dùng OLS và pipeline chung, **5 fold xáo trộn với seed 42**. Mỗi cấu 
 | Bỏ độ sâu mỏ | 233,39 ± 12,76 | +7,81 |
 | Bỏ loài | 284,03 ± 8,51 | +58,44 |
 | Bỏ giới tính | 251,93 ± 15,97 | +26,34 |
+| Thêm đảo | 227,47 ± 16,45 | +1,88 |
+| Thêm năm | 227,44 ± 11,82 | +1,86 |
+| Thêm đảo và năm | 229,64 ± 11,18 | +4,05 |
 
-**Đề xuất giữ năm biến chung.** Trong lượt CV này, bỏ từng cột đều làm MAE trung bình tăng. Loài và giới tính đóng góp rõ nhất. Độ sâu mỏ có ích khi đã có thông tin loài, phù hợp với kết quả điều chỉnh theo loài. Chênh lệch khi bỏ chiều dài mỏ nhỏ so với độ phân tán giữa các fold, nên giữ kết luận ở mức bằng chứng thăm dò. Giữ `island` và `year` ngoài bộ hiện tại theo lý do ở EDA tuần 1. Bộ năm biến phù hợp với tình huống dự đoán có sẵn loài và giới tính.
+**Đề xuất giữ năm biến chung.** Trong lượt CV này, bỏ từng cột đều làm MAE trung bình tăng. Loài và giới tính đóng góp rõ nhất. Độ sâu mỏ có ích khi đã có thông tin loài, phù hợp với kết quả điều chỉnh theo loài. Chênh lệch khi bỏ chiều dài mỏ nhỏ so với độ phân tán giữa các fold, nên giữ kết luận ở mức bằng chứng thăm dò. Cả ba lượt thêm đảo và năm có MAE trung bình cao hơn. Đảo chồng lấn mạnh với loài, còn năm chỉ trải ba đợt thu thập. Giữ hai trường ngoài bộ biến cho bài toán này. Chênh lệch CV nhỏ và thuộc phân tích phát triển. Bộ năm biến phù hợp với tình huống dự đoán có sẵn loài và giới tính.
 
 ### Tái tạo kết quả
 
-Chạy các cell đến hết phần EDA (mục C, D, E) trong mục 2 của notebook hoặc chạy từ thư mục gốc sau khi cài `requirements.txt`.
+Chạy đến hết phần lựa chọn đặc trưng ở mục 2 của notebook hoặc chạy từ thư mục gốc sau khi cài `requirements.txt`.
 
 ```powershell
 python -m source.eda_statistics --figure report/figures/eda-lowess.png
 ```
 
-Tham khảo Bùi Tiến Lên, *Phân tích dữ liệu* (2023), §5.5 về khoảng tin cậy, chương 6 về kiểm định, §8.6 và §8.8 về biến định tính và nghịch lý Simpson, §10.1 về ANOVA. [Notebook](../source/lab01.ipynb) · [Mã EDA thống kê](../source/eda_statistics.py)
+Các bảng chi tiết được tạo từ cùng train. [Notebook](../source/lab01.ipynb) · [Mã EDA thống kê](../source/eda_statistics.py)

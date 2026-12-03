@@ -28,6 +28,10 @@ class ConformalTests(unittest.TestCase):
         self.assertEqual(summary["coverage"], 2 / 3)
         self.assertEqual(summary["outside"], 1)
         self.assertEqual(summary["width_g"], 1)
+        unlimited = interval_summary([0], [-np.inf], [np.inf])
+        self.assertEqual(unlimited, {"n": 1, "outside": 0, "coverage": 1.0, "width_g": np.inf})
+        with self.assertRaises(ValueError):
+            interval_summary([0], [np.inf], [np.inf])
 
     def test_all_calibration_and_inner_fits_use_only_proper_training(self):
         train, test = split_penguins(load_penguins())
@@ -48,6 +52,11 @@ class ConformalTests(unittest.TestCase):
         with patch.object(Pipeline, "fit", track):
             models = fit_calibrated(proper, cal, ["OLS", "M1", "M2", "M3", "M4"])
         self.assertEqual(fit_sizes, {174, 175, 218})
+        spline = models["M3"].predictor
+        self.assertTrue(spline.named_steps["regression"].converged_)
+        selected = next(row for row in spline.candidates_ if row["lambda"] == spline.best_params_["regression__lam"])
+        self.assertTrue(selected["refit"]["converged"])
+        self.assertTrue(all(fold["mae_g"] is not None for fold in selected["folds"]))
         for model in models.values():
             scores = np.sort(abs(cal[TARGET] - model.predictor.predict(cal[FEATURES])))
             for level, rank in ((.9, 51), (.95, 54)):

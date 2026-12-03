@@ -1,0 +1,2 @@
+﻿contrast,delta_g,ci_low_g,ci_high_g,n,n_resamples,seed
+MAE(M1)-MAE(OLS),-0.33324893160114155,-1.0372491707583926,0.42124156850553901,69,2000,42

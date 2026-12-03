@@ -13,63 +13,22 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from scipy.stats import bootstrap
 from sklearn.linear_model import LinearRegression, Ridge
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import cross_validate
 
-from .modeling import CATEGORICAL, FEATURES, TARGET, load_penguins, make_pipeline, split_penguins
+from .evaluation import paired_mae_bootstrap, validate_pairs
+from .modeling import CV_SCORING as METRICS
+from .modeling import CATEGORIES, FEATURES, NUMERIC, SEED, TARGET, load_penguins, make_pipeline, regression_metrics, split_penguins
 from .models import m1
 from .ridge_diagnostics import train_collinearity, ridge_coefficient_path, save_coefficient_path
 
 ROOT = Path(__file__).resolve().parents[1]
-METRICS = {"MAE (g)": "neg_mean_absolute_error", "MSE (g²)": "neg_mean_squared_error",
-           "RMSE (g)": "neg_root_mean_squared_error", "R²": "r2"}
-NUMERIC = [feature for feature in FEATURES if feature not in CATEGORICAL]
 MISSING = "<missing>"
 
 
 def build_ols_reference():
     """OLS baseline using the shared features and preprocessing pipeline."""
     return make_pipeline(LinearRegression())
-
-
-def scores(actual, predicted):
-    mse = mean_squared_error(actual, predicted)
-    return {"MAE (g)": mean_absolute_error(actual, predicted), "MSE (g²)": mse,
-            "RMSE (g)": np.sqrt(mse), "R²": r2_score(actual, predicted)}
-
-
-def validate_pairs(actual, ols, ridge):
-    for values in (actual, ols, ridge):
-        if not isinstance(values, pd.Series) or not values.index.equals(actual.index):
-            raise ValueError("Paired predictions must have identical row IDs and order.")
-        if not values.index.is_unique or not np.isfinite(values.to_numpy(dtype=float)).all():
-            raise ValueError("Predictions must have unique IDs and finite values.")
-    if len(actual) < 2:
-        raise ValueError("At least two paired observations are required.")
-
-
-def paired_mae_bootstrap(actual, ols, ridge, *, seed=42, n_resamples=2000):
-    """Delta is MAE(M1)-MAE(OLS); resample the same row IDs for both models."""
-    validate_pairs(actual, ols, ridge)
-    if not isinstance(n_resamples, int) or n_resamples < 1:
-        raise ValueError("n_resamples must be a positive integer.")
-    ols_error = (actual - ols).to_numpy()
-    ridge_error = (actual - ridge).to_numpy()
-
-    def delta(ols_errors, ridge_errors, axis=-1):
-        return np.mean(np.abs(ridge_errors) - np.abs(ols_errors), axis=axis)
-
-    result = bootstrap((ols_error, ridge_error), delta, paired=True, vectorized=True,
-                       n_resamples=n_resamples, confidence_level=0.95, method="percentile",
-                       rng=np.random.default_rng(seed))
-    return pd.DataFrame([{
-        "contrast": "MAE(M1)-MAE(OLS)", "delta_g": float(delta(ols_error, ridge_error)),
-        "ci_low_g": float(result.confidence_interval.low),
-        "ci_high_g": float(result.confidence_interval.high),
-        "n": len(actual), "n_resamples": n_resamples, "seed": seed,
-    }])
 
 
 def subgroup_errors(test, predictions):
@@ -140,7 +99,7 @@ def coefficient_tables(models, fold_models):
     stability = long.groupby(["model", "feature"], sort=False)["coefficient_common_scale"].agg(
         n="size", mean="mean", sd="std").reset_index()
     coding = {feature: str(levels[int(drop)]) for feature, levels, drop in zip(
-        [f for f in FEATURES if f in CATEGORICAL], encoder.categories_, encoder.drop_idx_, strict=True)}
+        CATEGORIES, encoder.categories_, encoder.drop_idx_, strict=True)}
     return pd.DataFrame(full), long, stability, coding
 
 
@@ -174,10 +133,11 @@ def analyze(train, test, *, ols_reference=None):
         np.testing.assert_allclose(external["OLS"], predictions["OLS"], rtol=0, atol=1e-8)
         reference_status.update(external_csv=str(ols_reference), max_gap_g=float(
             np.max(np.abs(external["OLS"].to_numpy() - predictions["OLS"].to_numpy()))))
-    test_metrics = pd.DataFrame([{"model": name, **scores(test[TARGET], predictions[name])} for name in models])
+    test_metrics = pd.DataFrame([{"model": name, **regression_metrics(test[TARGET], predictions[name])}
+                                 for name in models])
     baseline = make_pipeline(Ridge(alpha=m1.BASELINE_ALPHA)).fit(train[FEATURES], train[TARGET])
     baseline_metrics = pd.DataFrame([{"model": "M1 week 1 baseline", "alpha": m1.BASELINE_ALPHA,
-                                     **scores(test[TARGET], baseline.predict(test[FEATURES]))}])
+                                     **regression_metrics(test[TARGET], baseline.predict(test[FEATURES]))}])
     bootstrap_table = paired_mae_bootstrap(test[TARGET], predictions["OLS"], predictions["M1"])
     coefficients, coefficient_folds, stability, coding = coefficient_tables(models, estimators)
     split_rows = []
@@ -281,26 +241,30 @@ def write_outputs(tables, output_dir, *, details=False):
     reference = dict(tables["ols_reference"])
     if reference.get("external_csv"):
         reference["csv_sha256"] = hashlib.sha256(Path(reference["external_csv"]).read_bytes()).hexdigest()
-    source_paths = [ROOT / "source/models/m1.py", Path(__file__), ROOT / "source/modeling.py",
-                    ROOT / "source/check_week2.py", ROOT / "tests/test_ridge_week2.py", ROOT / "source/ridge_diagnostics.py"]
+    source_paths = ["source/models/m1.py", "source/ridge_evaluation.py", "source/modeling.py",
+                    "source/evaluation.py", "source/ridge_diagnostics.py"]
+    dataset = (ROOT / "data/penguins.csv").read_text(encoding="utf-8")
     metadata = {
         "selected_alpha": tables["selected_alpha"], "baseline_alpha": m1.BASELINE_ALPHA,
         "alpha_candidates": list(m1.ALPHA_CANDIDATES),
         "train_n": len(train_rows), "test_n": len(test_rows), "features": FEATURES, "target": TARGET,
-        "seed": 42, "cv_folds": 5, "cv_sd_ddof": 1, "cv_status": "development / reused for tuning",
+        "seed": SEED, "cv_folds": 5, "cv_sd_ddof": 1, "cv_status": "development / reused for tuning",
         "train_row_ids": train_rows.row_id.astype(int).tolist(),
         "test_row_ids": test_rows.row_id.astype(int).tolist(),
         "validation_row_ids": {str(fold): train_rows.loc[train_rows.validation_fold == fold, "row_id"].astype(int).tolist()
                                for fold in range(1, 6)},
-        "residual_definition": "actual - predicted", "bootstrap": "paired, 2000, percentile 95%, seed 42",
+        "residual_definition": "actual - predicted", "bootstrap": f"paired, 2000, percentile 95%, seed {SEED}",
         "reference_levels": tables["reference_levels"], "intercepts_g": tables["intercepts"],
         "ols_reference": reference, "python": platform.python_version(),
         "packages": {name: importlib.metadata.version(name) for name in ("numpy", "pandas", "scikit-learn", "scipy", "matplotlib")},
-        "dataset_sha256": hashlib.sha256((ROOT / "data/penguins.csv").read_bytes()).hexdigest(),
-        "source_sha256": {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest() for path in source_paths},
+        "dataset_sha256": hashlib.sha256(dataset.encode()).hexdigest(),
+        "source_sha256": {path: hashlib.sha256((ROOT / path).read_text(encoding="utf-8").encode()).hexdigest()
+                          for path in source_paths},
     }
     try:
-        metadata["base_commit"] = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+        metadata["base_commit"] = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL,
+        ).strip()
     except (OSError, subprocess.CalledProcessError):
         metadata["base_commit"] = None
     (output_dir / "metadata.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -309,7 +273,7 @@ def write_outputs(tables, output_dir, *, details=False):
 
 def main():
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", type=Path, default=ROOT / "reports/m1-week2")
+    parser.add_argument("--output-dir", type=Path, default=ROOT / "report/m1-week2")
     parser.add_argument("--ols-reference", type=Path, help="Optional CSV for cross-checking independently computed OLS predictions.")
     parser.add_argument("--details", action="store_true", help="Also export raw fold/intermediate tables under details/.")
     args = parser.parse_args()

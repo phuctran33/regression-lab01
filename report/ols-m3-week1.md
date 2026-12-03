@@ -49,7 +49,7 @@ Trục ngang hiển thị số đo gốc theo mm. Trục dọc hiển thị đó
 
 ## Chạy lại
 
-Từ thư mục gốc, mở môi trường Python 3.11 hoặc 3.12 theo hướng dẫn của repo rồi chạy các lệnh sau. Lệnh `--select-lam` chạy riêng CV trên train. Bản cập nhật tuần 2 in thêm ba ứng viên trên 100. [Thiết lập môi trường](../README.md#chạy-notebook)
+Từ thư mục gốc, mở môi trường Python 3.11 hoặc 3.12 theo hướng dẫn của repo rồi chạy các lệnh sau. Lệnh `--select-lam` chạy riêng CV trên train. Bản cập nhật tuần 2 in thêm ba ứng viên trên 100. [Thiết lập môi trường](../README.md#cài-đặt-và-chạy)
 
 ```bash
 python -m pip install -r requirements.txt

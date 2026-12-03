@@ -185,7 +185,7 @@ Cả hai khoảng chứa 0, nên dữ liệu đánh giá chưa cho bằng chứn
 
 ### Bàn giao vào bảng so sánh chung
 
-Bản tích hợp dùng M1 tuần 2 (α=0,1), M2 (3 mốc) và M3 (λ=100) cùng OLS trên 69 cá thể. Các bảng OLS/M3 được mở rộng trong báo cáo chung với nested CV, hai mốc dự đoán hằng và khoảng dự đoán conformal. M4 còn chờ Phúc. [Báo cáo tích hợp](integration.md) · [M1](../reports/ridge-m1-week2.md) · [M2](m2_week2/M2_week2_report.md)
+Bản tích hợp dùng M1 tuần 2 (α=0,1), M2 (3 mốc) và M3 (λ=100) cùng OLS trên 69 cá thể. Các bảng OLS/M3 được mở rộng trong báo cáo chung với nested CV, hai mốc dự đoán hằng và khoảng dự đoán conformal. Bảng chung cũng gồm M4 và hai mốc hằng. [Báo cáo tích hợp](integration.md) · [M1](ridge-m1-week2.md) · [M2](m2_week2/M2_week2_report.md)
 
 ### Tái lập và tài liệu
 
@@ -199,9 +199,7 @@ python -m source.evaluation
 python -m unittest discover -s tests -v
 ```
 
-Về rubric, phương trình và lý do chọn OLS, biến đổi số đo và spline đáp ứng phần cá nhân của mục 3.2. Các bảng hệ số, kiểm định, độ cong và so sánh dự đoán bằng số liệu đáp ứng phần cá nhân của mục 3.3. Mục 3.4 ghi cách nhập, dự đoán và đọc biểu đồ trong notebook. Yêu cầu số mô hình và báo cáo cuối thuộc bàn giao của cả nhóm. [Cách sử dụng ứng dụng](section-3-4-application.md)
-
-ISLP là nguồn đối chiếu trực tiếp cho hồi quy và khoảng dự đoán (Ch. 3), K-fold và bootstrap (Ch. 5), hai loại spline và mô hình cộng tính (Ch. 7). HC3, RESET, Koenker và phép bootstrap percentile theo cặp là các lựa chọn bổ sung của đồ án, dẫn theo API dùng trong mã. Các chủ đề ước lượng, kiểm định, chẩn đoán và biến đổi đầu vào tương ứng với danh mục `Phân tích dữ liệu` của Bùi Tiến Lên (2023) trong đề bài cá nhân. Nội dung và số trang của giáo trình này còn chờ đối chiếu với bản toàn văn.
+ISLP là nguồn đối chiếu trực tiếp cho hồi quy và khoảng dự đoán (Ch. 3), K-fold và bootstrap (Ch. 5), hai loại spline và mô hình cộng tính (Ch. 7). HC3, RESET, Koenker và phép bootstrap percentile theo cặp là các lựa chọn bổ sung của đồ án, dẫn theo API dùng trong mã.
 
 - Dữ liệu của Horst, Hill và Gorman (2020). [Palmer Penguins](https://doi.org/10.5281/zenodo.3960218)
 - James, Witten, Hastie, Tibshirani và Taylor (2023). Ch. 3, 5 và 7. [An Introduction to Statistical Learning with Applications in Python](https://doi.org/10.1007/978-3-031-38747-0)

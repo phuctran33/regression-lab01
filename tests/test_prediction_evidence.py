@@ -12,22 +12,29 @@ import pandas as pd
 from sklearn.pipeline import Pipeline
 
 from source import prediction_evidence as ev
-from source.analysis.uncertainty import LEVELS, MODULES, fitting_procedure
+from source.analysis.uncertainty import LEVELS
 from source.modeling import FEATURES, TARGET, load_penguins, split_penguins
 from source.prediction_app import PredictionApp
 from source.prediction_figures import number
 from source.prediction_figures import trend_plot
+from source.training import MODULES, fit_models
 
 
 class PredictionEvidenceTests(TestCase):
     @classmethod
     def setUpClass(cls):
         cls.train, cls.test = split_penguins(load_penguins())
-        models = {n: fitting_procedure(n).fit(cls.train[FEATURES], cls.train[TARGET]) for n in MODULES}
+        models = fit_models(cls.train)
         cls.app = PredictionApp(models, cls.train, {}, test=cls.test)
 
     def setUp(self):
         self.app._reset()
+
+    def test_benchmark_evidence_rejects_a_different_experiment(self):
+        point = {"OLS": self.app.predictions["full", "OLS"]}
+        self.assertIsNotNone(ev.verified_benchmark(self.test, point))
+        with patch.object(ev, "experiment_fingerprint", return_value="different experiment"):
+            self.assertIsNone(ev.verified_benchmark(self.test, point))
 
     def test_csv_uses_the_current_fit_and_only_its_intervals(self):
         app = self.app

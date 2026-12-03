@@ -5,7 +5,7 @@ from importlib.metadata import version
 from pathlib import Path
 from platform import machine, python_version
 from shutil import copytree, rmtree
-from subprocess import check_output
+from subprocess import DEVNULL, CalledProcessError, check_output
 from tempfile import TemporaryDirectory
 
 from fontTools import subset
@@ -70,10 +70,10 @@ def ui_assets():
         assets[name + "-detail.webp"] = (UI / "wildlife" / (name + "-detail.webp")).read_bytes()
     fonts = []
     for family, style, filename in FONTS:
-        assets[filename] = web_font(UI / "expedition" / filename)
+        assets[filename] = web_font(UI / "fonts" / filename)
         fonts.append(f"@font-face{{font-family:{family};font-style:{style};"
                      f"src:url(./{filename}) format('woff2');font-weight:200 900;font-display:swap}}")
-    assets["font-licenses.txt"] = b"\n\n".join((UI / "expedition" / filename).read_bytes()
+    assets["font-licenses.txt"] = b"\n\n".join((UI / "fonts" / filename).read_bytes()
                                              for filename in ("playfair-OFL.txt", "source-OFL.txt"))
     assets["style.css"] = "\n".join([*fonts, *(path.read_text(encoding="utf-8") for path in
                                                 [UI / "panel.css", UI / "wildlife.css", WEB / "static.css"])]).encode()
@@ -138,8 +138,16 @@ def main():
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
     parser.add_argument("--vercel", action="store_true", help="Stage output for vercel deploy --prebuilt")
     args = parser.parse_args()
-    source_sha = check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    dirty = bool(check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip())
+    try:
+        top = check_output(["git", "rev-parse", "--show-toplevel"], cwd=ROOT, text=True, stderr=DEVNULL).strip()
+        if Path(top).resolve() != ROOT:
+            raise ValueError("The project is not the root of this Git checkout.")
+        source_sha = check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+        dirty = bool(check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip())
+    except (OSError, CalledProcessError, ValueError):
+        if args.vercel:
+            parser.error("Vercel builds require a clean Git checkout.")
+        source_sha, dirty = "unknown", True
     if args.vercel and dirty:
         parser.error("Commit source changes before building a deployable Vercel artifact.")
     manifest = build(args.output.resolve(), source_sha, dirty=dirty)

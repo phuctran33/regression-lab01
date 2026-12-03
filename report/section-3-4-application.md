@@ -1,11 +1,11 @@
 ## 3.4 Ứng dụng dự đoán khối lượng
 
-Chạy `python -m source.present` trong môi trường đã cài requirements rồi mở địa chỉ localhost mà Voilà in ra. Trong JupyterLab, chạy toàn bộ `source/lab01.ipynb` từ kernel mới và đến mục 5. Hai cách mở dùng chung widget, dữ liệu và predictor. [Hướng dẫn cài](../README.md#chạy-notebook) · [Các phép kiểm hai entry point](wildlife-editorial.md)
+Chạy `python -m source.present` trong môi trường đã cài requirements rồi mở địa chỉ localhost mà Voilà in ra. Trong JupyterLab, chạy toàn bộ `source/lab01.ipynb` từ kernel mới và đến mục 5. Hai cách mở dùng chung widget, dữ liệu và predictor. [Hướng dẫn cài](../README.md#cài-đặt-và-chạy) · [Bản web tĩnh và kiểm thử trình duyệt](static-deployment.md)
 
 ### Từ mẫu vật đến khối lượng
 
 1. Mở danh sách **Chọn cá thể mẫu**. Ba ví dụ theo loài là các hàng train đầy đủ gần trung vị nhất theo ba số đo chuẩn hóa trong loài. Hai ví dụ khác lấy cá thể nhẹ nhất và cánh bơi dài nhất trong các hàng đầy đủ.
-2. Đổi loài ở dải chân dung phía trên tên loài. Chọn một trong ba ô số đo hoặc đường gióng trên ảnh để chỉnh đúng biến. Thước dùng chung có hai đầu ghi giới hạn train và cho phép điều chỉnh bằng phím mũi tên. **Đo trên toàn thân** mở khung rộng từ cùng tấm ảnh. Kính phóng đại cho thấy hai đầu mỏ khi chọn chiều dài hoặc độ sâu.
+2. Đổi loài ở dải chân dung phía trên tên loài. Chọn một trong ba ô số đo hoặc đường gióng trên ảnh để chỉnh đúng biến. Thước dùng chung ghi giới hạn toàn bộ train và cho phép điều chỉnh bằng phím mũi tên. **Đo trên toàn thân** mở khung rộng từ cùng tấm ảnh. Kính phóng đại cho thấy hai đầu mỏ khi chọn chiều dài hoặc độ sâu.
 3. Chọn mô hình, chế độ và mức mục tiêu. Bấm **Dự đoán**. Kết quả bên cạnh mẫu vật hiển thị khối lượng theo gram, hai cận, MAE và tỷ lệ bao phủ thực nghiệm khi có. Trên màn hình hẹp, lần bấm này đưa tiêu điểm tới kết quả.
 4. Mở **Xem biểu đồ**, chọn điểm, trỏ hoặc chạm vào dấu để xem thông tin. **Ghim điểm** giữ quan sát khi di chuyển chuột. **Mở rộng biểu đồ** giữ ID đã chọn. Nhấn **Esc** để quay về nút mở hình. Các bảng có thể cuộn bằng bàn phím.
 5. **Tải CSV** xuất một bản ghi UTF-8 chứa năm đầu vào, predictor, chế độ, số mẫu fit, kết quả, hai cận và các metric phù hợp. **Đặt lại** đưa toàn bộ ứng dụng về ví dụ OLS mặc định. [Màn hình laptop](figures/wildlife/desktop.png) · [Màn hình điện thoại](figures/wildlife/mobile.webp)
@@ -33,7 +33,7 @@ Sửa một cá thể làm kết quả và CSV của cá thể đó chờ tính 
 | Màn | Cách kiểm |
 | --- | --- |
 | Dự đoán cá thể | Xu hướng thay một biến và giữ nguyên bốn biến còn lại. Chấm đặc là loài đang chọn, vòng rỗng là loài khác. Hai nét đứt giới hạn miền số đo quan sát của loài trong tập dùng để fit predictor. Histogram dùng phần dư có dấu bằng thực tế trừ dự đoán. Boxplot theo loài dùng sai số tuyệt đối. Hình thực tế–dự đoán dùng đường y = x. |
-| So sánh mô hình | Năm khoảng dùng chung trục gram. Dấu giữa là dự đoán điểm, độ dài đoạn là độ rộng khoảng. Ở Benchmark, xem hai phía đường ΔMAE = 0 rồi mở bảng năm mô hình. [Benchmark](figures/wildlife/benchmark.webp) |
+| So sánh mô hình | Năm khoảng dùng chung trục gram. Dấu giữa là dự đoán điểm, độ dài đoạn là độ rộng khoảng. Ở Benchmark, mở bảng năm mô hình và đọc ΔMAE cùng CI bootstrap. [Benchmark](figures/wildlife/benchmark.webp) |
 | Kiểm chứng khoảng | Chọn một ID có dấu × và đọc số thực, số dự đoán, cận dưới và cận trên. Bộ đọc ngay dưới hình cho biết phần dư và sai số tuyệt đối. Mở chi tiết để xem độ rộng. Với M2 mức 90%, ID 119 có khối lượng 3.325,0 g, dưới cận 3.445,3 g. [ID 119](figures/wildlife/outside.png) |
 | Phương pháp | Đọc nhánh 342 → 273 train + 69 test, rồi 273 → 218 học + 55 hiệu chỉnh. Lần theo đường sai số hiệu chỉnh rồi mở bảy bước, công thức hạng và giả định. Với 55 điểm, mức 90% dùng hạng 51 và mức 95% dùng hạng 54. [Hình phương pháp](figures/wildlife/method.webp) |
 
@@ -59,7 +59,3 @@ Chọn **Benchmark** và bật **So sánh các mô hình sẵn sàng** để tá
 | Tiếp tục demo M3 với biến phân loại | Giữ các số đo sau thay đổi ở dòng trên | 5.366,6 g | Chọn biểu đồ giới tính và đổi sang **Cái**. M3 dự đoán 4.957,8 g. |
 
 Ở demo OLS, khi thay duy nhất chiều dài cánh bơi, dự đoán tăng theo đường thẳng với độ dốc cố định. Ở demo M3, thay độ sâu mỏ đánh giá spline tại một điểm mới. Đổi giới tính thay hiệu ứng phân loại trong M3 trong khi các đóng góp của ba spline giữ nguyên. Các kịch bản là biến thiên có điều kiện theo mô hình, với các đầu vào do người dùng giữ cố định.
-
-### Bàn giao
-
-Cả năm mô hình dùng chung giao diện. Báo cáo Huber giải thích điểm ảnh hưởng và độ nhạy của M4 khi fit lại. [Báo cáo M4](huber-m4-week2.md) Phần đối chiếu hiệu năng OLS/M3 và liên kết đến các bàn giao hiện có nằm ở mục 3.3. [Đánh giá và diễn giải](section-3-3-evaluation.md)

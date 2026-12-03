@@ -1,16 +1,20 @@
 """Run the notebook prediction interface locally or behind a cloud HTTPS proxy."""
 import argparse
-import hashlib
 import json
 import os
 from base64 import b64encode
+from importlib.metadata import version
 from pathlib import Path
+from platform import python_version
 from tempfile import TemporaryDirectory
 
 import nbformat
 from voila.app import Voila
 
-ROOT = Path(__file__).resolve().parents[1]
+from .analysis.comparison import ARTIFACT, experiment_fingerprint
+from .modeling import ROOT
+from .static_export import DEPENDENCIES, digest
+
 PRESENTATION_CELLS = ("imports-and-data", "split-and-explore", "fit-models", "prediction-interface")
 
 
@@ -24,14 +28,12 @@ def presentation_notebook(*, cache=None, recovery_version=""):
         cell.outputs = []
         cell.execution_count = None
         if cache is not None:
-            if cell_id == "imports-and-data":
-                cell.source = cell.source.replace("import matplotlib.pyplot as plt\n", "")
-            elif cell_id == "fit-models":
+            if cell_id == "fit-models":
                 cell.source = (f"import joblib\nmodels, calibrated, *prepared = joblib.load({str(cache)!r})\n"
                                "opening_trends = prepared[0] if prepared else None")
             elif cell_id == "prediction-interface":
                 cell.source = cell.source.replace(
-                    "test=test_data)", "test=test_data, calibrated=calibrated, "
+                    "calibrated=calibrated)", "calibrated=calibrated, "
                     f"opening_trends=opening_trends, recovery_version={recovery_version!r})")
         if cell_id != "prediction-interface":
             cell.source = "%%capture\n" + cell.source
@@ -67,15 +69,18 @@ def main():
         candidate = Path(os.environ.get("PALMER_FIT_CACHE", ROOT / ".palmer-fits.joblib")).resolve()
         if candidate.is_file():
             cache = candidate
-            cache_hash = hashlib.sha256(cache.read_bytes()).hexdigest()
+            cache_hash = digest(cache.read_bytes())
             manifest = cache.with_suffix(".manifest.json")
-            if manifest.is_file():
-                try:
-                    info = json.loads(manifest.read_text(encoding="utf-8"))
-                    if not isinstance(info, dict) or info.get("cacheSHA256") != cache_hash:
-                        raise ValueError
-                except ValueError:
-                    parser.error("The Palmer model cache does not match its manifest. Rebuild the cache.")
+            try:
+                info = json.loads(manifest.read_text(encoding="utf-8"))
+                if (not isinstance(info, dict) or info.get("cacheSHA256") != cache_hash
+                        or info.get("python") != python_version()
+                        or info.get("experimentSHA256") != experiment_fingerprint()
+                        or info.get("comparisonSHA256") != digest(ARTIFACT.read_bytes())
+                        or info.get("dependencies") != {name: version(name) for name in DEPENDENCIES}):
+                    raise ValueError
+            except (OSError, ValueError):
+                parser.error("The Palmer model cache is missing or stale. Run python -m source.presentation_cache.")
             os.environ["PALMER_CACHE_SHA256"] = cache_hash
             recovery_version = "1:" + os.environ.get("RENDER_GIT_COMMIT", "local") + ":" + cache_hash
         elif "RENDER" in os.environ:

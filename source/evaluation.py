@@ -8,25 +8,21 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 from scipy.stats import bootstrap
-from sklearn.metrics import mean_squared_error
-from sklearn.model_selection import KFold, cross_validate
 from statsmodels.stats.diagnostic import het_breuschpagan, linear_reset
 from statsmodels.stats.outliers_influence import variance_inflation_factor
 from statsmodels.stats.stattools import jarque_bera
 
-from .modeling import CATEGORICAL, FEATURES, TARGET, load_penguins, regression_metrics, split_penguins
+from .modeling import FEATURES, NUMERIC, SEED, TARGET, cv_splitter, fit_fixed, load_penguins, regression_metrics, split_penguins
 from .models import m3, ols
 from .ols_intervals import fit_ols_inference, ols_design, ols_prediction_intervals
+from .training import fit_models
 
-NUMERIC = [feature for feature in FEATURES if feature not in CATEGORICAL]
 LABELS = {
     "flipper_length_mm": "Chiều dài cánh bơi (mm)",
     "bill_length_mm": "Chiều dài mỏ (mm)",
     "bill_depth_mm": "Độ sâu mỏ (mm)",
 }
-MODELS = (ols, m3)
 COLORS = {"OLS": "#a54c20", "M3": "#156581"}
-SEED = 42
 FIGURES = Path(__file__).resolve().parents[1] / "report" / "figures"
 
 
@@ -103,25 +99,18 @@ def ols_tables(result, train):
     }
 
 
-def train_cv(train):
-    scores = {
-        "MAE (g)": "neg_mean_absolute_error",
-        "MSE (g²)": "neg_mean_squared_error",
-        "RMSE (g)": "neg_root_mean_squared_error",
-        "R²": "r2",
-    }
-    cv = KFold(n_splits=5, shuffle=True, random_state=SEED)
+def train_cv(train, models):
+    splits = list(cv_splitter().split(train))
     rows = []
-    for module in MODELS:
-        result = cross_validate(
-            module.build_model(), train[FEATURES], train[TARGET],
-            cv=cv, scoring=scores, error_score="raise",
-        )
-        for metric, scorer in scores.items():
-            values = result[f"test_{metric}"]
-            if scorer.startswith("neg_"):
-                values = -values
-            rows.append((module.NAME, metric, values.mean(), values.std(ddof=1)))
+    for name, model in models.items():
+        pipeline = getattr(model, "best_estimator_", model)
+        scores = []
+        for fit_pos, val_pos in splits:
+            fit, val = train.iloc[fit_pos], train.iloc[val_pos]
+            fitted = fit_fixed(pipeline, fit[FEATURES], fit[TARGET])
+            scores.append(regression_metrics(val[TARGET], fitted.predict(val[FEATURES])))
+        for metric, values in pd.DataFrame(scores).items():
+            rows.append((name, metric, values.mean(), values.std(ddof=1)))
     return pd.DataFrame(rows, columns=["Model", "Metric", "Mean", "SD"]).set_index(["Model", "Metric"])
 
 
@@ -137,10 +126,7 @@ def heldout_tables(test, predictions):
         raise ValueError("Test predictions must have the same index and row order as test observations.")
     residuals = predictions.rsub(actual, axis=0)
     scores = pd.DataFrame.from_dict({
-        name: {
-            **regression_metrics(actual, predicted),
-            "MSE (g²)": mean_squared_error(actual, predicted),
-        }
+        name: regression_metrics(actual, predicted)
         for name, predicted in predictions.items()
     }, orient="index")[["MAE (g)", "MSE (g²)", "RMSE (g)", "R²"]]
     groups = []
@@ -180,6 +166,32 @@ def paired_bootstrap(residuals, *, seed=SEED, n_resamples=2000):
         "Lower 95% (g)": result.confidence_interval.low,
         "Upper 95% (g)": result.confidence_interval.high,
     }, index=["MAE", "RMSE"])
+
+
+def validate_pairs(actual, reference, candidate):
+    for values in (actual, reference, candidate):
+        if not isinstance(values, pd.Series) or not values.index.equals(actual.index):
+            raise ValueError("Paired predictions must have identical row IDs and order.")
+        if not values.index.is_unique or not np.isfinite(values.to_numpy(dtype=float)).all():
+            raise ValueError("Predictions must have unique IDs and finite values.")
+    if len(actual) < 2:
+        raise ValueError("At least two paired observations are required.")
+
+
+def paired_mae_bootstrap(actual, reference, candidate, *, name="M1", seed=SEED, n_resamples=2000):
+    """Resample matched rows and report the candidate MAE minus the OLS MAE."""
+    validate_pairs(actual, reference, candidate)
+    if not isinstance(n_resamples, int) or n_resamples < 1:
+        raise ValueError("n_resamples must be a positive integer.")
+    differences = (actual - candidate).abs().to_numpy() - (actual - reference).abs().to_numpy()
+    result = bootstrap((differences,), np.mean, n_resamples=n_resamples,
+                       confidence_level=0.95, method="percentile", rng=np.random.default_rng(seed))
+    return pd.DataFrame([{
+        "contrast": f"MAE({name})-MAE(OLS)", "delta_g": float(differences.mean()),
+        "ci_low_g": float(result.confidence_interval.low),
+        "ci_high_g": float(result.confidence_interval.high),
+        "n": len(actual), "n_resamples": n_resamples, "seed": seed,
+    }])
 
 
 def save_ols_diagnostics(result, train, path):
@@ -283,9 +295,7 @@ def save_smooth_effects(models, train, path):
 
 
 def analyze(train, test, figure_dir):
-    models = {
-        module.NAME: module.build_model().fit(train[FEATURES], train[TARGET]) for module in MODELS
-    }
+    models = fit_models(train, (ols.NAME, m3.NAME))
     inference, gap = fit_ols_inference(models[ols.NAME], train)
     tables = ols_tables(inference, train)
     tables["OLS prediction parity, max gap (g)"] = gap
@@ -295,7 +305,7 @@ def analyze(train, test, figure_dir):
     tables["OLS prediction example, 95% intervals (g)"] = ols_prediction_intervals(
         models[ols.NAME], inference, example,
     )
-    tables["Train CV, 5 folds"] = train_cv(train)
+    tables["Train CV, 5 folds"] = train_cv(train, models)
     spline = models[m3.NAME].named_steps["regression"]
     tables["M3 train configuration"] = pd.Series({
         "lambda": spline.lam, "sweeps": spline.n_iter_, "max sweeps": spline.max_iter,

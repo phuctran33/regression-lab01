@@ -10,7 +10,7 @@ Mọi kết quả ghi vào `report/m2_week2/`. Test set chỉ dùng để báo c
 from __future__ import annotations
 
 import json
-import warnings
+from argparse import ArgumentParser
 from pathlib import Path
 
 import matplotlib
@@ -20,26 +20,24 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy import stats
-from sklearn.linear_model import LinearRegression
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-from sklearn.model_selection import GridSearchCV, KFold, cross_val_predict, cross_validate
+from sklearn.base import clone
+from sklearn.metrics import r2_score
+from sklearn.model_selection import cross_val_predict, cross_validate
+from statsmodels.stats.multitest import multipletests
 
-from source.modeling import CATEGORICAL, FEATURES, TARGET, load_penguins, make_pipeline, split_penguins
-from source.models import m2, m3
+from source.modeling import (
+    CATEGORIES, CV_SCORING, FEATURES, NUMERIC, SEED, TARGET, cv_splitter, load_penguins,
+    regression_metrics as metrics, split_penguins,
+)
+from source.models import m2, m3, ols as ols_module
+from source.training import fitting_procedure
 
-warnings.filterwarnings("ignore", category=FutureWarning)
-
-SEED = 42
 N_BOOT = 2000          # paired bootstrap (Issue #11)
 N_CURVE_BOOT = 500     # bootstrap refit để vẽ dải bất định của đường cong
 N_NULL_BOOT = 1000     # residual bootstrap dưới H0 tuyến tính
 KNOT_GRID = m2.KNOT_GRID
-NUMERIC = [f for f in FEATURES if f not in CATEGORICAL]
 
 OUT = Path(__file__).resolve().parents[2] / "report" / "m2_week2"
-FIG, TAB = OUT / "figures", OUT / "tables"
-for folder in (FIG, TAB):
-    folder.mkdir(parents=True, exist_ok=True)
 
 LABELS = {
     "flipper_length_mm": "Chiều dài cánh bơi (mm)",
@@ -48,7 +46,6 @@ LABELS = {
 }
 SPECIES_COLORS = {"Adelie": "#2874A6", "Chinstrap": "#C65721", "Gentoo": "#16806A"}
 C_M2, C_OLS, C_M3 = "#C65721", "#2874A6", "#16806A"
-RESULTS: dict = {}
 
 
 def jsonable(obj):
@@ -67,32 +64,11 @@ def section(title):
     print(f"\n{'=' * 78}\n{title}\n{'=' * 78}")
 
 
-def metrics(y, p):
-    mse = mean_squared_error(y, p)
-    return {"MAE (g)": mean_absolute_error(y, p), "MSE (g²)": mse, "RMSE (g)": float(np.sqrt(mse)), "R²": r2_score(y, p)}
-
-
-def build_ols():
-    return make_pipeline(LinearRegression())  # cùng preprocessing (impute + StandardScaler + one-hot) như pipeline chung
-
-
-def build_m2(n_knots=None):
-    model = m2.build_model()
-    if n_knots is not None:
-        model.set_params(preprocess__numeric__scaler__n_knots=n_knots)
-    return model
-
-
-SCORING = {"MAE": "neg_mean_absolute_error", "MSE": "neg_mean_squared_error", "R2": "r2"}
-
-
 def cv_scores(model, X, y, cv):
-    r = cross_validate(model, X, y, cv=cv, scoring=SCORING, return_estimator=True)
-    mse = -r["test_MSE"]
-    frame = pd.DataFrame({
-        "fold": np.arange(1, len(mse) + 1), "MAE (g)": -r["test_MAE"], "MSE (g²)": mse,
-        "RMSE (g)": np.sqrt(mse), "R²": r["test_R2"],
-    })
+    r = cross_validate(model, X, y, cv=cv, scoring=CV_SCORING, return_estimator=True, error_score="raise")
+    frame = pd.DataFrame({key: (-r[f"test_{key}"] if scorer.startswith("neg_") else r[f"test_{key}"])
+                          for key, scorer in CV_SCORING.items()})
+    frame.insert(0, "fold", np.arange(1, len(frame) + 1))
     return frame, r["estimator"]
 
 
@@ -101,41 +77,48 @@ def summarize_cv(frame):
     return pd.DataFrame({"mean": frame[cols].mean(), "std (ddof=1)": frame[cols].std(ddof=1)}).T
 
 
-def savefig(fig, name):
-    fig.savefig(FIG / name, dpi=150)
+def savefig(fig, path):
+    fig.savefig(path, dpi=150)
     plt.close(fig)
 
 
 # ----------------------------------------------------------------------------------------------
 def main():
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path, default=OUT)
+    output = parser.parse_args().output_dir
+    figure_dir, table_dir = output / "figures", output / "tables"
+    for folder in (figure_dir, table_dir):
+        folder.mkdir(parents=True, exist_ok=True)
     penguins = load_penguins()
     train, test = split_penguins(penguins)
     Xtr, ytr, Xte, yte = train[FEATURES], train[TARGET], test[FEATURES], test[TARGET]
-    cv = KFold(n_splits=5, shuffle=True, random_state=SEED)
-    RESULTS["setup"] = {"n_train": len(train), "n_test": len(test), "seed": SEED, "n_boot": N_BOOT}
+    cv = cv_splitter()
+    results = {}
+    results["setup"] = {"n_train": len(train), "n_test": len(test), "seed": SEED, "n_boot": N_BOOT}
 
     # ============================ A. Kiểm tra tính đúng đắn ============================
     section("A. KIỂM TRA CẤU HÌNH, SỐ ĐẶC TRƯNG VÀ RÒ RỈ DỮ LIỆU")
-    m2_full = build_m2().fit(Xtr, ytr)
+    search = fitting_procedure(m2.NAME).fit(Xtr, ytr)
+    m2_full = search.best_estimator_
     spline = m2_full.named_steps["preprocess"].named_transformers_["numeric"].named_steps["scaler"]
     cfg = {k: spline.get_params()[k] for k in ("degree", "n_knots", "knots", "include_bias", "extrapolation")}
     print("Cấu hình SplineTransformer:", cfg)
-    assert cfg == {"degree": 3, "n_knots": 3, "knots": "uniform", "include_bias": False, "extrapolation": "constant"}
+    assert cfg == {"degree": 3, "n_knots": search.best_params_["preprocess__numeric__scaler__n_knots"],
+                   "knots": "uniform", "include_bias": False, "extrapolation": "constant"}
     print("Estimator cuối:", type(m2_full.named_steps["regression"]).__name__)
     Z = m2_full.named_steps["preprocess"].transform(Xtr)
     names = list(m2_full.named_steps["preprocess"].get_feature_names_out())
     n_spline = sum("_sp_" in n for n in names)
     print(f"Hình dạng đặc trưng sau biến đổi: {Z.shape} | spline: {n_spline} | dummy: {Z.shape[1] - n_spline}")
-    assert Z.shape == (273, 15) and n_spline == 12
-
-    # Reproduce số liệu tuần 1
-    pred_te_check = m2_full.predict(Xte)
-    base = metrics(yte, pred_te_check)
-    assert abs(base["MAE (g)"] - 252.934) < 5e-4 and abs(base["RMSE (g)"] - 308.237) < 5e-4 and abs(base["R²"] - 0.832) < 5e-4
-    print("Tái hiện test tuần 1 (MAE 252.934, RMSE 308.237, R² 0.832): ĐẠT")
+    assert n_spline == len(NUMERIC) * (spline.n_knots + spline.degree - 2)
+    design = np.column_stack((np.ones(len(Z)), Z))
+    assert np.linalg.matrix_rank(design) == design.shape[1]
+    condition = float(np.linalg.cond(design))
+    print(f"Hạng đầy đủ {design.shape[1]} | Số điều kiện {condition:.2f}")
 
     # Fit-trong-fold: kiểm tra từng fold
-    fold_frame, fold_models = cv_scores(build_m2(), Xtr, ytr, cv)
+    cv_m2, fold_models = cv_scores(clone(m2_full), Xtr, ytr, cv)
     leak_rows = []
     for k, ((tr_idx, va_idx), est) in enumerate(zip(cv.split(Xtr), fold_models), start=1):
         sub = Xtr.iloc[tr_idx]
@@ -147,7 +130,7 @@ def main():
             t = sp.bsplines_[j].t
             assert np.isclose(t[3], sub[f].min()) and np.isclose(t[-4], sub[f].max())
         cat_imp = pre.named_transformers_["categorical"].named_steps["imputer"]
-        assert list(cat_imp.statistics_) == [sub[c].mode().iloc[0] for c in CATEGORICAL if c in FEATURES]
+        assert list(cat_imp.statistics_) == [sub[c].mode().iloc[0] for c in CATEGORIES]
         va = Xtr.iloc[va_idx]
         outside = int(sum(((va[f] < sub[f].min()) | (va[f] > sub[f].max())).sum() for f in NUMERIC))
         leak_rows.append({"fold": k, "n_fit": len(tr_idx), "n_valid": len(va_idx),
@@ -158,28 +141,27 @@ def main():
     full_knots = np.array([sp_t[3] for sp_t in [b.t for b in spline.bsplines_]])
     print("Mốc biên spline (min) khi fit toàn bộ train:", dict(zip(NUMERIC, full_knots)))
     print("=> Imputer + SplineTransformer + OneHot được fit lại trong mỗi fold (cross_validate clone cả Pipeline).")
-    leak.to_csv(TAB / "A_leakage_check_per_fold.csv", index=False)
+    leak.to_csv(table_dir / "A_leakage_check_per_fold.csv", index=False)
     out_of_range_test = {f: int(((Xte[f] < Xtr[f].min()) | (Xte[f] > Xtr[f].max())).sum()) for f in NUMERIC}
     print("Số quan sát test nằm ngoài miền train (cần extrapolation):", out_of_range_test)
-    RESULTS["A"] = {"config": cfg, "transformed_shape": list(Z.shape), "feature_names": names,
-                    "test_out_of_train_range": out_of_range_test, "week1_reproduced": True,
+    results["A"] = {"config": cfg, "transformed_shape": list(Z.shape), "feature_names": names,
+                    "test_out_of_train_range": out_of_range_test, "condition_number": condition,
                     "missing_in_train": train[FEATURES].isna().sum().to_dict()}
 
     # ============================ B. Hiệu suất ============================
     section("B. METRICS TEST, 5-FOLD CV, CHỌN n_knots (CHỈ TRÊN TRAIN)")
-    ols = build_ols().fit(Xtr, ytr)
+    ols = ols_module.build_model().fit(Xtr, ytr)
     p2, po = m2_full.predict(Xte), ols.predict(Xte)
     test_tbl = pd.DataFrame({"M2 (Spline)": metrics(yte, p2), "OLS": metrics(yte, po)}).T
     print(test_tbl.round(3).to_string())
-    test_tbl.to_csv(TAB / "B_test_metrics.csv")
+    test_tbl.to_csv(table_dir / "B_test_metrics.csv")
 
-    cv_m2, _ = cv_scores(build_m2(), Xtr, ytr, cv)
-    cv_ols, _ = cv_scores(build_ols(), Xtr, ytr, cv)
-    cv_m2.assign(model="M2").pipe(lambda d: pd.concat([d, cv_ols.assign(model="OLS")])).to_csv(TAB / "B_cv_per_fold.csv", index=False)
+    cv_ols, _ = cv_scores(clone(ols), Xtr, ytr, cv)
+    cv_m2.assign(model="M2").pipe(lambda d: pd.concat([d, cv_ols.assign(model="OLS")])).to_csv(table_dir / "B_cv_per_fold.csv", index=False)
     cv_tbl = pd.concat({"M2 (Spline)": summarize_cv(cv_m2), "OLS": summarize_cv(cv_ols)})
     print("\n5-fold CV trên train (RMSE = trung bình của RMSE từng fold):")
     print(cv_tbl.round(3).to_string())
-    cv_tbl.to_csv(TAB / "B_cv_summary.csv")
+    cv_tbl.to_csv(table_dir / "B_cv_summary.csv")
     diff = cv_m2[["MAE (g)", "MSE (g²)", "RMSE (g)", "R²"]] - cv_ols[["MAE (g)", "MSE (g²)", "RMSE (g)", "R²"]]
     print("\nChênh lệch theo fold (M2 − OLS):")
     print(diff.round(3).assign(fold=range(1, 6)).to_string(index=False))
@@ -187,28 +169,28 @@ def main():
 
     knots_rows = []
     for k in KNOT_GRID:
-        f, _ = cv_scores(build_m2(k), Xtr, ytr, cv)
+        pipeline = clone(m2_full).set_params(preprocess__numeric__scaler__n_knots=k)
+        f = cv_m2 if k == spline.n_knots else cv_scores(pipeline, Xtr, ytr, cv)[0]
         knots_rows.append({"n_knots": k, **summarize_cv(f).loc["mean"].to_dict(), "MAE std": f["MAE (g)"].std(ddof=1),
                            "n_features": 3 * (k + 3 - 1 - 1) + 3})
     knots_tbl = pd.DataFrame(knots_rows)
     print("\nChọn n_knots bằng 5-fold CV trên train (tái hiện bảng tuần 1):")
     print(knots_tbl.round(3).to_string(index=False))
-    knots_tbl.to_csv(TAB / "B_nknots_cv.csv", index=False)
-    assert abs(knots_tbl.loc[knots_tbl.n_knots == 3, "MAE (g)"].iloc[0] - 234.404) < 5e-4
+    knots_tbl.to_csv(table_dir / "B_nknots_cv.csv", index=False)
+    assert int(knots_tbl.loc[knots_tbl["MAE (g)"].idxmin(), "n_knots"]) == spline.n_knots
+    np.testing.assert_allclose(cv_m2["MAE (g)"].mean(), -search.best_score_, atol=1e-10, rtol=0)
 
-    # Nested CV: chọn n_knots trong vòng trong -> ước lượng không lạc quan do chọn siêu tham số
-    grid = GridSearchCV(build_m2(), {"preprocess__numeric__scaler__n_knots": list(KNOT_GRID)},
-                        cv=KFold(5, shuffle=True, random_state=SEED), scoring="neg_mean_absolute_error")
-    nested = cross_validate(grid, Xtr, ytr, cv=cv, scoring=SCORING, return_estimator=True)
-    chosen = [e.best_params_["preprocess__numeric__scaler__n_knots"] for e in nested["estimator"]]
-    nested_tbl = pd.DataFrame({"fold": range(1, 6), "n_knots được chọn": chosen, "MAE (g)": -nested["test_MAE"],
-                               "RMSE (g)": np.sqrt(-nested["test_MSE"]), "R²": nested["test_R2"]})
+    # Nested CV retunes the knots for the previously chosen five features.
+    nested_frame, nested_models = cv_scores(fitting_procedure(m2.NAME), Xtr, ytr, cv)
+    chosen = [e.best_params_["preprocess__numeric__scaler__n_knots"] for e in nested_models]
+    nested_tbl = nested_frame.drop(columns="MSE (g²)")
+    nested_tbl.insert(1, "n_knots được chọn", chosen)
     print("\nNested CV (outer 5-fold, inner 5-fold chọn n_knots):")
     print(nested_tbl.round(3).to_string(index=False))
     print(f"MAE nested = {nested_tbl['MAE (g)'].mean():.3f} ± {nested_tbl['MAE (g)'].std(ddof=1):.3f} | "
           f"OLS CV = {cv_ols['MAE (g)'].mean():.3f} ± {cv_ols['MAE (g)'].std(ddof=1):.3f}")
-    nested_tbl.to_csv(TAB / "B_nested_cv.csv", index=False)
-    RESULTS["B"] = {"test": test_tbl.to_dict("index"), "cv": {"M2": summarize_cv(cv_m2).to_dict("index"), "OLS": summarize_cv(cv_ols).to_dict("index")},
+    nested_tbl.to_csv(table_dir / "B_nested_cv.csv", index=False)
+    results["B"] = {"test": test_tbl.to_dict("index"), "cv": {"M2": summarize_cv(cv_m2).to_dict("index"), "OLS": summarize_cv(cv_ols).to_dict("index")},
                     "nested_mae_mean": nested_tbl["MAE (g)"].mean(), "nested_mae_std": nested_tbl["MAE (g)"].std(ddof=1),
                     "nested_chosen": chosen, "folds_m2_better_mae": int((diff["MAE (g)"] < 0).sum())}
 
@@ -222,17 +204,17 @@ def main():
         return out
 
     test_frame = pd.DataFrame({"species": test["species"], "sex": test["sex"], "y": yte, "pred": p2})
-    oof = cross_val_predict(build_m2(), Xtr, ytr, cv=cv)
+    oof = cross_val_predict(clone(m2_full), Xtr, ytr, cv=cv)
     oof_frame = pd.DataFrame({"species": train["species"], "sex": train["sex"], "y": ytr, "pred": oof})
     for tag, frame in (("test", test_frame), ("oof_train", oof_frame)):
         parts = [group_table(frame, "species").assign(nhóm="species"), group_table(frame, "sex").assign(nhóm="sex"),
                  group_table(frame, ["species", "sex"]).assign(nhóm="species×sex")]
         tbl = pd.concat([p.reset_index().rename(columns={"index": "giá trị"}) for p in parts])
-        tbl.to_csv(TAB / f"B_group_errors_{tag}.csv", index=False)
+        tbl.to_csv(table_dir / f"B_group_errors_{tag}.csv", index=False)
         print(f"\nSai số M2 theo nhóm – {tag} (bias = trung bình thực tế − dự đoán):")
         for p_ in parts:
             print("\n".join(line.rstrip() for line in p_.to_string().splitlines()))
-    RESULTS["B"]["oof_overall"] = metrics(ytr, oof)
+    results["B"]["oof_overall"] = metrics(ytr, oof)
 
     # ---- biểu đồ actual vs predicted, residual
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.8), layout="constrained", sharex=True, sharey=True)
@@ -249,7 +231,7 @@ def main():
     axes[0].set_ylabel("Thực tế (g)")
     axes[0].legend(frameon=False, fontsize=8)
     fig.suptitle("Thực tế so với dự đoán · tập kiểm tra (n = 69)")
-    savefig(fig, "fig01_actual_vs_predicted.png")
+    savefig(fig, figure_dir / "fig01_actual_vs_predicted.png")
 
     res_te, res_oof, res_ols_te = yte - p2, ytr - oof, yte - po
     fig, axes = plt.subplots(2, 2, figsize=(11, 8), layout="constrained")
@@ -268,15 +250,15 @@ def main():
     stats.probplot(res_oof, dist="norm", plot=axes[1, 1])
     axes[1, 1].set(title="Q–Q plot phần dư out-of-fold của M2", xlabel="Phân vị lý thuyết", ylabel="Phân vị mẫu (g)")
     axes[1, 1].get_lines()[0].set(markerfacecolor=C_M2, markeredgecolor=C_M2, markersize=3, alpha=0.7)
-    savefig(fig, "fig02_residuals.png")
-    RESULTS["B"]["shapiro_oof_resid"] = dict(zip(("W", "p"), map(float, stats.shapiro(res_oof))))
-    RESULTS["B"]["levene_oof_resid_by_species"] = dict(zip(("stat", "p"), map(float, stats.levene(
+    savefig(fig, figure_dir / "fig02_residuals.png")
+    results["B"]["shapiro_oof_resid"] = dict(zip(("W", "p"), map(float, stats.shapiro(res_oof))))
+    results["B"]["levene_oof_resid_by_species"] = dict(zip(("stat", "p"), map(float, stats.levene(
         *[res_oof[(train["species"] == s).to_numpy()] for s in SPECIES_COLORS]))))
-    print("\nShapiro (phần dư OOF M2):", RESULTS["B"]["shapiro_oof_resid"])
-    print("Levene theo loài (phần dư OOF M2):", RESULTS["B"]["levene_oof_resid_by_species"])
+    print("\nShapiro (phần dư OOF M2):", results["B"]["shapiro_oof_resid"])
+    print("Levene theo loài (phần dư OOF M2):", results["B"]["levene_oof_resid_by_species"])
 
     # ============================ D. Paired bootstrap ============================
-    section("D. PAIRED BOOTSTRAP M2 vs OLS (69 mẫu test, 2000 lần, seed 42)")
+    section(f"D. PAIRED BOOTSTRAP M2 vs OLS ({len(test)} mẫu test, {N_BOOT} lần, seed {SEED})")
     rng = np.random.default_rng(SEED)
     n = len(yte)
     idx = rng.integers(0, n, size=(N_BOOT, n))   # CÙNG chỉ số cho M2 và OLS -> paired, không refit
@@ -297,10 +279,10 @@ def main():
                           "CI chứa 0": bool(lo <= 0 <= hi), "tỷ lệ Δ<0": float((d < 0).mean())})
     boot_tbl = pd.DataFrame(boot_rows)
     print(boot_tbl.round(3).to_string(index=False))
-    boot_tbl.to_csv(TAB / "D_paired_bootstrap.csv", index=False)
+    boot_tbl.to_csv(table_dir / "D_paired_bootstrap.csv", index=False)
     print(f"MAE test: M2 {a2.mean():.3f} | OLS {ao.mean():.3f} | số mẫu M2 sai số tuyệt đối nhỏ hơn OLS: {(a2 < ao).sum()}/{n}")
-    RESULTS["D"] = boot_tbl.to_dict("records")
-    RESULTS["D"].append({"mae_m2": a2.mean(), "mae_ols": ao.mean(), "n_m2_better": int((a2 < ao).sum()), "n": n})
+    results["D"] = boot_tbl.to_dict("records")
+    results["D"].append({"mae_m2": a2.mean(), "mae_ols": ao.mean(), "n_m2_better": int((a2 < ao).sum()), "n": n})
 
     fig, ax = plt.subplots(figsize=(7.5, 4.4), layout="constrained")
     ax.hist(d_mae, bins=50, color="#8FB8D6", edgecolor="white")
@@ -311,18 +293,18 @@ def main():
     ax.set(xlabel="ΔMAE = MAE(M2) − MAE(OLS)  (g)", ylabel="Số lần bootstrap",
            title="Paired bootstrap · 2.000 lần · 69 mẫu test")
     ax.legend(frameon=False, fontsize=9)
-    savefig(fig, "fig03_paired_bootstrap_delta_mae.png")
+    savefig(fig, figure_dir / "fig03_paired_bootstrap_delta_mae.png")
 
     # ============================ C. Conditional prediction ============================
     section("C. CONDITIONAL PREDICTION (giữ các biến khác cố định, không phải quan hệ nhân quả)")
     ref = {f: float(train[f].median()) for f in NUMERIC}
-    ref.update({c: train[c].mode().iloc[0] for c in CATEGORICAL if c in FEATURES})
+    ref.update({c: train[c].mode().iloc[0] for c in CATEGORIES})
     print("Giá trị tham chiếu (median / mode của TRAIN):", ref)
-    RESULTS["C"] = {"reference": ref}
+    results["C"] = {"reference": ref}
 
-    models = {"M2": m2_full, "OLS": ols, "M3": m3.build_model().fit(Xtr, ytr)}
+    models = {"M2": m2_full, "OLS": ols, "M3": fitting_procedure(m3.NAME).fit(Xtr, ytr)}
     print("Đã nạp M3 và fit trên cùng 273 mẫu train.")
-    RESULTS["C"]["m3_loaded"] = True
+    results["C"]["m3_loaded"] = True
 
     def make_frame(base, var, values):
         df = pd.DataFrame([base] * len(values))
@@ -342,8 +324,8 @@ def main():
     store = {(nm, f): [] for nm in ("M2", "OLS") for f in NUMERIC}
     for _ in range(N_CURVE_BOOT):
         bt = train.iloc[rng_c.integers(0, len(train), len(train))]
-        for nm, builder in (("M2", build_m2), ("OLS", build_ols)):
-            mb = builder().fit(bt[FEATURES], bt[TARGET])
+        for nm in ("M2", "OLS"):
+            mb = clone(models[nm]).fit(bt[FEATURES], bt[TARGET])
             for f in NUMERIC:
                 store[(nm, f)].append(mb.predict(make_frame(ref, f, grids[f])))
     bands = {k: np.percentile(np.array(v), [2.5, 97.5], axis=0) for k, v in store.items()}
@@ -359,8 +341,8 @@ def main():
                            "nửa bề rộng dải CI95 M2, trung bình (g)": float(((hi_b - lo_b) / 2)[inside].mean())})
     cover_tbl = pd.DataFrame(cover_rows)
     print(cover_tbl.round(3).to_string(index=False))
-    cover_tbl.to_csv(TAB / "C_band_coverage.csv", index=False)
-    RESULTS["C"]["band_coverage"] = cover_tbl.to_dict("records")
+    cover_tbl.to_csv(table_dir / "C_band_coverage.csv", index=False)
+    results["C"]["band_coverage"] = cover_tbl.to_dict("records")
 
     def amplitude(x, fx, lo, hi):
         m = (x >= lo) & (x <= hi)
@@ -384,8 +366,8 @@ def main():
                               "tổng thay đổi theo đường thẳng p5→p95 (g)": slope * (p95 - p5)})
     curv_tbl = pd.DataFrame(curv_rows)
     print(curv_tbl.round(2).to_string(index=False))
-    curv_tbl.to_csv(TAB / "C_curvature_summary.csv", index=False)
-    RESULTS["C"]["curvature"] = curv_tbl.to_dict("records")
+    curv_tbl.to_csv(table_dir / "C_curvature_summary.csv", index=False)
+    results["C"]["curvature"] = curv_tbl.to_dict("records")
 
     for f in NUMERIC:
         lo_, hi_, p5, p95 = lims_[f]
@@ -409,7 +391,7 @@ def main():
                 transform=ax.transAxes, ha="right", fontsize=7.5, color="0.35")
         ax.legend(frameon=False, loc="lower right", bbox_to_anchor=(1, 0.11))
         ax.grid(alpha=0.25)
-        savefig(fig, f"fig04_conditional_{f}.png")
+        savefig(fig, figure_dir / f"fig04_conditional_{f}.png")
 
     # Phiên bản "bám miền dữ liệu": từng loài, biến khác ở median của loài đó
     fig, axes = plt.subplots(3, 3, figsize=(13, 10), layout="constrained")
@@ -428,7 +410,7 @@ def main():
             ax.grid(alpha=0.25)
     axes[0, 0].legend(frameon=False)
     fig.suptitle("Dự đoán có điều kiện trong miền dữ liệu của từng loài (biến khác ở median của loài; giới tính = mode của loài)")
-    savefig(fig, "fig05_conditional_by_species.png")
+    savefig(fig, figure_dir / "fig05_conditional_by_species.png")
 
     # ============================ E. Nhu cầu phi tuyến ============================
     section("E. NHU CẦU THÀNH PHẦN PHI TUYẾN")
@@ -469,10 +451,8 @@ def main():
         rssj, pj, _ = rss_rank(Dj)
         Fj = ((rssj - rss1) / (p1 - pj)) / (rss1 / (n_ - p1))
         part_rows.append({"biến": f, "df_tử": p1 - pj, "df_mẫu": n_ - p1, "F": Fj, "p": float(stats.f.sf(Fj, p1 - pj, n_ - p1))})
-    order = np.argsort([r["p"] for r in part_rows])
-    for rank, i in enumerate(order):
-        part_rows[i]["p_Holm"] = min(1.0, max(part_rows[j_]["p"] * (len(order) - r_) for r_, j_ in enumerate(order[: rank + 1])))
     part_tbl = pd.DataFrame(part_rows)
+    part_tbl["p_Holm"] = multipletests(part_tbl["p"], method="holm")[1]
     print(part_tbl.round(4).to_string(index=False))
 
     # (3) Wald F với HC3 (bền với phương sai không đồng nhất)
@@ -506,7 +486,7 @@ def main():
     null_amp = {f: [] for f in NUMERIC}
     for _ in range(N_NULL_BOOT):
         ystar = ols_fit + rng_n.choice(resid0, size=n_)
-        mb = build_m2().fit(Xtr, ystar)
+        mb = clone(m2_full).fit(Xtr, ystar)
         for f in NUMERIC:
             null_amp[f].append(amplitude(grids[f], mb.predict(make_frame(ref, f, grids[f])), lims_[f][2], lims_[f][3])[0])
     null_rows = []
@@ -526,25 +506,26 @@ def main():
         ax.legend(frameon=False, fontsize=8)
     axes[0].set_ylabel("Số lần mô phỏng")
     fig.suptitle("Biên độ cong của M2 dưới H0 (dữ liệu giả lập từ mô hình tuyến tính + phần dư bootstrap)")
-    savefig(fig, "fig06_nonlinearity_null.png")
+    savefig(fig, figure_dir / "fig06_nonlinearity_null.png")
 
     # Kết hợp kết quả E vào một bảng
     e_tbl = pd.DataFrame([
-        {"phương pháp": "F-test lồng nhau (9 df, mọi biến)", "thống kê": F, "p": pF},
-        {"phương pháp": "Wald–F HC3 (9 df)", "thống kê": Fh, "p": pFh},
-        *[{"phương pháp": f"F-test từng biến (3 df): {r['biến']}", "thống kê": r["F"], "p": r["p"]} for r in part_rows],
+        {"phương pháp": f"F-test lồng nhau ({p1 - p0} df, mọi biến)", "thống kê": F, "p": pF},
+        {"phương pháp": f"Wald–F HC3 ({r_nl} df)", "thống kê": Fh, "p": pFh},
+        *[{"phương pháp": f"F-test từng biến ({r['df_tử']} df): {r['biến']}", "thống kê": r["F"], "p": r["p"]}
+          for r in part_rows],
     ])
-    e_tbl.to_csv(TAB / "E_nonlinearity_tests.csv", index=False)
-    part_tbl.to_csv(TAB / "E_partial_ftests.csv", index=False)
-    null_tbl.to_csv(TAB / "E_residual_bootstrap_null.csv", index=False)
-    RESULTS["E"] = {"nest_err": nest_err, "params_ols": p0, "params_m2": p1, "rss_ols": rss0, "rss_m2": rss1, "F": F, "p_F": pF,
-                    "F_HC3": Fh, "p_HC3": pFh, "partial": part_rows, "null": null_rows,
+    e_tbl.to_csv(table_dir / "E_nonlinearity_tests.csv", index=False)
+    part_tbl.to_csv(table_dir / "E_partial_ftests.csv", index=False)
+    null_tbl.to_csv(table_dir / "E_residual_bootstrap_null.csv", index=False)
+    results["E"] = {"nest_err": nest_err, "params_ols": p0, "params_m2": p1, "rss_ols": rss0, "rss_m2": rss1, "F": F, "p_F": pF,
+                    "F_HC3": Fh, "p_HC3": pFh, "partial": part_tbl.to_dict("records"), "null": null_rows,
                     "aic": {"ols": aic(rss0, p0), "m2": aic(rss1, p1)}, "bic": {"ols": bic(rss0, p0), "m2": bic(rss1, p1)},
                     "shapiro_train_resid_full": dict(zip(("W", "p"), map(float, stats.shapiro(res_full))))}
-    print("Shapiro (phần dư M2 trên train):", RESULTS["E"]["shapiro_train_resid_full"])
+    print("Shapiro (phần dư M2 trên train):", results["E"]["shapiro_train_resid_full"])
 
-    (OUT / "results.json").write_text(json.dumps(RESULTS, default=jsonable, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"\nĐã ghi kết quả vào {OUT.relative_to(OUT.parents[1])}")
+    (output / "results.json").write_text(json.dumps(results, default=jsonable, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"\nĐã ghi kết quả vào {output}")
 
 
 if __name__ == "__main__":

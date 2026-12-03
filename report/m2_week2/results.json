@@ -39,7 +39,7 @@
       "bill_length_mm": 0,
       "bill_depth_mm": 0
     },
-    "week1_reproduced": true,
+    "condition_number": 422.0221501307598,
     "missing_in_train": {
       "flipper_length_mm": 0,
       "bill_length_mm": 0,

@@ -187,7 +187,9 @@ function method(data, {model, level}) {
     marks: rows.map(([id, score], i) => mark(i + 1, score, `${model} · hạng ${i + 1}/${n} · ID ${id}`,
       `Sai số hiệu chỉnh ${gram(score)}${i + 1 === rank ? " · Bán kính đã chọn" : ""}`)),
   }, `${model} · mục tiêu ${percent(level)}, hạng ${rank}/${n}, bán kính ${gram(radius)}.`,
-  "Bán kính lấy ở hạng làm tròn lên của (55 + 1) × mức mục tiêu. Bao phủ biên áp dụng khi các cá thể có thể trao đổi được với mẫu hiệu chỉnh. Tỷ lệ có thể khác theo loài. Đổi predictor cần hiệu chỉnh lại khoảng." +
+  `Bán kính lấy ở hạng làm tròn lên của (${n} + 1) × mức mục tiêu. ` +
+    "Bao phủ biên đòi hỏi tính trao đổi và quy trình dự đoán độc lập với nhãn hiệu chỉnh. Tỷ lệ có thể khác theo loài. " +
+    "Nhóm đã xem dữ liệu train khi chọn đầu vào và đã dùng tập test trong các đợt đánh giá trước. Đổi predictor cần hiệu chỉnh lại khoảng." +
     table(["Hạng", "ID", "|Phần dư| (g)"], rows.map(([id, score], i) => [i + 1, id, number(score)])), rank - 1), split};
 }
 
@@ -231,7 +233,7 @@ function compareModels(data, state) {
   });
   graph.xDomain = [Math.min(0, ...rows.map(row => row.low)) - range * 4, Math.max(0, ...rows.map(row => row.high)) + range * 4];
   return chart(graph, `Benchmark trên ${data.test.length} cá thể. ${containing}/${rows.length} khoảng bootstrap ghép cặp 95% của ΔMAE chứa 0.`,
-    "Δ âm là giảm MAE. CV cố định dùng cấu hình đã chọn trên toàn tập train. Nested CV chọn lại cấu hình trong từng phần huấn luyện của fold ngoài." +
+    "Δ âm là giảm MAE. CV cố định dùng cấu hình đã chọn trên toàn tập train. Nested CV chọn lại theo fold ngoài với năm đầu vào đã chốt trên train." +
     table(["Mô hình", "MAE (g)", "MSE (g²)", "RMSE (g)", "R²", "CV cố định MAE (g)", "Nested CV MAE (g)"], metrics, "Chỉ số test và MAE trung bình các fold") +
     table(["So với OLS", "ΔMAE (g)", "CI dưới (g)", "CI trên (g)"],
       rows.map(r => [r.name, number(r.point, 2), number(r.low, 2), number(r.high, 2)])));

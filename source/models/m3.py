@@ -1,17 +1,20 @@
 from argparse import ArgumentParser
-from warnings import warn
+from numbers import Integral
+from warnings import catch_warnings, filterwarnings, warn
 
 import numpy as np
+import pandas as pd
 from scipy.interpolate import make_smoothing_spline
-from sklearn.base import BaseEstimator, RegressorMixin
+from sklearn.base import BaseEstimator, RegressorMixin, clone
 from sklearn.exceptions import ConvergenceWarning
-from sklearn.model_selection import KFold, cross_validate
+from sklearn.metrics import mean_absolute_error
 from sklearn.utils.validation import check_is_fitted, validate_data
 
 from ..modeling import (
-    CATEGORICAL,
     FEATURES,
+    NUMERIC,
     TARGET,
+    cv_splitter,
     load_penguins,
     make_pipeline,
     run_model,
@@ -19,8 +22,8 @@ from ..modeling import (
 )
 
 NAME = "M3"
-SMOOTH_FEATURES = ("flipper_length_mm", "bill_length_mm", "bill_depth_mm")
 LAMBDA_CANDIDATES = (0.1, 1.0, 10.0, 100.0, 300.0, 1000.0, 3000.0)
+NONCONVERGENCE = "Additive smoothing spline backfitting reached max_iter."
 
 
 class AdditiveSmoothingSpline(RegressorMixin, BaseEstimator):
@@ -35,12 +38,15 @@ class AdditiveSmoothingSpline(RegressorMixin, BaseEstimator):
     def fit(self, X, y):
         X, y = validate_data(self, X, y, y_numeric=True)
         smooth_indices = tuple(self.smooth_indices)
-        if not smooth_indices:
-            raise ValueError("At least one smooth feature is required.")
+        if (not smooth_indices or len(set(smooth_indices)) != len(smooth_indices)
+                or any(not isinstance(index, Integral) or not 0 <= index < X.shape[1]
+                       for index in smooth_indices)):
+            raise ValueError("smooth_indices must contain distinct feature indices in range.")
         if not np.isfinite(self.lam) or self.lam < 0:
             raise ValueError("lam must be finite and nonnegative.")
-        if self.max_iter < 1 or not np.isfinite(self.tol) or self.tol <= 0:
-            raise ValueError("max_iter and tol must be positive, with finite tol.")
+        if (not isinstance(self.max_iter, Integral) or self.max_iter < 1
+                or not np.isfinite(self.tol) or self.tol <= 0):
+            raise ValueError("max_iter must be a positive integer and tol must be finite and positive.")
 
         # The shared preprocessor emits numeric columns before the one-hot columns.
         linear_indices = np.delete(np.arange(X.shape[1]), smooth_indices)
@@ -81,10 +87,10 @@ class AdditiveSmoothingSpline(RegressorMixin, BaseEstimator):
             if change <= self.tol:
                 break
         self.n_iter_ = n_iter
-        self.max_change_ = change
+        self.max_change_ = float(change)
         self.converged_ = bool(change <= self.tol)
         if not self.converged_:
-            warn("Additive smoothing spline backfitting reached max_iter.", ConvergenceWarning, stacklevel=2)
+            warn(NONCONVERGENCE, ConvergenceWarning, stacklevel=2)
         self.intercept_ = coefficients[0]
         self.linear_indices_ = linear_indices
         self.linear_coef_ = coefficients[1:]
@@ -106,11 +112,8 @@ class AdditiveSmoothingSpline(RegressorMixin, BaseEstimator):
         return predictions
 
 
-NUMERIC_FEATURES = [feature for feature in FEATURES if feature not in CATEGORICAL]
 ESTIMATOR = AdditiveSmoothingSpline(
-    smooth_indices=tuple(
-        index for index, feature in enumerate(NUMERIC_FEATURES) if feature in SMOOTH_FEATURES
-    ),
+    smooth_indices=tuple(range(len(NUMERIC))),
     lam=100.0,
 )
 
@@ -119,27 +122,75 @@ def build_model():
     return make_pipeline(ESTIMATOR)
 
 
+class SmoothingSplineSearch(RegressorMixin, BaseEstimator):
+    """Select lambda by validation MAE among fits that converge in every fold and on refit."""
+
+    def __init__(self, estimator, *, lambdas=LAMBDA_CANDIDATES):
+        self.estimator = estimator
+        self.lambdas = lambdas
+
+    def _fit_at(self, lam, X, y):
+        model = clone(self.estimator).set_params(regression__lam=lam)
+        with catch_warnings():
+            # This warning is accounted for in the fold/refit records below.
+            filterwarnings("ignore", message=NONCONVERGENCE, category=ConvergenceWarning)
+            model.fit(X, y)
+        return model, model.named_steps["regression"]
+
+    def fit(self, X, y):
+        for attr in ("best_estimator_", "best_params_", "best_score_"):
+            self.__dict__.pop(attr, None)
+        if not isinstance(y, pd.Series):
+            y = pd.Series(y, index=X.index)
+        if not X.index.equals(y.index):
+            raise ValueError("Features and targets must have the same row IDs and order.")
+        splits = list(cv_splitter().split(X))
+        self.candidates_ = []
+        for lam in self.lambdas:
+            folds = []
+            for train, valid in splits:
+                model, spline = self._fit_at(lam, X.iloc[train], y.iloc[train])
+                mae = mean_absolute_error(y.iloc[valid], model.predict(X.iloc[valid])) if spline.converged_ else None
+                folds.append({"iterations": spline.n_iter_, "max_change_g": spline.max_change_, "mae_g": mae})
+            errors = [fold["mae_g"] for fold in folds if fold["mae_g"] is not None]
+            mean = float(np.mean(errors)) if len(errors) == len(folds) else None
+            self.candidates_.append({"lambda": lam, "folds": folds, "mean_mae_g": mean})
+
+        eligible = [row for row in self.candidates_ if row["mean_mae_g"] is not None]
+        for row in sorted(eligible, key=lambda candidate: candidate["mean_mae_g"]):
+            model, spline = self._fit_at(row["lambda"], X, y)
+            row["refit"] = {"converged": spline.converged_, "iterations": spline.n_iter_,
+                            "max_change_g": spline.max_change_}
+            if spline.converged_:
+                self.best_estimator_ = model
+                self.best_params_ = {"regression__lam": row["lambda"]}
+                self.best_score_ = -row["mean_mae_g"]
+                return self
+        raise RuntimeError("No M3 lambda converged in every validation fold and on the final refit.")
+
+    @property
+    def named_steps(self):
+        check_is_fitted(self, "best_estimator_")
+        return self.best_estimator_.named_steps
+
+    def predict(self, X):
+        check_is_fitted(self, "best_estimator_")
+        return self.best_estimator_.predict(X)
+
+
 def select_lambda():
+    from ..training import fitting_procedure
+
     train, _ = split_penguins(load_penguins())
-    cv = KFold(n_splits=5, shuffle=True, random_state=42)
-    converged_scores = {}
-    for lam in LAMBDA_CANDIDATES:
-        result = cross_validate(
-            build_model().set_params(regression__lam=lam), train[FEATURES], train[TARGET],
-            cv=cv, scoring="neg_mean_absolute_error", return_estimator=True, error_score="raise",
-        )
-        errors = -result["test_score"]
-        fits = [model.named_steps["regression"] for model in result["estimator"]]
-        n_converged = sum(fit.converged_ for fit in fits)
-        if n_converged == len(fits):
-            converged_scores[lam] = errors.mean()
-        print(
-            f"λ = {lam:g} | MAE CV (g) = {errors.mean():.3f} ± {errors.std(ddof=1):.3f} | "
-            f"Hội tụ {n_converged}/{len(fits)} | Số vòng {[fit.n_iter_ for fit in fits]}"
-        )
-    if not converged_scores:
-        raise RuntimeError("No lambda converged in all training folds.")
-    print(f"λ được chọn = {min(converged_scores, key=converged_scores.get):g}")
+    result = fitting_procedure(NAME).fit(train[FEATURES], train[TARGET])
+    for row in result.candidates_:
+        errors = [fold["mae_g"] for fold in row["folds"] if fold["mae_g"] is not None]
+        sweeps = [fold["iterations"] for fold in row["folds"]]
+        score = (f"{row['mean_mae_g']:.3f} ± {np.std(errors, ddof=1):.3f} g"
+                 if row["mean_mae_g"] is not None else "loại vì chưa hội tụ")
+        print(f"λ = {row['lambda']:g} | MAE CV {score} | Hội tụ {len(errors)}/{len(sweeps)} | Số vòng {sweeps}")
+    selected = result.named_steps["regression"]
+    print(f"λ được chọn = {selected.lam:g} | Fit cuối {selected.n_iter_} vòng, Δ={selected.max_change_:.5f} g")
 
 
 if __name__ == "__main__":
@@ -148,4 +199,4 @@ if __name__ == "__main__":
     if parser.parse_args().select_lam:
         select_lambda()
     else:
-        run_model(NAME, build_model(), is_example=False)
+        run_model(NAME)
