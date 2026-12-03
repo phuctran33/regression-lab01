@@ -6,13 +6,13 @@
 
 Một ước lượng khối lượng từ số đo hình thái giúp mô tả một cá thể khi chưa có số cân. Độ lớn sai số quyết định mức hữu ích của ước lượng đó. Chúng tôi xét hai câu hỏi trên Palmer Penguins. Các số đo và đặc điểm phân loại giúp dự đoán khối lượng một cá thể tốt hơn bao nhiêu so với việc luôn đoán một giá trị? Khi đã có mô hình tuyến tính, mức cải thiện có đủ lớn để cần phạt hệ số hoặc cho đường hồi quy uốn cong?
 
-Đây là hồi quy có giám sát. Đầu ra là `body_mass_g` (g). Đầu vào gồm chiều dài cánh bơi, chiều dài mỏ, độ sâu mỏ (mm), loài và giới tính. Ta giả định có ba số đo, loài và giới tính trước lúc ước lượng. CSV CC0 có 344 dòng thu thập ở quần đảo Palmer từ 2007 đến 2009. Hai dòng thiếu nhãn được loại trước khi chia 273 train và 69 test, seed 42. Cả ba số đo đều thiếu ở hai dòng đó. Giới tính thiếu ở 11 dòng gốc, còn 9 sau khi loại thiếu nhãn (5 train, 4 test). Dữ liệu quan sát ở quần đảo Palmer cho phép so sánh dự đoán trên cùng cá thể. Việc lấy ngẫu nhiên các dòng cùng nguồn giới hạn khả năng suy rộng sang địa điểm hoặc giai đoạn khác. [Dữ liệu Palmer Penguins](https://allisonhorst.github.io/palmerpenguins/)
+Đây là hồi quy có giám sát với đích `body_mass_g` (g). Đầu vào cần ghi nhận trước khi dự đoán gồm chiều dài cánh bơi, chiều dài mỏ, độ sâu mỏ (mm), loài và giới tính. Dữ liệu CC0 có 344 dòng từ quần đảo Palmer giai đoạn 2007–2009. Hai dòng cùng thiếu nhãn và cả ba số đo bị loại trước khi chia 273 train và 69 test bằng seed 42. Giới tính thiếu ở 11 dòng gốc và còn thiếu ở 5 mẫu train, 4 mẫu test. Cách chia ngẫu nhiên trong cùng bộ dữ liệu giới hạn khả năng suy rộng sang địa điểm hoặc giai đoạn khác. [Dữ liệu Palmer Penguins](https://allisonhorst.github.io/palmerpenguins/)
 
 EDA ghi nhận quan hệ dương giữa chiều dài cánh bơi và khối lượng trong cả ba loài. Trung vị khối lượng của nhóm Gentoo cao hơn hai loài còn lại. Vì thế mô hình có thể dùng cả kích thước và mức chênh giữa nhóm. Giữ ba số đo cho phép kiểm tra liệu từng số đo còn đóng góp khi đã biết hai số đo kia. EDA thống kê cho thấy tương quan Pearson giữa độ sâu mỏ và khối lượng là −0,475 khi gộp, nhưng dương trong từng loài. Phân nhóm cũng cho thấy khác biệt khối lượng theo loài và giới tính. Thử thêm đảo và năm trên cùng fold OLS làm MAE phát triển tăng 1,88 g và 1,86 g. Đảo gắn với loài trong lần lấy mẫu này, năm chỉ bao phủ ba đợt. Giữ bộ năm biến để cả năm mô hình được đối chiếu trong cùng tình huống dự đoán. [EDA của Phúc](eda-week1.md)
 
 ## 3.2. Thiết kế mô hình
 
-Gọi $y_i$ là khối lượng, $z_{ij}$ là số đo đã chuẩn hóa, $d_i$ là ba biến giả với Adelie và female làm tham chiếu. Pipeline học trung vị, mode, độ lệch chuẩn và mức mã hóa riêng trong phần fit của từng fold. Số đo chuẩn hóa có trung bình 0 với độ lệch chuẩn tính theo quy ước của `StandardScaler`. Category chưa thấy đi vào bộ chỉ báo bằng 0. Trong dữ liệu này, Adelie và `female` là mức tham chiếu. M2 học spline trên số đo đã điền trung vị. Hệ số số đo chuẩn hóa có đơn vị g trên một độ lệch chuẩn train. Hiệu ứng loài hoặc giới tính là chênh lệch dự đoán theo gram, giữ nguyên các biến khác.
+Gọi $y_i$ là khối lượng, $z_{ij}$ là số đo đã chuẩn hóa và $d_i$ là ba biến giả với Adelie và `female` làm tham chiếu. Trong phần fit của mỗi fold, pipeline học trung vị, mode, tham số chuẩn hóa và mã hóa. Mức chưa gặp được mã hóa thành bộ chỉ báo 0, trùng với mức tham chiếu. M2 dùng spline thay cho chuẩn hóa sau khi điền trung vị. Đọc hệ số của số đo chuẩn hóa theo g trên một SD train, và hệ số biến giả theo g chênh lệch so với mức tham chiếu khi giữ các đầu vào khác cố định.
 
 - **OLS** tối thiểu hóa $\sum_i(y_i-\beta_0-z_i^T\beta-d_i^T\gamma)^2$. Một độ dốc cố định cho mỗi số đo là mốc dễ kiểm tra. Sai dạng hàm hoặc các cột giải thích gần phụ thuộc nhau ảnh hưởng tới việc diễn giải.
 - **M1 Ridge** cộng $\alpha(\|\beta\|^2+\|\gamma\|^2)$ vào tổng bình phương sai số. Hệ số chặn được miễn phạt. Chuẩn hóa ba số đo giúp độ lớn penalty bớt phụ thuộc đơn vị. Các biến giả giữ thang 0/1 nên tác động của cùng một penalty còn phụ thuộc độ phổ biến của mức. CV chọn $\alpha=0,1$ trong 0,01 / 0,1 / 1 / 10 / 100. Đổi một ít độ chệch lấy hệ số ít dao động là động cơ của M1.
@@ -22,7 +22,7 @@ Gọi $y_i$ là khối lượng, $z_{ij}$ là số đo đã chuẩn hóa, $d_i$ 
 
 M3 dùng cùng bộ chọn $\lambda$ cho CV phát triển, benchmark, nested CV, proper-training và fit cuối. Ứng viên chỉ được xếp hạng bằng MAE khi cả năm fold hội tụ. Khi lượt fit cuối của ứng viên tốt nhất chưa hội tụ, thử ứng viên hợp lệ kế tiếp. Lượt chạy chuẩn giới hạn 300 vòng và dừng khi thay đổi lớn nhất giữa hai vòng liên tiếp không quá 0,01 g. Khi tái lập, 245 lượt fit ứng viên, bảy lượt fit cuối và năm lượt CV cấu hình cố định đều đạt ngưỡng. Lượt ứng viên dài nhất cần 190 vòng. Benchmark chọn $\lambda=100$ (88 vòng, thay đổi cuối 0,00954 g). Proper-training chọn $\lambda=10$ (103 vòng, 0,00976 g). Một phép kiểm số dùng ngưỡng $10^{-8}$ g với hai $\lambda$ đã chốt. Dự đoán test thay đổi tối đa 0,038 g và hàm mục tiêu giảm tương đối dưới $5\times10^{-9}$. [Lưới, số vòng và MAE theo fold](comparison.json) · [Bộ chọn M3](../source/models/m3.py)
 
-Các mô hình cộng tính đặt cùng dạng quan hệ số đo cho các nhóm, với độ dịch theo loài và giới tính. Giá trị của việc thay đổi dạng hàm được kiểm tra qua dự đoán ngoài fold và độ cong so với OLS. [OLS và M3](ols-m3-week1.md) · [Ridge và đường hệ số](ridge-m1-week2.md) · [Thiết kế và kiểm tra M2](m2_week2/M2_week2_report.md)
+Các mô hình cộng tính đặt cùng dạng quan hệ số đo cho các nhóm, với độ dịch theo loài và giới tính. Giá trị của việc thay đổi dạng hàm được kiểm tra qua dự đoán ngoài fold và độ cong so với OLS. [OLS và M3](section-3-3-evaluation.md) · [Ridge và đường hệ số](ridge-m1-week2.md) · [Thiết kế và kiểm tra M2](m2_week2/M2_week2_report.md)
 
 ## 3.3. Chất lượng dự đoán và ý nghĩa thống kê
 
@@ -94,19 +94,11 @@ Bảo đảm conformal là bao phủ biên khi calibration và cá thể mới t
 
 ## 3.4. Ứng dụng
 
-Người dùng chọn một trong năm mô hình, nhập ba số đo và hai thuộc tính phân loại. Chế độ mặc định hiển thị dự đoán cùng khoảng cho cá thể, sai số MAE và số cá thể test nằm trong khoảng của chính predictor đó. Trên thước gram, hình thoi đánh dấu dự đoán điểm và đoạn màu hổ phách nối hai cận của khoảng. Với OLS mặc định, khi chuyển từ 95% xuống 90%, độ rộng giảm từ 1.272,58 g xuống 1.164,93 g. Hai mức dùng cùng thước từ 2.500 g đến 6.500 g. Bên cạnh thước là tỷ lệ bao phủ thực nghiệm và MAE trên tập test. Chế độ benchmark gọi mô hình fit toàn bộ train, cho phép đọc CI và PI cổ điển của OLS. Mục So sánh mô hình đặt năm khoảng trên một trục gram cho cùng đầu vào. Ở chế độ benchmark, mục này hiển thị ΔMAE so với OLS, CI bootstrap và hai quy trình CV. Biểu đồ thay một đầu vào và giữ bốn đầu vào còn lại. Các chấm nền là cá thể quan sát với những tổ hợp đầu vào khác nhau.
+Người dùng chọn mô hình, nhập ba số đo, loài và giới tính rồi bấm **Dự đoán**. Kết quả hiển thị khối lượng theo gram và khoảng nếu chế độ có hỗ trợ. Điểm dự đoán, hai cận và chỉ số test đều lấy từ mô hình đang chọn ở chế độ đó. Chẳng hạn với OLS mặc định, hạ mức conformal từ 95% xuống 90% làm độ rộng giảm từ 1.272,58 xuống 1.164,93 g.
 
-![Màn hình đầu của bản trình diễn Voilà ở 1366 × 768.](figures/wildlife/desktop.png)
-*Giao diện trên laptop. Chạm nhãn trên mẫu vật để sửa số đo. Khối lượng, hai cận và tỷ lệ bao phủ hiện trong vùng trống của ảnh thực địa.*
+![Voilà trên laptop với biểu mẫu, khối lượng, khoảng cá thể và tỷ lệ bao phủ](figures/wildlife/desktop.png)
 
-Góc toàn thân và kính phóng đại liên kết từng ô nhập và thước mm với vị trí đo trên cánh bơi hoặc mỏ của loài đang chọn. Người xem có thể đọc một điểm bằng chuột, cảm ứng hoặc phím mũi tên, phóng to biểu đồ và tải CSV của lần dự đoán hiện hành. Lệnh `python -m source.present` mở riêng phần ứng dụng trên localhost cho buổi trình diễn.
-
-Từ **Kiểm chứng khoảng**, người xem có thể đọc loài, khối lượng thật, dự đoán, sai số và hai cận theo ID. Với M2, khi chuyển từ 90% lên 95%, số cá thể trong dải tăng từ 62 lên 68 trên cùng 69 cá thể, với độ rộng tăng 343,92 g. **Phương pháp** cho thấy chính sự thay đổi từ sai số hiệu chỉnh thứ 51 lên thứ 54 tạo ra hai khoảng này. Năm cá thể mẫu lấy từ train giúp bắt đầu demo nhanh. Nút **Đặt lại** đưa mô hình, đầu vào và kết quả về cùng mặc định.
-
-![Dải khoảng dự đoán trên 69 cá thể.](figures/wildlife/outside.png)
-*M2 ở mức 90%. Bảy dấu × nằm ngoài dải khi sắp xếp 69 cá thể test theo dự đoán tăng dần.*
-
-Thanh trượt và ô nhập số dùng giới hạn của train. Trên biểu đồ xu hướng, cặp nét đứt đánh dấu hai biên số đo của loài trong tập dùng để fit. Cảnh báo ghi giá trị đang nhập và hai biên quan sát, bấm vào số đo để sửa. Tổ hợp đầu vào vẫn có thể hiếm ngay cả khi từng số đo nằm trong miền. Histogram dùng phần dư bằng thực tế trừ dự đoán. Boxplot so sánh sai số tuyệt đối theo loài. Đồ thị thực tế–dự đoán dùng đường y = x. Ba hình và các bảng sai số dùng cùng 69 cá thể test và predictor của chế độ đang chọn. [Kịch bản demo và cách đọc kết quả](section-3-4-application.md)
+Biểu đồ xu hướng thay một đầu vào và giữ bốn đầu vào còn lại. Đường nét đứt đánh dấu miền quan sát theo loài trong tập dùng để fit. Một tổ hợp nằm trong các biên vẫn có thể hiếm. Người dùng có thể xem phần dư, sai số từng loài, thực tế so với dự đoán, hoặc đọc từng ID test trong mục **Kiểm chứng khoảng**. Bảng so sánh Benchmark có các metric, CV và CI bootstrap. Ứng dụng mở trong notebook hoặc qua Voilà và cho tải CSV của lần dự đoán. [Các thao tác kiểm tra và ví dụ có kết quả](section-3-4-application.md)
 
 ## Kết luận
 
@@ -120,7 +112,6 @@ Trên lần chia này, OLS cho mức sai số gần bốn mô hình còn lại, 
 - James, Witten, Hastie, Tibshirani và Taylor (2023). Hồi quy, lấy mẫu lại, Ridge và spline, chương 3, 5, 6, 7. [An Introduction to Statistical Learning with Applications in Python](https://www.statlearning.com/)
 - Lei, G’Sell, Rinaldo, Tibshirani và Wasserman (2018). Khoảng dự đoán phân phối tự do cho hồi quy. [Distribution-Free Predictive Inference for Regression](https://arxiv.org/abs/1604.04173)
 - Tài liệu API dùng để tái lập. [SplineTransformer](https://scikit-learn.org/1.8/modules/generated/sklearn.preprocessing.SplineTransformer.html) · [SciPy smoothing spline](https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.make_smoothing_spline.html) · [Suy luận OLS](https://www.statsmodels.org/v0.14.6/generated/statsmodels.regression.linear_model.OLSResults.html)
-
 - Gorman, Williams và Fraser (2014). Mẫu khảo sát, biến đo và thiết kế nghiên cứu gốc. [PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0090081)
 - Buja, Hastie và Tibshirani (1989). Mô hình cộng tính và làm mượt tuyến tính với thiết kế cố định. [Linear Smoothers and Additive Models](https://doi.org/10.1214/aos/1176347115)
 

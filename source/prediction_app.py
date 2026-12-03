@@ -176,7 +176,7 @@ class PredictionApp:
             views.extend([("Phần dư", "hist"), ("Sai số theo loài", "box"), ("Thực tế và dự đoán", "actual")])
         self.view = FigurePicker(options=views)
         self.compare = widgets.Checkbox(value=len(models) > 1 and not self.calibrated,
-                                        description="So sánh các mô hình sẵn sàng", indent=False)
+                                        description="Hiện các đường dự đoán", indent=False)
         self.predict_button = widgets.Button(description="Dự đoán").add_class("pg-predict")
         self.result = Result(recovery_version=recovery_version)
         self.chart = Chart().add_class("pg-chart")

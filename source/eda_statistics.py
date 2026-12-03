@@ -20,6 +20,26 @@ MEASUREMENTS = NUMERIC
 DEPTH = "bill_depth_mm"
 
 
+def depth_stratification(train):
+    """Compare the three groupings on the same complete cases."""
+    strata = ("species", "island", "sex")
+    observed = train.dropna(subset=[DEPTH, TARGET, *strata])
+    groups = [("Gộp", "Tất cả", observed)]
+    for feature in strata:
+        groups.extend((feature, label, group) for label, group in observed.groupby(feature))
+    correlations = pd.DataFrame([
+        {"Phân tầng": feature, "Nhóm": label, "n": len(group),
+         "Pearson r": group[DEPTH].corr(group[TARGET]),
+         "Độ sâu mỏ TB (mm)": group[DEPTH].mean(), "Khối lượng TB (g)": group[TARGET].mean()}
+        for feature, label, group in groups
+    ])
+    return {
+        "Độ sâu mỏ theo từng cách phân tầng": correlations,
+        "Số mẫu theo đảo và loài": pd.crosstab(observed["island"], observed["species"]),
+        "Số mẫu theo giới tính và loài": pd.crosstab(observed["sex"], observed["species"]),
+    }
+
+
 def correlation_tables(train):
     rng = np.random.default_rng(SEED)
     permutation = stats.PermutationMethod(n_resamples=9_999, batch=128, rng=rng)
@@ -202,6 +222,7 @@ def analyze_eda(train):
     summary, species, sex, anova, sex_interaction, interaction_effects = group_analysis(train)
     distribution, flags = distribution_audit(train)
     return {
+        **depth_stratification(train),
         "Pearson và CI bootstrap": pearson,
         "Đối chiếu Spearman": spearman,
         "Hệ số độ sâu mỏ (HC3)": slopes,

@@ -57,9 +57,7 @@ Các phân tích dưới đây dùng 273 mẫu train với cách chia hiện có
 
 So sánh Pearson gộp với Pearson trong từng nhóm giúp nhận ra trường hợp đổi dấu. Đối chiếu thêm trung bình nhóm, vì thành phần loài có thể tạo ra quan hệ gộp khác với quan hệ trong loài.
 
-**Đối chiếu theo nhóm.** Scatterplot độ sâu mỏ–khối lượng được vẽ lại ba lần, lần lượt tô theo `species`, `island` và `sex`. Các biểu đồ dùng cùng 268 điểm và chung thang trục. Hai bảng chéo giúp đối chiếu thành phần loài khi tô theo đảo và giới tính. [Notebook](../source/lab01.ipynb)
-
-Để so sánh trên cùng cá thể, dùng chung **268 mẫu train** có đủ hai biến đang xét và ba nhãn nhóm. Ba cách phân tầng dưới đây đều dùng Pearson và cùng tập mẫu. Các phân tích khác trong báo cáo dùng lại 273 mẫu train khi đủ cột cho câu hỏi tương ứng.
+Ba biểu đồ dùng cùng **268 mẫu train** có đủ số đo, khối lượng, loài, đảo và giới tính. Mỗi biểu đồ tô theo một nhãn nhóm và giữ cùng thang trục. Các phân tích khác dùng cả 273 mẫu train khi đủ cột cho câu hỏi đang xét.
 
 ![Độ sâu mỏ và khối lượng trên cùng 268 mẫu, tô lần lượt theo loài, đảo và giới tính](figures/eda-stratification.png)
 
@@ -74,11 +72,9 @@ So sánh Pearson gộp với Pearson trong từng nhóm giúp nhận ra trườn
 - **Đảo.** Bảng chéo cho thấy Biscoe gồm 98 Gentoo và 34 Adelie, Dream gồm 57 Chinstrap và 46 Adelie, còn Torgersen chỉ có Adelie. Biscoe vẫn trộn hai cụm loài khác nhau trên cả hai số đo và tương quan ở đó vẫn âm.
 - **Giới tính.** Cả nhóm cái lẫn nhóm đực đều có cá thể thuộc cả ba loài. Hai tương quan vẫn âm. Để phân tích riêng chênh lệch khối lượng theo giới tính, mục bên dưới so sánh đực–cái trong từng loài.
 
-Vì vậy, **ưu tiên phân tầng theo loài cho câu hỏi về đảo dấu**. Đây là đối chiếu mô tả trên tập train. Hồi quy điều chỉnh theo loài và kiểm định tương tác độ sâu mỏ × loài ở mục sau định lượng thêm kết quả. Bảng Pearson, trung bình nhóm và hai bảng chéo được tính trong cell **Đối chiếu ba cách phân tầng**, ngay sau scatterplot. [Notebook](../source/lab01.ipynb)
+Trong ba cách phân tầng, chỉ khi tách theo loài thì cả ba nhóm đều có tương quan dương. Lệnh `python -m source.eda_statistics` in lại Pearson, trung bình nhóm và hai bảng chéo trên cùng 268 mẫu. [Mã EDA](../source/eda_statistics.py)
 
 ### Tương quan, độ bất định và nghịch lý Simpson
-
-Cell `In [5]` trình bày mục C của issue #10. [Notebook](../source/lab01.ipynb)
 
 Kiểm định Pearson hai phía dùng **9.999 lượt hoán vị** để đánh giá giả thuyết độc lập giữa số đo và khối lượng trong phạm vi đang xét. CI 95% percentile dùng **2.000 lượt bootstrap theo cặp số đo–khối lượng**, seed 42. Cả 12 phép tính đều cho p = 0,0002, mức thấp nhất với cấu hình hoán vị hai phía này. Bảng dùng CI riêng cho từng hệ số. [SciPy Pearson](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.pearsonr.html)
 
@@ -135,7 +131,7 @@ Khối lượng gộp có SD **814,2 g**, IQR **1.300 g**, skewness **0,466**. Q
 
 ### Kiểm tra bộ năm biến bằng cross-validation
 
-Dùng OLS và pipeline chung, **5 fold xáo trộn với seed 42**. Mỗi cấu hình dùng chính các fold đó và fit lại tiền xử lý trong từng fold. ΔMAE là MAE trung bình trừ MAE của bộ đủ năm biến. SD mô tả độ phân tán giữa các fold. Notebook có cả MAE, MSE, RMSE và R², mỗi chỉ số kèm trung bình và SD. [ISLP, Cross-Validation](https://islp.readthedocs.io/en/main/labs/Ch05-resample-lab.html#cross-validation)
+Dùng OLS và pipeline chung, **5 fold xáo trộn với seed 42**. Tiền xử lý được fit lại trong từng fold. ΔMAE là chênh lệch so với bộ đủ năm biến và SD mô tả độ phân tán giữa fold. Bảng notebook tập trung vào MAE. Lệnh EDA in thêm MSE, RMSE và R². [ISLP, Cross-Validation](https://islp.readthedocs.io/en/main/labs/Ch05-resample-lab.html#cross-validation)
 
 | Bộ biến | MAE TB ± SD (g) | ΔMAE (g) |
 | --- | ---: | ---: |
@@ -154,9 +150,9 @@ Dùng OLS và pipeline chung, **5 fold xáo trộn với seed 42**. Mỗi cấu 
 
 ### Tái tạo kết quả
 
-Chạy đến hết phần lựa chọn đặc trưng ở mục 2 của notebook hoặc chạy từ thư mục gốc sau khi cài `requirements.txt`.
+Mục 2 của notebook có kiểm định tổng thể, so sánh nhóm, LOWESS và ablation. Để in đủ các bảng trên train và xuất hình LOWESS, chạy từ thư mục gốc sau khi cài `requirements.txt`.
 
-```powershell
+```bash
 python -m source.eda_statistics --figure report/figures/eda-lowess.png
 ```
 

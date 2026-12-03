@@ -1,6 +1,6 @@
-# M2 – Cubic Spline Basis Regression · Nội dung báo cáo tuần 2
+# M2 · Cubic B-spline Regression
 
-**Phụ trách:** Nguyễn Khang Hy (TV2) · **Issue:** #11 · **Số liệu:** do `source/analysis/m2_week2.py` sinh ra (xem `tables/` và `results.json`).
+**Phụ trách** Nguyễn Khang Hy (TV2). [Các bảng](tables/) · [Kết quả đầy đủ](results.json)
 
 Quy ước chung: 273 mẫu train, 69 mẫu test, seed 42; CV 5-fold `shuffle=True`, `random_state=42`; test set chỉ dùng để báo cáo kết quả, không dùng để lựa chọn siêu tham số.
 
@@ -24,6 +24,8 @@ Quy ước chung: 273 mẫu train, 69 mẫu test, seed 42; CV 5-fold `shuffle=Tr
 M2 có MAE thấp hơn OLS 3.7 g nhưng RMSE và MSE cao hơn nhẹ; R² gần như bằng nhau. Vì vậy, kết quả trên tập test chưa cho thấy M2 vượt trội OLS một cách nhất quán.
 
 ### 3.2.3 Cross-validation 5-fold trên train
+
+Trong lưới 3–6 mốc, ba mốc cho MAE CV thấp nhất. Bốn lựa chọn lần lượt cho 234,40, 236,07, 239,80 và 241,04 g. [Bảng chọn số mốc](tables/B_nknots_cv.csv)
 
 Giá trị là trung bình ± độ lệch chuẩn giữa 5 fold (ddof = 1). RMSE là trung bình của RMSE từng fold.
 
@@ -116,6 +118,10 @@ Kết quả từ các góc nhìn đều cùng hướng. **Chưa đủ bằng ch�
 - Median/mode imputation được dùng cho các giá trị thiếu (2 dòng thiếu số đo trong dữ liệu gốc, 11 dòng thiếu giới tính); các dòng thiếu `sex` có sai số lớn hơn.
 - Các p-value ở 3.3.3 là mô tả vì `n_knots` được chọn bằng CV; residual bootstrap giả định phần dư hoán đổi được (Levene chưa phát hiện khác biệt phương sai theo loài).
 - Bản tích hợp fit M3 trên cùng 273 mẫu. Trong miền p5–p95, độ lệch tối đa so với đường thẳng khớp riêng cho cánh bơi / mỏ dài / mỏ sâu là 9,53 / 5,11 / 12,70 g ở M3, so với 94,65 / 82,03 / 65,61 g ở M2. M3 ưu tiên độ trơn với λ=100 và ngoại suy tuyến tính ở hai biên. Dải theo từng điểm mô tả biến thiên của đường trung bình khi refit. Khoảng cho một cá thể có thêm sai số của cá thể. [Bảng độ cong](tables/C_curvature_summary.csv) · [Benchmark và khoảng cá thể](../integration.md)
+
+## Tái lập
+
+Chạy `python -m source.analysis.m2_week2 --output-dir output/m2` để tạo lại bảng số mốc, CV, sai số theo nhóm, đường tác động và các kiểm định độ cong. [Mã phân tích](../../source/analysis/m2_week2.py)
 
 ## Tài liệu tham khảo
 

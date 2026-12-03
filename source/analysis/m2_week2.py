@@ -1,12 +1,4 @@
-"""M2 – Cubic Spline Basis Regression · phân tích tuần 2 (Issue #11).
-
-Chạy từ thư mục gốc dự án:
-    python -m source.analysis.m2_week2
-
-Script KHÔNG sửa code dùng chung hay code của thành viên khác: chỉ import
-`source.modeling`, `source.models.m2` và `source.models.m3` để vẽ thêm đường so sánh.
-Mọi kết quả ghi vào `report/m2_week2/`. Test set chỉ dùng để báo cáo, không dùng để chọn siêu tham số.
-"""
+"""So sánh M2 với OLS, kiểm tra độ cong và xuất các bảng, hình phân tích."""
 from __future__ import annotations
 
 import json
