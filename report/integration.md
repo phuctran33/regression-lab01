@@ -569,7 +569,7 @@ Table: Ba lượt thử ở chế độ Khoảng cá thể, mức mục tiêu 95
 
 Chọn Adelie cái rồi nhập cánh bơi 190 mm, chiều dài mỏ 38,5 mm và độ sâu mỏ 17,9 mm. Ở chế độ Khoảng cá thể 95%, bấm **Dự đoán** để đọc điểm, hai cận và thống kê test của OLS fit trên 218 mẫu. Tăng cánh bơi lên 200 mm và dự đoán lại để đọc xu hướng khi giữ nguyên bốn đầu vào kia. Chọn M2 trên cùng bộ số đo sẽ đổi cả dự đoán điểm lẫn khoảng. Ở chế độ Benchmark, OLS dùng 273 mẫu và có PI cổ điển, còn M1–M4 trả về dự đoán điểm.
 
-Mục **Kiểm chứng** hiển thị khối lượng thật và cận theo từng ID test, số ngoài khoảng và độ bao phủ theo loài. Biểu đồ **Xu hướng** thay một đầu vào, đánh dấu miền đo theo loài và cảnh báo khi giá trị vượt miền của tập fit đang dùng. Ứng dụng cho tải CSV gồm đầu vào, giá trị dự đoán, loại khoảng và thống kê tương ứng. [Ứng dụng công khai](https://palmer-penguins-lab01.vercel.app/) · [Kho mã nguồn](https://github.com/phuctran33/regression-lab01) · [\[16\]](#ref-photo)
+Mục **Kiểm chứng** hiển thị khối lượng thật và cận theo từng ID test, số ngoài khoảng và độ bao phủ theo loài. Biểu đồ **Xu hướng** thay một đầu vào, đánh dấu miền đo theo loài và cảnh báo khi giá trị vượt miền của tập fit đang dùng. Ứng dụng cho tải CSV gồm đầu vào, giá trị dự đoán, loại khoảng và thống kê tương ứng. [Ứng dụng công khai](https://palmer-penguins-lab01.vercel.app/) · [Mã nguồn bản nộp](https://github.com/phuctran33/regression-lab01/tree/audit/lab01-final) · [\[16\]](#ref-photo)
 
 <!-- PAGE -->
 
