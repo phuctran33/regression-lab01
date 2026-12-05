@@ -12,7 +12,7 @@ Chạy `python -m source.present` và mở `http://127.0.0.1:8866`. Giao diện 
 
 | Chế độ | Kết quả |
 | --- | --- |
-| Khoảng cá thể | Dự đoán từ mô hình fit trên 218 mẫu, với khoảng conformal 90% hoặc 95% hiệu chỉnh trên 55 mẫu. |
+| Khoảng cá thể | Chọn biến, cấu hình và fit trên 218 mẫu. Dùng 55 mẫu riêng để hiệu chỉnh khoảng conformal 90% hoặc 95%. |
 | Benchmark | Dự đoán từ mô hình fit trên 273 mẫu. OLS có thêm CI 95% cho trung bình và PI 95% cho cá thể. |
 
 Mặc định, OLS dự đoán **3.571,7 g** với khoảng conformal 95% **2.935,5–4.208,0 g**. Khoảng chứa khối lượng thật của **67/69** cá thể test. Tỷ lệ theo từng nhóm chỉ có ý nghĩa mô tả trong mẫu này. [Số liệu theo mô hình và mức bao phủ](comparison.json)
@@ -22,9 +22,9 @@ Mặc định, OLS dự đoán **3.571,7 g** với khoảng conformal 95% **2.93
 | Mục | Cách đọc |
 | --- | --- |
 | Dự đoán cá thể | Đường xu hướng thay một biến và giữ bốn biến còn lại cố định. Có thể xem thêm histogram phần dư, sai số tuyệt đối theo loài hoặc thực tế–dự đoán với đường $y=x$. |
-| So sánh mô hình | Đối chiếu năm khoảng trên cùng trục gram. Ở Benchmark, xem MAE, MSE, RMSE, R², CV và CI bootstrap của ΔMAE. [Bảng Benchmark](figures/wildlife/benchmark.webp) |
+| So sánh mô hình | Đối chiếu năm khoảng trên cùng trục gram. Ở Benchmark, xem chỉ số hồi quy, CV lồng nhau có chọn biến, CI bootstrap và MAE khi dự đoán năm sau bằng dữ liệu các năm trước. [Video demo](demo.mp4) |
 | Kiểm chứng khoảng | Chọn một ID để đọc giá trị thực, dự đoán và hai cận. Ví dụ M2 mức 90% dự đoán cận dưới 3.445,3 g cho ID 119, trong khi khối lượng thật là 3.325,0 g. [Biểu đồ kiểm chứng](figures/wildlife/outside.png) |
-| Phương pháp | Theo dõi 218 mẫu fit, 55 mẫu hiệu chỉnh và 69 mẫu test. Mức 90% lấy hạng 51, mức 95% lấy hạng 54 của sai số hiệu chỉnh. [Sơ đồ hiệu chỉnh](figures/wildlife/method.webp) |
+| Phương pháp | Theo dõi 218 mẫu chọn và fit, 55 mẫu hiệu chỉnh và 69 mẫu test. Mức 90% lấy hạng 51, mức 95% lấy hạng 54. Danh sách biến chọn và phạm vi đánh giá hiện cùng sơ đồ. |
 
 Chọn **Điểm dữ liệu** hoặc dùng phím mũi tên để đọc từng điểm. **Ghim điểm** giữ ID khi mở rộng hình. Nhấn **Esc** để quay về nút mở hình. [Nguồn và giấy phép ảnh](figures/wildlife/credits.md)
 

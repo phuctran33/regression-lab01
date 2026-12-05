@@ -70,6 +70,11 @@ from source.prediction_figures import number
 
 assert prediction_app.benchmark is not None
 assert set(prediction_app.calibrated) == set(models)
+recorded_selection = benchmark["feature_selection"]["conformal"]
+assert list(calibrated["OLS"].selection.features) == recorded_selection["features"]
+np.testing.assert_allclose([score for _, score in calibrated["OLS"].selection.candidates],
+                           [row["mae_g"] for row in recorded_selection["candidates"]], rtol=0, atol=1e-8)
+assert [period["year"] for period in benchmark["temporal_validation"]] == [2008, 2009]
 inputs = pd.DataFrame([{feature: control.value for feature, control in prediction_app.controls.items()}])
 for name, pipeline in models.items():
     prediction_app.model_picker.value = name

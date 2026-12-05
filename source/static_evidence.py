@@ -76,5 +76,13 @@ def build_evidence(baseline):
         "mass": [float(train[TARGET].min()), float(train[TARGET].max())],
         "support": {"full": support_ranges(train), "conformal": support_ranges(proper)},
         "statistics": {"full": full, "conformal": conformal},
-        "benchmark": {"cv": cv, "paired": benchmark["paired_delta_mae"]},
+        "benchmark": {
+            "cv": cv, "paired": benchmark["paired_delta_mae"],
+            "temporal": [
+                {"year": period["year"], "n": len(period["row_ids"]["test"]),
+                 "mae": {name: metrics["MAE (g)"] for name, metrics in period["benchmark"].items()}}
+                for period in benchmark["temporal_validation"]
+            ],
+        },
+        "calibratedFeatures": list(baseline.conformal["OLS"].selection.features),
     }

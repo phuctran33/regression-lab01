@@ -21,8 +21,8 @@ SPLINE_TRANSFORMER = SplineTransformer(
 )
 
 
-def build_model():
-    model = make_pipeline(ESTIMATOR)
+def build_model(*, features=None):
+    model = make_pipeline(ESTIMATOR, features=features)
 
     # Thay StandardScaler trong nhánh numeric bằng SplineTransformer
     model.set_params(

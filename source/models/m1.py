@@ -15,9 +15,9 @@ ESTIMATOR = Ridge(alpha=BASELINE_ALPHA)
 ALPHA_CANDIDATES = (0.01, 0.1, 1.0, 10.0, 100.0)
 
 
-def build_model():
+def build_model(*, features=None):
     """Return an unfitted search; preprocessing is refit in each training fold."""
-    return grid_search(make_pipeline(ESTIMATOR), {"regression__alpha": ALPHA_CANDIDATES})
+    return grid_search(make_pipeline(ESTIMATOR, features=features), {"regression__alpha": ALPHA_CANDIDATES})
 
 
 def main():

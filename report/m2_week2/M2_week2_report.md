@@ -36,7 +36,7 @@ Giá trị là trung bình ± độ lệch chuẩn giữa 5 fold (ddof = 1). RMS
 
 M2 có MAE thấp hơn OLS ở 2/5 fold (fold 3 và 4); ở 3 fold còn lại M2 kém hơn, fold 2 kém nhất (+26.8 g). Điểm đáng chú ý là tuần 1 chọn `n_knots = 3` bằng CV, và chính CV này cho thấy mô hình tuyến tính không kém hơn spline.
 
-CV cấu hình cố định dùng lại các fold đã chọn `n_knots`. Nested CV chọn `n_knots` ∈ {3, 4, 5, 6} trong vòng trong, với bộ năm biến đã chốt trên toàn train. MAE là **238,95 ± 28,29 g**. Bốn fold ngoài chọn 3 mốc và fold 5 chọn 6. MAE OLS trên cùng các fold là 225,59 g.
+CV cấu hình cố định dùng lại các fold đã chọn `n_knots`. Phân tích tuần 2 giữ bộ năm biến trong nested CV và chọn `n_knots` ∈ {3, 4, 5, 6} ở vòng trong. MAE là **238,95 ± 28,29 g**. Bốn fold ngoài chọn 3 mốc và fold 5 chọn 6. Bản nghiệm thu còn chọn lại bộ biến bên trong mỗi fold ngoài. Cả năm lượt đều chọn đủ năm biến nên MAE lặp lại kết quả trên, cùng MAE OLS 225,59 g. [Đánh giá tích hợp](../integration.md#hieu-nang)
 
 ### 3.2.4 Phần dư và sai số theo nhóm
 

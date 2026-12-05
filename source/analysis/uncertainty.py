@@ -6,7 +6,7 @@ import numpy as np
 from sklearn.model_selection import train_test_split
 
 from ..modeling import FEATURES, SEED, TARGET
-from ..training import MODULES, fit_models
+from ..training import MODULES, FeatureSelection, fit_models, select_features
 from ..training import fitting_procedure as fitting_procedure
 
 LEVELS = (0.90, 0.95)
@@ -36,6 +36,7 @@ def conformal_radius(scores, level):
 class CalibratedModel:
     predictor: object
     radii: dict
+    selection: FeatureSelection | None = None
 
     def interval(self, features, level):
         point = self.predictor.predict(features)
@@ -47,11 +48,12 @@ def fit_calibrated(proper, calibration, names=MODULES):
     if (not proper.index.is_unique or not calibration.index.is_unique
             or not proper.index.intersection(calibration.index).empty):
         raise ValueError("Proper training and calibration must have distinct row IDs.")
+    selection = select_features(proper)
     result = {}
-    for name, procedure in fit_models(proper, names).items():
+    for name, procedure in fit_models(proper, names, features=selection.features).items():
         scores = np.abs(calibration[TARGET] - procedure.predict(calibration[FEATURES]))
         radii = {level: conformal_radius(scores, level) for level in LEVELS}
-        result[name] = CalibratedModel(procedure, radii)
+        result[name] = CalibratedModel(procedure, radii, selection)
     return result
 
 

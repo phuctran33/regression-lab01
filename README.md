@@ -2,7 +2,7 @@
 
 Nhóm dùng Palmer Penguins để ước lượng khối lượng một cá thể khi đã có chiều dài cánh bơi, chiều dài mỏ, độ sâu mỏ (mm), loài và giới tính. Đích dự đoán là `body_mass_g` (g). Sau khi bỏ hai dòng thiếu nhãn trong 344 dòng gốc, seed 42 cho 273 mẫu train và 69 mẫu test. [Dữ liệu và giấy phép CC0](https://allisonhorst.github.io/palmerpenguins/)
 
-[Notebook](source/lab01.ipynb) · [Báo cáo](report/integration.md) · [Đối chiếu đề bài](report/integration.md#đối-chiếu-từng-yêu-cầu-của-đề) · [Ứng dụng web](https://palmer-penguins-lab01.vercel.app/)
+[PDF nộp Lab 01](report/integration.pdf) · [Nguồn báo cáo](report/integration.md) · [Ma trận đề bài và cách tái tạo](report/audit.md) · [Notebook](source/lab01.ipynb) · [Ứng dụng Web](https://palmer-penguins-lab01.vercel.app/) · [Video demo](report/demo.mp4)
 
 ## Cài đặt và chạy
 
@@ -21,7 +21,7 @@ Trên PowerShell, tạo môi trường bằng `py -3.12 -m venv .venv` và kích
 
 ## Kết quả
 
-Trên cùng 69 mẫu test, OLS có MAE **256,68 g**, RMSE **307,01 g** và R² **0,8329**. Mốc dự đoán bằng trung vị train có MAE **620,29 g**. Bốn biến thể có MAE từ 252,93 đến 256,35 g. Cả bốn khoảng tin cậy bootstrap của chênh lệch MAE so với OLS đều chứa 0. Tập test đã được nhóm dùng trong các giai đoạn trước. [Bảng so sánh và giới hạn](report/integration.md#33-chất-lượng-dự-đoán-và-ý-nghĩa-thống-kê) · [Số liệu theo ID, fold và nhóm](report/comparison.json)
+Trên cùng 69 mẫu test, OLS có MAE **256,68 g**, RMSE **307,01 g** và R² **0,8329**. Mốc trung vị train có MAE **620,29 g**. Bốn biến thể có MAE từ 252,93 đến 256,35 g và bốn CI bootstrap so với OLS đều chứa 0. CV lồng nhau và split conformal chọn biến trong phần huấn luyện riêng của mỗi lượt. Khi chỉ học từ các năm trước, OLS có MAE **254,11 g** cho 2008 và **225,42 g** cho 2009. Các phép thử dùng dữ liệu Palmer hồi cứu. [Bảng so sánh và giới hạn](report/integration.md#hieu-nang) · [Số liệu theo ID, fold và năm](report/comparison.json)
 
 ## Tái lập và kiểm thử
 

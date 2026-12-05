@@ -1,6 +1,6 @@
 # Ứng dụng web tĩnh và Voilà
 
-Bản web tĩnh tải các hệ số, phép biến đổi đã fit và số liệu đánh giá do Python xuất. JavaScript tính dự đoán, khoảng và xu hướng ngay trong tab. Sau khi tải xong, tab đang mở tiếp tục dự đoán và xuất CSV khi mất mạng. Ảnh loài chưa được tải cần kết nối lần đầu. Trình duyệt tải mã, mô hình, số liệu và phông chữ từ thư mục phiên bản chứa hash. Manifest ghi thứ tự biến, ID chia tập, phiên bản thư viện và SHA-256 của tệp. [Mã build](../source/static_build.py) · [Manifest công khai](https://palmer-penguins-lab01.vercel.app/manifest.json)
+Bản Web tĩnh tải mô hình đã fit và số liệu từ Python. JavaScript tính dự đoán, khoảng và xu hướng ngay trong tab. Khi mất mạng sau lúc tải, tab đang mở vẫn dự đoán và xuất CSV. Ảnh loài chưa được tải cần kết nối lần đầu. Manifest ghi commit nguồn, thứ tự biến, ID các tập, phiên bản thư viện và SHA-256 của từng tệp. Trường comparisonSHA256 khớp metadata của PDF. [Mã build](../source/static_build.py) · [Manifest công khai](https://palmer-penguins-lab01.vercel.app/manifest.json)
 
 ## Tái lập trên máy
 
@@ -30,7 +30,7 @@ Bộ đối chiếu kiểm 4.480 đầu vào, gồm hàng train/test, dữ liệ
 
 Voilà chạy notebook rút gọn ở localhost qua `python -m source.present`. Render chạy `python -m source.presentation_cache` ở bước build để lưu hai bộ predictor và biểu đồ mở đầu. Launcher kiểm hash của cache, số liệu so sánh và thí nghiệm trước khi mở phiên cloud. Cấu hình đọc `PORT`, dùng `/healthz`, giới hạn hai kernel đang hoạt động và hủy kernel khi không hoạt động. Sau khi mất kết nối, giao diện đối chiếu giá trị đã được kernel ghi nhận trước khi cho tính lại. [Blueprint](../render.yaml) · [Launcher](../source/present.py) · [Server](../source/presentation_server.py) · [Màn hình kết nối lại](figures/wildlife/reconnect.webp)
 
-Để thử cloud mode cục bộ, chạy `python -m source.presentation_cache`, sau đó `python -m source.present --cloud`. Cổng mặc định là 10000. Dùng `tests/browser_deployment.py` và `tests/browser_recovery.py` để kiểm đường mở phiên và phục hồi lựa chọn. Ứng dụng chính thức ở [Vercel](https://palmer-penguins-lab01.vercel.app/) và bản dự phòng ở [Render](https://palmer-penguins-lab01.onrender.com/). Các URL đó có thể chạy SHA khác checkout hiện tại.
+Để thử cloud mode cục bộ, chạy `python -m source.presentation_cache`, sau đó `python -m source.present --cloud`. Cổng mặc định là 10000. Dùng `tests/browser_deployment.py` và `tests/browser_recovery.py` để kiểm đường mở phiên và phục hồi lựa chọn. Ứng dụng của bản nộp dùng Vercel. Render là bản triển khai lịch sử của nhóm. [Vercel](https://palmer-penguins-lab01.vercel.app/) · [Render](https://palmer-penguins-lab01.onrender.com/)
 
 ## Phiên bản đã triển khai trước đợt rà soát
 

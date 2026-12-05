@@ -5,8 +5,8 @@ from ..modeling import FEATURES, TARGET, load_penguins, make_pipeline, regressio
 NAME = "OLS"
 
 
-def build_model():
-    return make_pipeline(LinearRegression())
+def build_model(*, features=None):
+    return make_pipeline(LinearRegression(), features=features)
 
 
 def main():

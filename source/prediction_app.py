@@ -551,7 +551,12 @@ class PredictionApp:
             elif section in ("verify", "method") and mode != "conformal":
                 return (b"", b"", {}), "Benchmark dùng toàn bộ tập huấn luyện. Chuyển chế độ để xem các khoảng đã hiệu chỉnh.", ""
             elif section == "method":
-                plot = evidence.method_plot(self.calibration_scores[name], name, level, len(self.train), len(self.test))
+                selection = self.calibrated[name].selection
+                fields = () if selection is None else tuple(
+                    escape(self.labels.get(key, evidence.LABELS[key])) for key in selection.features
+                )
+                plot = evidence.method_plot(self.calibration_scores[name], name, level, len(self.train),
+                                            len(self.test), feature_labels=fields)
             elif section == "verify" and self.reliability.value == "width":
                 plot = evidence.coverage_plot(self.calibrated, self.performance, name, level)
             elif section == "verify":
@@ -677,7 +682,8 @@ class PredictionApp:
                 f'<li><strong>{proper}</strong> huấn luyện</li><li><strong>{n}</strong> hiệu chỉnh</li>'
                 f'<li><strong>{test_n}</strong> kiểm tra</li></ol></div>'
                 '<ol class="pg-calibrate">'
-                f'<li>Fit {escape(name)} trên {proper} cá thể.</li><li>Tính {n} sai số tuyệt đối trên tập hiệu chỉnh.</li>'
+                f'<li>Chọn biến, cấu hình và fit {escape(name)} trên {proper} cá thể.</li>'
+                f'<li>Tính {n} sai số tuyệt đối trên tập hiệu chỉnh.</li>'
                 f'<li>Lấy sai số hạng {rank} làm bán kính <b>{radius} g</b>.</li>'
                 f'<li>Lập khoảng dự đoán điểm ± {radius} g.</li>'
                 f'<li>Đếm được <b>{inside}/{test_n}</b> cá thể test nằm trong khoảng.</li></ol>'
@@ -687,7 +693,7 @@ class PredictionApp:
         help_text = {
             "compare": ("Độ rộng và MAE", "Độ rộng là khoảng cách giữa hai cận. MAE là trung bình độ lệch tuyệt đối trên test.") if conformal else ("ΔMAE và CI bootstrap", "Mỗi lượt bootstrap lấy lại cùng ID cho cả hai mô hình. CI chứa 0 nếu dữ liệu tương thích với chênh lệch bằng 0."),
             "verify": ("Mục tiêu và bao phủ thực nghiệm", "Mục tiêu là mức chọn trước khi hiệu chỉnh. Bao phủ thực nghiệm là tỷ lệ khối lượng thật nằm giữa hai cận trên các cá thể test."),
-            "method": ("Hiệu chỉnh khoảng", "Xếp sai số tuyệt đối trên các mẫu hiệu chỉnh độc lập với bước fit. Hạng được chọn xác định bán kính."),
+            "method": ("Hiệu chỉnh khoảng", "Tập hiệu chỉnh được giữ riêng trong bước chọn biến, cấu hình và fit. Hạng sai số tuyệt đối xác định bán kính."),
             "actual": ("MAE, RMSE và R²", "MAE là độ lớn sai lệch trung bình. RMSE cho trọng số lớn hơn với sai lệch lớn. R² so sai số bình phương với mốc dự đoán trung bình."),
             "hist": ("Dấu của phần dư", "Thực tế trừ dự đoán. Phần dư dương là trường hợp mô hình dự đoán thấp."),
             "box": ("Cách đọc hộp", "Hai mép hộp là Q1 và Q3. Vạch giữa là trung vị sai số tuyệt đối của loài."),

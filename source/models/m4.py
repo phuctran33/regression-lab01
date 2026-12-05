@@ -10,8 +10,8 @@ GRID = {
 }
 
 
-def build_model():
-    return make_pipeline(ESTIMATOR)
+def build_model(*, features=None):
+    return make_pipeline(ESTIMATOR, features=features)
 
 
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ from sklearn.preprocessing import SplineTransformer
 
 from .analysis.comparison import ARTIFACT, experiment_fingerprint
 from .analysis.uncertainty import LEVELS, fit_calibrated, proper_calibration_split
-from .modeling import CATEGORIES, FEATURES, NUMERIC, ROOT, load_penguins, split_penguins
+from .modeling import FEATURES, ROOT, load_penguins, split_penguins
 from .ols_intervals import fit_ols_inference
 from .training import fit_models
 
@@ -67,7 +67,9 @@ def polynomial(spline, extrapolation, center=0.0):
 
 
 def categorical_columns(preprocessor):
-    categorical = preprocessor.named_transformers_["categorical"]
+    _, categorical, features = preprocessor.transformers_[1]
+    if not features:
+        return []
     encoder = categorical["encoder"]
     if encoder.handle_unknown != "ignore" or encoder.drop != "first":
         raise ValueError("The browser encoder requires drop-first/ignore fitted categories.")
@@ -75,7 +77,7 @@ def categorical_columns(preprocessor):
         {"feature": feature, "impute": impute, "categories": values.tolist(),
          "drop": int(drop), "unknown": encoder.handle_unknown}
         for feature, impute, values, drop in zip(
-            CATEGORIES, categorical["imputer"].statistics_, encoder.categories_,
+            features, categorical["imputer"].statistics_, encoder.categories_,
             encoder.drop_idx_, strict=True)
     ]
 
@@ -88,7 +90,7 @@ def serialize_predictor(fitted):
     params = {key: value for key, value in estimator.get_params().items()
               if key in ("alpha", "epsilon", "lam")}
     result = {
-        "numeric": NUMERIC,
+        "numeric": preprocessor.transformers_[0][2],
         "impute": numeric["imputer"].statistics_.tolist(),
         "categorical": categorical_columns(preprocessor),
         "design": preprocessor.get_feature_names_out().tolist(),

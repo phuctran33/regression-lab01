@@ -17,7 +17,7 @@ const HELP = {
   compare: ["Độ rộng và MAE", "Độ rộng là khoảng cách giữa hai cận. MAE là trung bình độ lệch tuyệt đối trên test."],
   bootstrap: ["ΔMAE và CI bootstrap", "Mỗi lượt bootstrap lấy lại cùng ID cho cả hai mô hình. CI chứa 0 nếu dữ liệu tương thích với chênh lệch bằng 0."],
   verify: ["Mục tiêu và bao phủ thực nghiệm", "Bao phủ thực nghiệm là tỷ lệ khối lượng thật nằm giữa hai cận trên các cá thể test."],
-  method: ["Hiệu chỉnh khoảng", "Xếp sai số tuyệt đối trên các mẫu hiệu chỉnh độc lập với bước fit. Hạng được chọn xác định bán kính."],
+  method: ["Hiệu chỉnh khoảng", "Tập hiệu chỉnh được giữ riêng trong bước chọn biến, cấu hình và fit. Hạng sai số tuyệt đối xác định bán kính."],
   actual: ["MAE, RMSE và R²", "MAE đo độ lệch trung bình. RMSE cho trọng số lớn hơn với sai lệch lớn. R² so sai số bình phương với mốc dự đoán trung bình."],
   hist: ["Dấu của phần dư", "Thực tế trừ dự đoán. Phần dư dương là trường hợp mô hình dự đoán thấp."],
   box: ["Cách đọc hộp", "Hai mép hộp là Q1 và Q3. Vạch giữa là trung vị sai số tuyệt đối của loài."],

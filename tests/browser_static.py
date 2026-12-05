@@ -65,6 +65,16 @@ def verify_artifacts(page, url, golden, sha):
         return verify(model, golden, createEngine);
     }""", {"base": location, "golden": golden})
     evidence = page.request.get(urljoin(location, "evidence.json")).json()
+    comparison_bytes = (ROOT / "report/comparison.json").read_bytes()
+    assert hashlib.sha256(comparison_bytes).hexdigest() == manifest["comparisonSHA256"]
+    comparison = json.loads(comparison_bytes)
+    assert evidence["calibratedFeatures"] == comparison["feature_selection"]["conformal"]["features"]
+    expected_periods = [
+        {"year": period["year"], "n": len(period["row_ids"]["test"]),
+         "mae": {name: score["MAE (g)"] for name, score in period["benchmark"].items()}}
+        for period in comparison["temporal_validation"]
+    ]
+    assert evidence["benchmark"]["temporal"] == expected_periods
     assert [row[0] for row in evidence["test"]] == golden["test"]["ids"]
     for name in MODELS:
         fit = evidence["statistics"]["conformal"][name]
@@ -226,6 +236,10 @@ def check_full(page, url, golden, manifest, output, axe_file):
     plot(page)
     assert page.locator(".pg-chart option").count() == 4
     expect(page.get_by_text("Chỉ số test và MAE trung bình các fold")).to_be_visible()
+    temporal = page.get_by_text("MAE (g) khi chỉ huấn luyện từ các năm trước", exact=True)
+    expect(temporal).to_be_visible()
+    temporal.click()
+    expect(page.get_by_text("2009 · n=119", exact=True)).to_be_visible()
     page.locator(".pg-reset").click()
     page.locator(".pg-compare input").check()
     expect(page.locator(".pg-alternatives")).to_contain_text("M4")

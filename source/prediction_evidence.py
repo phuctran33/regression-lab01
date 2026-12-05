@@ -231,17 +231,23 @@ def benchmark_plot(data, names, n):
     containing = sum(c["ci_low_g"] <= 0 <= c["ci_high_g"] for _, c in contrasts)
     alt = f"Benchmark trên {n} cá thể. {containing}/{len(contrasts)} khoảng bootstrap ghép cặp 95% của ΔMAE chứa 0."
     details = table(headers, rows, summary="Chỉ số test và MAE trung bình các fold")
+    temporal = data["temporal_validation"]
+    temporal_table = table(
+        ["Mô hình", *(f'{period["year"]} · n={len(period["row_ids"]["test"])}' for period in temporal)],
+        [[name, *(number(period["benchmark"][name]["MAE (g)"]) for period in temporal)] for name in names],
+        summary="MAE (g) khi chỉ huấn luyện từ các năm trước",
+    )
     paired = [[name, *[number(c[k], 2) for k in ("delta_g", "ci_low_g", "ci_high_g")]] for name, c in contrasts]
     marks = [Mark(c["delta_g"], i, f"{n} so với OLS", f"ΔMAE {number(c['delta_g'],2)} g · CI 95% [{number(c['ci_low_g'],2)}; {number(c['ci_high_g'],2)}] g")
              for i, (n, c) in enumerate(contrasts)]
     takeaway = ("Chưa thấy mô hình nào giảm MAE rõ rệt so với OLS." if contrasts and containing == len(contrasts) else alt)
     return finish(fig, marks, categorical_y=True, takeaway=takeaway), alt, (alt + " Δ âm là giảm MAE. "
-        "CV cố định dùng cấu hình đã chọn trên toàn tập train. Với mô hình có bước chọn cấu hình, "
-        "Nested CV chọn lại theo fold ngoài với năm đầu vào đã chốt trên train." + details +
+        "CV cố định dùng cấu hình đã chọn trên toàn tập train. CV lồng nhau chọn lại bộ biến và cấu hình bên trong "
+        "mỗi tập huấn luyện ngoài. Đánh giá theo năm dùng dữ liệu Palmer hồi cứu." + details + temporal_table +
         table(["So với OLS", "ΔMAE (g)", "CI dưới (g)", "CI trên (g)"], paired))
 
 
-def method_plot(scores, name, level, n_train, n_test):
+def method_plot(scores, name, level, n_train, n_test, *, feature_labels=()):
     fig, ax = canvas()
     scores = np.sort(scores)
     n = len(scores)
@@ -255,7 +261,7 @@ def method_plot(scores, name, level, n_train, n_test):
     legend(ax)
     alt = f"{name} · mục tiêu {level:.0%}, hạng {k}/{n}, bán kính {number(q)} g."
     steps = [
-        (f"Học trên {n_train-n} cá thể", f"Tách {n_train} mẫu train trước khi chọn cấu hình và fit."),
+        (f"Học trên {n_train-n} cá thể", f"Tách {n_train} mẫu train trước khi chọn biến, cấu hình và fit."),
         (f"Dự đoán {n} mẫu hiệu chỉnh", "Dùng chính predictor đã fit, giữ riêng nhãn hiệu chỉnh."),
         ("Đo độ lệch", "Lấy trị tuyệt đối của thực tế trừ dự đoán."),
         ("Xếp hạng", f"Sắp {n} sai số từ nhỏ đến lớn."),
@@ -264,9 +270,12 @@ def method_plot(scores, name, level, n_train, n_test):
         (f"Đối chiếu {n_test} mẫu test", "Đếm số khối lượng thực tế nằm giữa hai cận, kể cả bằng cận."),
     ]
     flow = '<ol class="pg-method">' + ''.join(f"<li><strong>{title}</strong> {text}</li>" for title,text in steps) + "</ol>"
+    fields = "Bộ biến chọn: " + ", ".join(feature_labels) + ". " if feature_labels else ""
     marks = [Mark(i, v, f"{name} · hạng {i}/{n}", f"Sai số hiệu chỉnh {number(v)} g" + (" · Bán kính đã chọn" if i == k else ""))
              for i, v in enumerate(scores, 1)]
-    return finish(fig, marks, selected=min(k,n)-1), alt, (alt + "<details><summary>Bảy bước, công thức chọn hạng và giả định</summary>" + flow +
-        "Bao phủ biên đòi hỏi tính trao đổi và quy trình dự đoán độc lập với nhãn hiệu chỉnh. Tỷ lệ có thể khác theo loài. "
-        "Nhóm đã xem dữ liệu train khi chọn đầu vào và đã dùng tập test trong các đợt đánh giá trước. "
-        "Đổi predictor cần hiệu chỉnh lại khoảng.</details>" + table(["Hạng", "|Phần dư| (g)"], [(i, number(v)) for i,v in enumerate(scores,1)]))
+    caption = (alt + "<details><summary>Bảy bước, công thức chọn hạng và giả định</summary>" + flow
+               + "Bao phủ biên đòi hỏi tính trao đổi và quy trình dự đoán độc lập với nhãn hiệu chỉnh. Tỷ lệ có thể khác theo loài. "
+               + fields + "Kết quả bao phủ dùng lại các ID test đã được nhóm xem trong quá trình phát triển. "
+               "Đổi predictor cần hiệu chỉnh lại khoảng.</details>"
+               + table(["Hạng", "|Phần dư| (g)"], [(i, number(v)) for i, v in enumerate(scores, 1)]))
+    return finish(fig, marks, selected=min(k, n) - 1), alt, caption

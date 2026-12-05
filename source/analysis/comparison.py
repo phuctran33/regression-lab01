@@ -12,7 +12,7 @@ from sklearn.dummy import DummyRegressor
 
 from ..evaluation import paired_mae_bootstrap, test_predictions
 from ..modeling import FEATURES, ROOT, TARGET, cv_splitter, fit_fixed, load_penguins, regression_metrics, split_penguins
-from ..training import fit_models, fitting_procedure, selected_parameters
+from ..training import fit_models, select_features, selected_parameters
 from .uncertainty import LEVELS, fit_calibrated, interval_summary, proper_calibration_split
 
 ARTIFACT = ROOT / "report/comparison.json"
@@ -53,9 +53,39 @@ def conformal_test(calibrated, test):
     return rows
 
 
+def temporal_validation(penguins):
+    """Check prediction and intervals for later years using only earlier years to fit."""
+    labeled = penguins.dropna(subset=[TARGET])
+    periods = []
+    for year in sorted(labeled["year"].unique())[1:]:
+        train = labeled.loc[labeled["year"] < year]
+        test = labeled.loc[labeled["year"] == year]
+        selection = select_features(train)
+        full = fit_models(train, features=selection.features)
+        prediction = test_predictions(full, test)
+        proper, calibration = proper_calibration_split(train)
+        calibrated = fit_calibrated(proper, calibration)
+        periods.append({
+            "year": int(year),
+            "row_ids": {"train": train.index.tolist(), "test": test.index.tolist(),
+                        "proper_train": proper.index.tolist(), "calibration": calibration.index.tolist()},
+            "feature_selection": {"benchmark": selection.evidence(),
+                                  "conformal": calibrated["OLS"].selection.evidence()},
+            "parameters": {
+                "benchmark": {name: selected_parameter(model) for name, model in full.items()},
+                "conformal": {name: selected_parameter(model.predictor) for name, model in calibrated.items()},
+            },
+            "median_baseline": regression_metrics(test[TARGET], np.full(len(test), train[TARGET].median())),
+            "benchmark": {name: regression_metrics(test[TARGET], values) for name, values in prediction.items()},
+            "conformal_intervals": [r for r in conformal_test(calibrated, test) if r["group"] == "all"],
+        })
+    return periods
+
+
 def benchmark():
     fingerprint = experiment_fingerprint()
-    train, test = split_penguins(load_penguins())
+    penguins = load_penguins()
+    train, test = split_penguins(penguins)
     if not (train.index.is_unique and test.index.is_unique and train.index.intersection(test.index).empty):
         raise ValueError("Train and test row IDs must be unique and disjoint.")
     full = fit_models(train)
@@ -73,12 +103,16 @@ def benchmark():
     rows = []
     fold_ids = []
     m3_folds = []
+    feature_folds = []
     for fold, (fit_pos, val_pos) in enumerate(cv_splitter().split(train), 1):
         fit, val = train.iloc[fit_pos], train.iloc[val_pos]
         fold_ids.append(val.index.tolist())
+        selection = select_features(fit)
+        feature_folds.append({"fold": fold, **selection.evidence()})
+        nested_models = fit_models(fit, features=selection.features)
         for name, estimator in full.items():
             fixed = fit_fixed(getattr(estimator, "best_estimator_", estimator), fit[FEATURES], fit[TARGET])
-            nested = fixed if name == "OLS" else fitting_procedure(name).fit(fit[FEATURES], fit[TARGET])
+            nested = nested_models[name]
             if name == "M3":
                 regression = fixed.named_steps["regression"]
                 m3_folds.append({"fold": fold, "fixed_iterations": regression.n_iter_,
@@ -102,6 +136,8 @@ def benchmark():
         "test_predictions": predictions.rename_axis("row_id").reset_index().to_dict("records"),
         "cv_folds": rows, "conformal_metrics": conformal_metrics,
         "conformal_intervals": conformal_test(calibrated, test),
+        "feature_selection": {"nested": feature_folds, "conformal": calibrated["OLS"].selection.evidence()},
+        "temporal_validation": temporal_validation(penguins),
         "m3_convergence": {"benchmark": full["M3"].candidates_, "outer_folds": m3_folds,
                            "proper_train": calibrated["M3"].predictor.candidates_},
     }

@@ -172,11 +172,13 @@ function method(data, {model, level}) {
   const summary = stats.levels[level], radius = data.radii[model][level];
   const n = rows.length, train = data.training.full.length, proper = data.training.conformal.length;
   const test = data.test.length, rank = summary.rank, total = train + test;
+  const fields = data.evidence.calibratedFeatures.map(key => html(data.evidence.labels[key])).join(", ");
   const split = `<div class="pg-split" style="--train:${100 * train / total}%;--proper:${100 * proper / total}%;--calib:${100 * n / total}%">
       <h4>${total} cá thể có nhãn</h4><div class="pg-allocation-key"><span>${train} train</span><span>${test} test giữ riêng</span></div>
       <ol class="pg-stages"><li><strong>${proper}</strong> huấn luyện</li><li><strong>${n}</strong> hiệu chỉnh</li>
       <li><strong>${test}</strong> kiểm tra</li></ol></div>
-    <ol class="pg-calibrate"><li>Fit ${model} trên ${proper} cá thể.</li><li>Tính ${n} sai số tuyệt đối trên tập hiệu chỉnh.</li>
+    <ol class="pg-calibrate"><li>Chọn biến, cấu hình và fit ${model} trên ${proper} cá thể.</li>
+    <li>Tính ${n} sai số tuyệt đối trên tập hiệu chỉnh.</li>
     <li>Lấy sai số hạng ${rank} làm bán kính <b>${gram(radius)}</b>.</li><li>Lập khoảng dự đoán điểm ± ${gram(radius)}.</li>
     <li>Đếm được <b>${test - summary.outside}/${test}</b> cá thể test nằm trong khoảng.</li></ol>`;
   return {...chart({
@@ -189,7 +191,8 @@ function method(data, {model, level}) {
   }, `${model} · mục tiêu ${percent(level)}, hạng ${rank}/${n}, bán kính ${gram(radius)}.`,
   `Bán kính lấy ở hạng làm tròn lên của (${n} + 1) × mức mục tiêu. ` +
     "Bao phủ biên đòi hỏi tính trao đổi và quy trình dự đoán độc lập với nhãn hiệu chỉnh. Tỷ lệ có thể khác theo loài. " +
-    "Nhóm đã xem dữ liệu train khi chọn đầu vào và đã dùng tập test trong các đợt đánh giá trước. Đổi predictor cần hiệu chỉnh lại khoảng." +
+    "Kết quả bao phủ dùng lại các ID test đã được nhóm xem trong quá trình phát triển. Đổi predictor cần hiệu chỉnh lại khoảng. " +
+    "Bộ biến chọn: " + fields + "." +
     table(["Hạng", "ID", "|Phần dư| (g)"], rows.map(([id, score], i) => [i + 1, id, number(score)])), rank - 1), split};
 }
 
@@ -231,10 +234,15 @@ function compareModels(data, state) {
     return [name, number(stats["MAE (g)"]), number(stats["MSE (g²)"]), number(stats["RMSE (g)"]),
       number(stats["R²"], 3), number(cv.fixed), number(cv.nested)];
   });
+  const periods = data.evidence.benchmark.temporal;
+  const temporal = table(["Mô hình", ...periods.map(period => `${period.year} · n=${period.n}`)],
+    data.names.map(name => [name, ...periods.map(period => number(period.mae[name]))]),
+    "MAE (g) khi chỉ huấn luyện từ các năm trước");
   graph.xDomain = [Math.min(0, ...rows.map(row => row.low)) - range * 4, Math.max(0, ...rows.map(row => row.high)) + range * 4];
   return chart(graph, `Benchmark trên ${data.test.length} cá thể. ${containing}/${rows.length} khoảng bootstrap ghép cặp 95% của ΔMAE chứa 0.`,
-    "Δ âm là giảm MAE. CV cố định dùng cấu hình đã chọn trên toàn tập train. Nested CV chọn lại theo fold ngoài với năm đầu vào đã chốt trên train." +
+    "Δ âm là giảm MAE. CV cố định dùng cấu hình đã chọn trên toàn tập train. CV lồng nhau chọn lại bộ biến và cấu hình bên trong mỗi tập huấn luyện ngoài. Đánh giá theo năm dùng dữ liệu Palmer hồi cứu." +
     table(["Mô hình", "MAE (g)", "MSE (g²)", "RMSE (g)", "R²", "CV cố định MAE (g)", "Nested CV MAE (g)"], metrics, "Chỉ số test và MAE trung bình các fold") +
+    temporal +
     table(["So với OLS", "ΔMAE (g)", "CI dưới (g)", "CI trên (g)"],
       rows.map(r => [r.name, number(r.point, 2), number(r.low, 2), number(r.high, 2)])));
 }

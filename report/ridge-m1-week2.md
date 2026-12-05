@@ -2,7 +2,7 @@
 
 **Phụ trách** Tiết Trọng Khiêm (TV1, 24127058)
 
-M1 kiểm tra hai câu hỏi. Phạt L2 làm hệ số ổn định hơn bao nhiêu khi các đầu vào có tương quan? Sai số dự đoán có giảm so với OLS trên cùng 69 mẫu test không? Cả hai mô hình dùng chung năm đầu vào và cùng tiền xử lý. [Dữ liệu và cách chia tập](integration.md#31-bài-toán-và-dữ-liệu)
+M1 kiểm tra hai câu hỏi. Phạt L2 làm hệ số ổn định hơn bao nhiêu khi các đầu vào có tương quan? Sai số dự đoán có giảm so với OLS trên cùng 69 mẫu test không? Cả hai mô hình dùng chung năm đầu vào và cùng tiền xử lý. [Dữ liệu và cách chia tập](integration.md#du-lieu)
 
 ## Chọn alpha trên train
 

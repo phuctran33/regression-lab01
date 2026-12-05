@@ -118,8 +118,11 @@ ESTIMATOR = AdditiveSmoothingSpline(
 )
 
 
-def build_model():
-    return make_pipeline(ESTIMATOR)
+def build_model(*, features=None):
+    features = FEATURES if features is None else features
+    pipeline = make_pipeline(ESTIMATOR, features=features)
+    smooth_count = sum(feature in features for feature in NUMERIC)
+    return pipeline.set_params(regression__smooth_indices=tuple(range(smooth_count)))
 
 
 class SmoothingSplineSearch(RegressorMixin, BaseEstimator):
