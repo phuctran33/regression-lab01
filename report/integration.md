@@ -11,6 +11,8 @@ date: "Tháng 11–12 năm 2026"
 lang: vi-VN
 ---
 
+> Tài liệu đối chiếu chi tiết của nhánh nghiệm thu. Bản nộp hiện hành được biên dịch từ [mã nguồn LaTeX HCMUS](latex/main.tex). [Mở PDF](integration.pdf)
+
 # Tóm tắt {.unnumbered .unlisted}
 
 Nhóm dự đoán khối lượng một cá thể chim cánh cụt từ ba số đo hình thái, loài và giới tính trên bộ Palmer Penguins. Sau khi loại hai hàng thiếu nhãn, 342 quan sát được chia thành 273 mẫu huấn luyện và 69 mẫu kiểm tra. Năm mô hình gồm bình phương tối thiểu thông thường (OLS), Ridge, cơ sở B-spline bậc ba, spline bậc ba tự nhiên làm mượt cộng tính và Huber. Nhóm so sánh chúng bằng bootstrap theo cặp trên cùng tập kiểm tra, kiểm định chéo có chọn biến lồng nhau và dự đoán năm sau từ các năm trước.

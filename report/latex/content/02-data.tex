@@ -1,0 +1,69 @@
+\clearpage
+\section{Khảo sát và phân tích dữ liệu}
+\label{sec:data}
+
+\subsection{Nguồn, thuộc tính và dữ liệu thiếu}
+Bộ Palmer Penguins chứa 344 hàng và 8 thuộc tính, thu thập tại Biscoe, Dream và Torgersen (2007--2009) bởi K. B. Gorman và chương trình Palmer Station LTER. Gói \textit{palmerpenguins} cung cấp CSV giản lược theo CC0~\cite{palmerpenguins,gorman2014}. Bảng~\ref{tab:variables} thống kê giá trị thiếu. ID 3 và 271 (đếm từ 0 sau tiêu đề) thiếu nhãn và ba số đo.
+
+\begin{table}[H]
+  \centering
+  \caption[Từ điển dữ liệu và số giá trị thiếu]{Từ điển dữ liệu và số giá trị thiếu. Train và test được chia từ 342 hàng có nhãn.}
+  \label{tab:variables}
+  \begin{tabularx}{\linewidth}{@{}lYrrr@{}}
+    \toprule
+    \textbf{Cột CSV} & \textbf{Ý nghĩa} & \textbf{Gốc (344)} & \textbf{Train (273)} & \textbf{Test (69)} \\
+    \midrule
+    \texttt{species} & Loài, danh mục & 0 & 0 & 0 \\
+    \texttt{island} & Đảo lấy mẫu, danh mục & 0 & 0 & 0 \\
+    \texttt{flipper\_length\_mm} & Chiều dài cánh bơi (mm) & 2 & 0 & 0 \\
+    \texttt{bill\_length\_mm} & Chiều dài mỏ (mm) & 2 & 0 & 0 \\
+    \texttt{bill\_depth\_mm} & Độ sâu mỏ (mm) & 2 & 0 & 0 \\
+    \texttt{sex} & Giới tính, danh mục & 11 & 5 & 4 \\
+    \texttt{year} & Năm thu thập, số nguyên & 0 & 0 & 0 \\
+    \texttt{body\_mass\_g} & Khối lượng cơ thể (g), biến đích & 2 & 0 & 0 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Phân phối khối lượng và khác biệt theo nhóm}
+Trên 273 hàng train, khối lượng có trung bình 4\,207,88\,g, SD 814,24\,g, trung vị 4\,000\,g và IQR 1\,300\,g. Trung vị cánh bơi, dài mỏ và sâu mỏ là 197,0, 44,5 và 17,3\,mm. Trung vị Gentoo là 5\,050\,g, còn Adelie và Chinstrap cùng ở 3\,700\,g. Hình~\ref{fig:mass} cho thấy khối lượng đực thường cao hơn cái trong từng loài.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\linewidth]{eda-mass.pdf}
+  \caption[Phân phối khối lượng trên train]{Phân phối khối lượng theo loài (trái) và theo loài $\times$ giới tính đã ghi nhận (phải).}
+  \label{fig:mass}
+\end{figure}
+
+\clearpage
+Welch ANOVA theo loài cho $F(2;155{,}73)=274{,}07$, $p=9{,}74\times10^{-52}$. Sau hiệu chỉnh Holm, Gentoo nặng hơn Adelie trung bình khoảng 1\,405\,g trong mẫu. Chênh lệch Chinstrap trừ Adelie là 18,67\,g (CI 95\% từ $-111{,}64$ đến $148{,}98$\,g). Chênh lệch đực trừ cái từ 416,9 đến 811,6\,g. Wald HC3 cho tương tác loài $\times$ giới tính có $p=0{,}0016$ trên 268 ca có giới tính~\cite{statsmodels,repo}.
+
+\subsection{Số đo hình thái và đảo dấu tương quan}
+Bảng~\ref{tab:pearson} và Hình~\ref{fig:measurements} cho thấy cánh bơi có tương quan gộp cao nhất. Độ sâu mỏ đổi dấu khi tách loài, với Pearson và Spearman cùng hướng.
+
+\begin{table}[H]
+  \centering
+  \caption[Tương quan số đo với khối lượng]{Tương quan Pearson với khối lượng trên train, làm tròn hai chữ số.}
+  \label{tab:pearson}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    \textbf{Nhóm} & $n$ & \textbf{Cánh bơi} & \textbf{Dài mỏ} & \textbf{Sâu mỏ} \\
+    \midrule
+    Gộp       & 273 & 0,87 & 0,58 & $-0{,}47$ \\
+    Adelie    & 116 & 0,42 & 0,52 & 0,59 \\
+    Chinstrap &  57 & 0,63 & 0,50 & 0,60 \\
+    Gentoo    & 100 & 0,69 & 0,66 & 0,71 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.93\linewidth]{eda-measurements.pdf}
+  \caption[Số đo hình thái và xu hướng trong loài]{Ba số đo và khối lượng trên train. Nét liền là LOWESS trong từng loài, nét đứt ở ô độ sâu mỏ là hồi quy tuyến tính gộp.}
+  \label{fig:measurements}
+\end{figure}
+
+Trong 268 ca đủ thông tin, Gentoo có mỏ nông hơn và khối lượng lớn hơn trung bình, tạo đảo dấu Simpson khi gộp loài. Độ dốc độ sâu mỏ từ $-197{,}52$\,g/mm khi gộp thành $+253{,}44$\,g/mm khi điều chỉnh theo loài. Tương tác độ sâu $\times$ loài cho $p=0{,}0030$ (Wald HC3). Tách riêng theo giới tính vẫn cho tương quan âm.
+
+Bootstrap Pearson (2\,000 lượt) cho CI 95\% của độ sâu mỏ gộp từ $-0{,}54$ đến $-0{,}41$. Nhóm chạy thêm 9\,999 lượt hoán vị hai phía. Quy tắc $1{,}5\times\mathrm{IQR}$ gắn cờ ID 313 (4\,800\,g) trong Chinstrap, và lượt fit chính giữ lại ca này~\cite{scipy,repo}.

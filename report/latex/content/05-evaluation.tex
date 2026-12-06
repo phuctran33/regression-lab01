@@ -1,0 +1,23 @@
+\clearpage
+\section{Thiết kế thực nghiệm và đánh giá}
+\label{sec:protocol}
+\subsection{Quy trình huấn luyện và chấm}
+\textbf{Benchmark.} Năm mô hình dùng cùng 273 mẫu train, năm biến đầu vào và 69 ID test. M1--M4 chọn cấu hình theo MAE trung bình của CV 5 fold rồi fit lại trên toàn train. Hai mốc hằng dùng trung bình hoặc trung vị nhãn train.
+
+\textbf{CV cố định và CV lồng nhau.} Các lượt chia 5 fold đều xáo trộn với seed 42. CV cố định giữ cấu hình đã chọn trên toàn train, nên kết quả có thể lạc quan. Với CV lồng nhau, OLS chấm trong phần fit của mỗi fold ngoài để chọn chung một trong bảy bộ biến (đầy đủ, bỏ từng biến, chỉ ba số đo). M1--M4 chọn lại siêu tham số trong phần fit đó. Fold ngoài giữ riêng để chấm cả quy trình~\cite{nestedcv,repo}.
+
+\textbf{Split conformal.} Từ train, chia tiếp với seed 42 thành 218 mẫu dùng để chọn biến, cấu hình và fit, cùng 55 mẫu dùng để hiệu chỉnh bán kính từ phần dư tuyệt đối. Đánh giá điểm và khoảng ở 90\% và 95\% trên cùng 69 ID test, dùng predictor của chế độ khoảng~\cite{conformal,repo}.
+
+\textbf{Chia theo năm.} Fit trên 109 ca năm 2007 để chấm 114 ca năm 2008. Tiếp theo, fit trên 223 ca năm 2007--2008 để chấm 119 ca năm 2009. Mỗi lượt chọn biến, cấu hình và tách hiệu chỉnh từ các năm trước.
+
+\subsection{Chỉ số và đối chiếu theo cặp}
+Trên $m$ ca giữ lại, đặt $e_i=y_i-\hat y_i$, và $\bar y$ là trung bình nhãn của tập chấm:
+\[
+ \mathrm{MAE}=\frac{1}{m}\sum_i|e_i|,\quad
+ \mathrm{MSE}=\frac{1}{m}\sum_i e_i^2,\quad
+ \mathrm{RMSE}=\sqrt{\mathrm{MSE}},\quad
+ R^2=1-\frac{\sum_i e_i^2}{\sum_i(y_i-\bar y)^2}.
+\]
+MAE đo sai số tuyệt đối trung bình theo g. RMSE cũng tính bằng g và nhạy hơn với sai số lớn. MSE dùng g$^2$. $R^2$ đối chiếu sai số bình phương với dự đoán bằng trung bình nhãn tập chấm. CV lấy trung bình không trọng số và SD mẫu giữa các fold.
+
+Nhóm lấy lại 69 ID có hoàn lại 2\,000 lần (seed 42), giữ hai dự đoán đi cùng ID. CI 95\% dùng phân vị 2,5\% và 97,5\% của $\mathrm{MAE}(\text{biến thể})-\mathrm{MAE}(\mathrm{OLS})$. Cách này lượng hóa biến thiên test với predictor đã fit cố định~\cite{scipy,repo}.

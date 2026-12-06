@@ -1,0 +1,90 @@
+% Adapted for Lab 01 on 2026-12-06 from Hoang-Quan Tran's HCMUS-report-template (GPL-3.0).
+% Provenance and build instructions are in README.md.
+\documentclass[12pt,letterpaper]{article}
+\usepackage{cmap}
+\usepackage{hcmus-report-template}
+\usepackage{array,booktabs,tabularx}
+\usepackage{caption}
+\usepackage{etoolbox}
+\usepackage[protrusion=false]{microtype}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+\renewcommand{\baselinestretch}{1.5}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\graphicspath{{../figures/final/}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\AtBeginEnvironment{table}{\centering\small\setstretch{1.16}}
+\captionsetup{font={small,stretch=1.15},labelfont=bf}
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
+\setlength{\intextsep}{11pt plus 2pt minus 2pt}
+
+\newcommand{\coursename}{Học máy (Machine Learning)}
+\newcommand{\reporttitle}{Báo cáo Lab 01}
+\newcommand{\reportname}{Dự đoán khối lượng cơ thể chim cánh cụt}
+\newcommand{\studentname}{%
+  Tiết Trọng Khiêm (24127058)\\
+  Nguyễn Khang Hy\\
+  Nguyễn Đức Hưng (24127174)\\
+  Trần Thiên Phúc (24127506)}
+\newcommand{\teachername}{}
+\newcommand{\groupid}{}
+
+\lhead{\reporttitle{} -- Hồi quy tuyến tính}
+\rhead{Trường Đại học Khoa học Tự nhiên - ĐHQG-HCM\\\coursename}
+\lfoot{\LaTeX\ by \href{https://github.com/trhgquan}{Quan, Tran Hoang}}
+\hypersetup{
+  pdftitle={Lab 01 - Dự đoán khối lượng cơ thể chim cánh cụt},
+  pdfauthor={Tiết Trọng Khiêm, Nguyễn Khang Hy, Nguyễn Đức Hưng, Trần Thiên Phúc},
+  pdfsubject={Hồi quy tuyến tính trên dữ liệu Palmer Penguins},
+  pdfkeywords={Palmer Penguins, comparison SHA-256 2789a3b02736bb5062db1fcf535e4e51e1f7b73a1554f1f2a064598ed98b037d},
+  pdflang={vi-VN},
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+
+\begin{document}
+\pagenumbering{gobble}
+\hypersetup{pageanchor=false}
+\input{content/title}
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+
+\begingroup
+\small
+\setstretch{1.08}
+\setlength{\parskip}{0pt}
+\tableofcontents
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{Danh sách bảng}
+\listoftables
+\phantomsection
+\addcontentsline{toc}{section}{\listfigurename}
+\listoffigures
+\clearpage
+\endgroup
+
+\pagenumbering{arabic}
+\input{content/01-introduction}
+\input{content/02-data}
+\input{content/03-preprocessing}
+\input{content/04-models}
+\input{content/05-evaluation}
+\input{content/06-results}
+\input{content/07-application}
+\input{content/08-conclusion}
+
+\renewcommand{\refname}{Tài liệu tham khảo}
+\phantomsection
+\addcontentsline{toc}{section}{Tài liệu tham khảo}
+\bibliographystyle{unsrt}
+\begingroup
+\setstretch{1.17}
+\bibliography{ref/references}
+\endgroup
+\end{document}

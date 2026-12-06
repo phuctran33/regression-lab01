@@ -1,0 +1,53 @@
+\clearpage
+\section{Ứng dụng dự đoán}
+\label{sec:app}
+\subsection{Tích hợp mô hình và giao diện}
+Ứng dụng cho thử số đo, mô hình và đọc dự đoán cá thể. Widget Jupyter và Voilà gọi pipeline Python đã fit. Bản Vercel xuất 10 predictor (năm mô hình ở hai chế độ) thành \texttt{models.json} với phép biến đổi, hệ số, đa thức spline và tham số khoảng. JavaScript dùng tệp này để dự đoán tại trình duyệt và dùng \texttt{evidence.json} cho biểu đồ. Manifest bản \texttt{bf95216} ghi cùng SHA-256 của kết quả thực nghiệm~\cite{repo,webapp}.
+
+\textbf{Đầu vào.} Chọn loài, giới tính và nhập ba số đo (mm) hoặc nạp cá thể mẫu. Ô nhập nhận dấu phẩy hoặc dấu chấm thập phân, kiểm tra bước đo và giới hạn toàn train. Giá trị vượt miền quan sát của loài trong phần fit có cảnh báo riêng. Khi sửa đầu vào, bấm \textbf{Dự đoán} để cập nhật kết quả và CSV.
+
+\textbf{Đầu ra.} \textbf{Benchmark} dùng 273 mẫu, hiện dự đoán theo gam và MAE test. Riêng OLS có CI kỳ vọng và PI cổ điển 95\%. \textbf{Khoảng cá thể} dùng predictor fit trên 218 mẫu và hiệu chỉnh trên 55 mẫu, hiện cận 90\% hoặc 95\% và tỷ lệ bao phủ test. Hình~\ref{fig:app-predict} ghi lại một lần dự đoán trên web~\cite{webapp}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.73\linewidth]{web-prediction.png}
+  \caption[Giao diện nhập số đo và dự đoán]{Ứng dụng trên Chromium với OLS, Adelie cái và Khoảng cá thể 95\%~\cite{webapp}.}
+  \label{fig:app-predict}
+\end{figure}
+
+\clearpage
+\subsection{Ví dụ và kiểm chứng dự đoán}
+Bảng~\ref{tab:app-example} giữ nguyên Adelie cái với mỏ dài 38,5\,mm và sâu 17,9\,mm. Tăng cánh bơi 10\,mm làm dự đoán OLS tăng 125,4\,g. Đổi sang M2 ở cánh bơi 200\,mm thay đổi cả điểm và cận. Hình~\ref{fig:app-trend} minh họa đường xu hướng và cách kiểm tra một cá thể test.
+
+\begin{table}[H]
+  \centering
+  \caption[Ba lượt thử trên ứng dụng]{Ba lượt ở chế độ Khoảng cá thể 95\%, giữ nguyên loài, giới tính và hai số đo mỏ.}
+  \label{tab:app-example}
+  \begin{tabular}{@{}lrrc@{}}
+    \toprule
+    \textbf{Mô hình} & \textbf{Cánh bơi (mm)} & \textbf{Dự đoán (g)} & \textbf{Khoảng (g)} \\
+    \midrule
+    OLS & 190 & 3\,455,1 & [2\,818,8 đến 4\,091,3] \\
+    OLS & 200 & 3\,580,5 & [2\,944,2 đến 4\,216,8] \\
+    M2  & 200 & 3\,577,4 & [2\,897,3 đến 4\,257,4] \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[c]{0.55\linewidth}
+    \includegraphics[width=\linewidth]{web-trend.png}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.40\linewidth}
+    \includegraphics[width=\linewidth]{web-coverage.png}
+  \end{minipage}
+  \caption[Xu hướng và kiểm chứng khoảng trên web]{Các đồ thị M2 trên bản web. Bên trái là xu hướng khi thay chiều dài cánh bơi, dải nền biểu thị miền đo của Adelie. Bên phải, ID 119 nằm dưới cận dự đoán ở mức 90\%~\cite{webapp}.}
+  \label{fig:app-trend}
+\end{figure}
+
+\textbf{Dự đoán cá thể} thay một biến trong đồ thị xu hướng và giữ bốn biến còn lại cố định. Các đồ thị khác cho xem phần dư, sai số theo loài và thực tế so với dự đoán. \textbf{So sánh mô hình} đặt năm khoảng trên cùng trục gam và cho xem chỉ số test, CV, bootstrap theo cặp và đánh giá theo năm khi dùng Benchmark.
+
+\textbf{Kiểm chứng khoảng} cho chọn ID để đọc giá trị thật, dự đoán và các cận, kèm độ rộng và độ bao phủ theo loài. Với M2, tăng mức mục tiêu từ 90\% lên 95\% làm số ca trong khoảng tăng từ 62 lên 68 trên cùng 69 ca test. Ở 90\%, ID 119 nặng 3\,325,0\,g, thấp hơn cận dưới 3\,445,3\,g.
+
+\textbf{Phương pháp} hiển thị quy trình chọn, fit, hiệu chỉnh và hạng phần dư xác định bán kính. Tệp \textbf{Tải CSV} lưu đầu vào, mô hình, chế độ, điểm, cận, MAE, RMSE, $R^2$ và cảnh báo của lượt dự đoán.

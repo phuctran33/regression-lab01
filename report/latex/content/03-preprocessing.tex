@@ -1,0 +1,36 @@
+\clearpage
+\section{Tiền xử lý và lựa chọn đầu vào}
+\label{sec:preprocess}
+\subsection{Pipeline dùng chung}
+Sau khi loại hai hàng thiếu nhãn, nhóm chia ngẫu nhiên 342 hàng (tỷ lệ 80/20, seed 42, không phân tầng) thành 273 train và 69 test, giữ ID gốc.
+
+\textbf{Số đo.} Điền trung vị. OLS, M1, M3 và M4 chuẩn hóa theo $z_j=(x_j-\bar{x}_j)/s_j$ với SD quần thể của phần fit. M2 thay chuẩn hóa bằng cơ sở B-spline. Các ca có nhãn đều đủ ba số đo, nên điền khuyết số chủ yếu phục vụ khả năng xử lý đầu vào mới.
+
+\textbf{Danh mục.} Điền mode, mã hóa one-hot và bỏ mức đầu. Mode giới tính trên train là cái. Mức tham chiếu là Adelie và cái, tạo ba chỉ báo Chinstrap, Gentoo và đực. Mức chưa gặp nhận khối 0 như mức tham chiếu. Giao diện cho chọn các mức đã biết~\cite{sklearn}.
+
+Các phép biến đổi được fit lại cùng mô hình trong mỗi fold. Kiểm tra M2 xác nhận các mốc biên và giá trị điền lấy từ phần fit, dù validation có giá trị ngoài miền. Khi dự đoán, Python và web dùng cùng tham số tiền xử lý đã học~\cite{repo}.
+
+\subsection{Lý do giữ năm biến}
+Bảng~\ref{tab:ablation} dùng OLS trên năm fold chung. Bỏ loài và giới tính làm MAE tăng 58,44 và 26,34\,g. Bỏ từng số đo hoặc thêm đảo, năm cũng làm MAE tăng. Nhóm giữ bộ năm biến cho benchmark và chạy lại bộ chọn trong các lượt đánh giá ở Mục~\ref{sec:protocol}.
+
+\begin{table}[H]
+  \centering
+  \caption[Lựa chọn đặc trưng bằng ablation]{Ablation trên train bằng OLS. MAE là trung bình $\pm$ độ lệch chuẩn mẫu giữa 5 fold, theo g.}
+  \label{tab:ablation}
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    \textbf{Tập đặc trưng} & \textbf{MAE} & $\boldsymbol{\Delta}$\textbf{MAE} \\
+    \midrule
+    Ba số đo, loài, giới tính & $225{,}59 \pm 17{,}19$ & 0,00 \\
+    Chỉ ba số đo              & $321{,}81 \pm 11{,}30$ & 96,22 \\
+    Bỏ chiều dài cánh bơi     & $233{,}90 \pm 20{,}70$ & 8,32 \\
+    Bỏ chiều dài mỏ           & $228{,}17 \pm 16{,}11$ & 2,58 \\
+    Bỏ độ sâu mỏ              & $233{,}39 \pm 12{,}76$ & 7,81 \\
+    Bỏ loài                  & $284{,}03 \pm 8{,}51$ & 58,44 \\
+    Bỏ giới tính             & $251{,}93 \pm 15{,}97$ & 26,34 \\
+    Thêm đảo                 & $227{,}47 \pm 16{,}45$ & 1,88 \\
+    Thêm năm                 & $227{,}44 \pm 11{,}82$ & 1,86 \\
+    Thêm đảo và năm          & $229{,}64 \pm 11{,}18$ & 4,05 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

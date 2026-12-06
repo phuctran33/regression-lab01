@@ -1,7 +1,6 @@
-"""Regenerate the report tables and plots, or compile the checked-in Markdown."""
+"""Build the HCMUS LaTeX report and optionally refresh its evaluation figures."""
 
 import argparse
-from hashlib import sha256
 import json
 import os
 import re
@@ -10,11 +9,10 @@ import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from source.modeling import ROOT
-
-
-REPORT = ROOT / "report"
+REPORT = Path(__file__).resolve().parent
 SOURCE = REPORT / "integration.md"
+LATEX = REPORT / "latex"
+PDF = REPORT / "integration.pdf"
 FIGURES = REPORT / "figures" / "final"
 MODELS = ("OLS", "M1", "M2", "M3", "M4")
 MEASURES = ("Cánh bơi", "Dài mỏ", "Sâu mỏ")
@@ -443,61 +441,40 @@ def refresh(comparison, m2_directory):
     SOURCE.write_text(updated, encoding="utf-8")
 
 
-def compile_pdf(comparison):
-    pandoc = shutil.which("pandoc")
-    if not pandoc:
-        from pypandoc import get_pandoc_path
-        pandoc = get_pandoc_path()
-    engine = shutil.which("xelatex")
-    if not engine:
-        raise RuntimeError("Install a TeX distribution with XeLaTeX and add it to PATH.")
-    env = {**os.environ, "SOURCE_DATE_EPOCH": "1796428800", "TZ": "UTC"}
-    with TemporaryDirectory(prefix="lab01-report-") as work:
+def compile_pdf():
+    latexmk = shutil.which("latexmk")
+    if not latexmk:
+        raise RuntimeError("Install TeX Live or MacTeX with latexmk and pdfLaTeX on PATH.")
+    env = {**os.environ, "SOURCE_DATE_EPOCH": "1796515200", "TZ": "UTC"}
+    with TemporaryDirectory(prefix=".lab01-tex-", dir=REPORT) as work:
         draft = Path(work)
-        tex = draft / "integration.tex"
-        markdown = SOURCE.read_text(encoding="utf-8")
-        markdown = markdown.replace("<!-- PAGE -->", r"\clearpage").replace("<!-- CONTENTS -->", r"\tableofcontents")
-        markdown = markdown.replace("# Tài liệu tham khảo {.unnumbered #tai-lieu}",
-                                    "\\phantomsection\n\n# Tài liệu tham khảo {.unnumbered #tai-lieu}"
-                                    "\n\n\\markright{Tài liệu tham khảo}")
-        markdown = re.sub(r" (?=\[\\\[\d+\\\]\]\(#ref-)", "\N{NO-BREAK SPACE}", markdown)
-        markdown = re.sub(r"(?<=[\d\]]) (?=(?:g|kg|mm)\b)", "\N{NO-BREAK SPACE}", markdown)
-        markdown = re.sub(r'<a id="((?!ref-)[\w-]+)"></a>\n\n(#{1,3} [^\n]+)', r"\2 {#\1}", markdown)
-        markdown = re.sub(r'<a id="(ref-[\w-]+)"></a>',
-                          lambda m: rf"\phantomsection\label{{{m[1]}}}", markdown)
-        markdown = re.sub(r"figures/final/[\w-]+\.png",
-                          lambda m: str(Path(m[0]).with_suffix(".pdf"))
-                          if (REPORT / m[0]).with_suffix(".pdf").is_file() else m[0], markdown)
-        comparison_hash = sha256(comparison.read_bytes()).hexdigest()
-        source_hash = sha256(SOURCE.read_bytes()).hexdigest()
-        subprocess.run([pandoc, "--from=markdown", "--to=latex", "--standalone", "--number-sections",
-                        f"--metadata=reporthash:{source_hash}", f"--metadata=comparisonhash:{comparison_hash}",
-                        "--template=layout.tex", "--output", tex],
-                       cwd=REPORT, env=env, input=markdown, text=True, check=True)
-        for _ in range(3):
-            result = subprocess.run([engine, "-halt-on-error", "-interaction=nonstopmode",
-                                     f"-output-directory={draft}", tex], cwd=REPORT, env=env,
-                                    text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-            if result.returncode:
-                raise RuntimeError(result.stdout[-12000:])
+        result = subprocess.run(
+            [latexmk, "-pdf", "-halt-on-error", "-interaction=nonstopmode", "-file-line-error",
+             f"-outdir={draft}", "-jobname=integration", "main.tex"],
+            cwd=LATEX, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        )
+        if result.returncode:
+            raise RuntimeError(result.stdout[-12000:])
         log = (draft / "integration.log").read_text(encoding="utf-8", errors="replace")
         problems = [line for line in log.splitlines() if "Overfull" in line or "Missing character" in line
-                    or "undefined" in line or "Warning: Float too large" in line]
+                    or "undefined" in line or "Warning: Float too large" in line
+                    or "destination with the same identifier" in line]
         if problems:
             raise RuntimeError("\n".join(problems))
-        shutil.copyfile(draft / "integration.pdf", REPORT / "integration.pdf")
+        (draft / "integration.pdf").replace(PDF)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--refresh", action="store_true", help="Regenerate Markdown tables and vector figures.")
+    parser.add_argument("--refresh", action="store_true",
+                        help="Regenerate vector figures and the supplemental Markdown tables.")
     parser.add_argument("--comparison", type=Path, default=REPORT / "comparison.json")
     parser.add_argument("--m2-directory", type=Path, default=REPORT / "m2_week2")
     args = parser.parse_args()
     if args.refresh:
         refresh(args.comparison, args.m2_directory)
-    compile_pdf(args.comparison)
-    print(SOURCE.with_suffix(".pdf"))
+    compile_pdf()
+    print(PDF)
 
 
 if __name__ == "__main__":

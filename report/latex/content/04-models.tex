@@ -1,0 +1,47 @@
+\clearpage
+\section{Thiết kế các mô hình hồi quy}
+\label{sec:models}
+Gọi $\mathbf{z}_i$ là vector số đo chuẩn hóa, $\mathbf{d}_i$ là vector chỉ báo và $\boldsymbol{\theta}$ gồm hệ số ngoài chặn. Cả năm mô hình giữ hiệu ứng danh mục cộng tính~\cite{islp,repo}.
+
+\subsection{OLS và bình phương tối thiểu thông thường}
+OLS tối thiểu hóa tổng bình phương phần dư $\mathrm{RSS}=\sum_i(y_i-\hat y_i)^2$ với
+\[
+ \hat y_i=\beta_0+\mathbf{z}_i^\top\boldsymbol{\beta}+
+             \mathbf{d}_i^\top\boldsymbol{\gamma}.
+\]
+Chặn là dự đoán cho Adelie cái ở ba số đo trung bình. Các hệ số cho mức đổi theo một SD hoặc so với một mức danh mục tham chiếu, khi giữ các biến khác cố định. OLS dễ diễn giải, song hệ số nhạy với đa cộng tuyến và RSS đặt trọng số lớn lên phần dư lớn~\cite{islp,sklearn}.
+
+\subsection{M1 Ridge và phạt hệ số}
+M1 giữ dạng OLS và tối thiểu hóa $\mathrm{RSS}+\alpha\|\boldsymbol{\theta}\|_2^2$, miễn phạt chặn. Ba số đo được chuẩn hóa trước khi phạt, còn chỉ báo ở thang 0/1. Phạt L2 giảm khuếch đại nhiễu theo hướng các cột gần phụ thuộc, đánh đổi phương sai lấy độ chệch~\cite{ridge,sklearn}. Lưới $\alpha$ gồm 0,01, 0,1, 1, 10 và 100. Cấu hình $\alpha=0{,}1$ có MAE CV 225,579\,g, sát mức 225,585\,g của $\alpha=0{,}01$.
+
+\subsection{M2 và cơ sở B-spline bậc ba}
+M2 thay phần tuyến tính theo số đo bằng tổ hợp B-spline để khảo sát độ cong mà LOWESS gợi ý:
+\[
+ \hat y_i=\beta_0+\mathbf{d}_i^\top\boldsymbol{\gamma}
+        +\sum_{j=1}^{3}\sum_k b_{jk}B_{jk}(x_{ij}).
+\]
+M2 dùng $K$ mốc đều trên miền fit, bỏ cơ sở cuối do các cơ sở đầy đủ cộng thành 1. Với $K=3$, 12 cột spline cộng ba chỉ báo và chặn cho hạng 16. OLS ước lượng $b_{jk}$. Các đường dự đoán thể hiện độ dốc thay đổi theo số đo. CV chọn ba mốc (MAE 234,40\,g) từ lưới $K=3,4,5,6$. Ngoại suy giữ đóng góp spline ở biên. Đường cong có thể dao động ở vùng ít mẫu~\cite{islp,sklearn}.
+
+\clearpage
+\subsection{M3 và spline tự nhiên làm mượt cộng tính}
+M3 dự đoán $\hat y_i=\beta_0+\mathbf{d}_i^\top\boldsymbol{\gamma}+\sum_j f_j(z_{ij})$ và tối thiểu hóa mục tiêu sau với $\lambda$ chung:
+\[
+ \mathrm{RSS}+
+ \lambda\sum_{j=1}^{3}\int \bigl(f_j''(t)\bigr)^2 \,\mathrm{d}t .
+\]
+M3 kiểm soát độ cong bằng tích phân bình phương đạo hàm bậc hai. Khi $\lambda$ lớn, $f_j$ gần hàm affine. Spline tự nhiên có đạo hàm bậc hai bằng 0 ở các đầu mút và được ngoại suy theo tiếp tuyến~\cite{buja1989,scipy}.
+
+\textbf{Backfitting.} Từ $f_j=0$ và chặn $\bar y$, lần lượt fit spline lên phần dư sau khi trừ các thành phần khác. Tại số đo trùng nhau, dùng phần dư trung bình với trọng số là số lần lặp để giữ phần RSS phụ thuộc vào spline. Định tâm từng cập nhật trên các hàng fit, rồi hồi quy $y_i-\sum_j f_j(z_{ij})$ lên chặn và chỉ báo. Với $\lambda$ cố định, nghiệm hội tụ tuyến tính theo vector đáp ứng.
+
+\textbf{Chọn độ trơn.} Thử $\lambda$ bằng 0,1, 1, 10, 100, 300, 1\,000 và 3\,000. Ngưỡng dừng là thay đổi tối đa 0,01\,g trên tập fit, giới hạn 300 vòng. Chỉ cấu hình hội tụ ở cả năm fold và lần fit lại mới đủ điều kiện. Cả 245 lượt fit ứng viên của benchmark, CV lồng nhau và mô hình khoảng đều hội tụ, tối đa 190 vòng. Benchmark chọn $\lambda=100$ (88 vòng), lượt fit 218 mẫu chọn $\lambda=10$ (103 vòng). Siết ngưỡng tới $10^{-8}$\,g làm dự đoán test thay đổi tối đa dưới 0,04\,g cho cả hai~\cite{repo}.
+
+\subsection{M4 và mất mát Huber}
+M4 giữ dự đoán affine, fit hệ số cùng thang phần dư $\sigma>0$. Với $u_i=(y_i-\hat y_i)/\sigma$, hàm mất mát là
+\[
+ \rho_\epsilon(u)=
+ \begin{cases}
+   u^2, & |u|\le \epsilon,\\
+   2\epsilon|u|-\epsilon^2, & |u|>\epsilon.
+ \end{cases}
+\]
+\texttt{HuberRegressor} tối thiểu hóa $n\sigma+\sigma\sum_i\rho_\epsilon(u_i)+\alpha\|\boldsymbol{\theta}\|_2^2$. Ở vùng ngoài, mức phạt tăng tuyến tính với độ lớn phần dư, nhưng điểm có đòn bẩy cao vẫn có thể tác động đến hệ số~\cite{huber,sklearn}. Từ 48 tổ hợp của tám $\epsilon$ (1,1 đến 3) và sáu $\alpha$ (0 và $10^{-5}$ đến $10^{-1}$), CV chọn $\epsilon=1{,}2$, $\alpha=0{,}001$ với MAE 225,15\,g. Lượt fit dừng sau 23 bước. $\hat{\sigma}=123{,}70$\,g cho ngưỡng chuyển vùng 148,44\,g~\cite{repo}.

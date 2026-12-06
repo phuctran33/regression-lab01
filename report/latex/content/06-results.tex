@@ -1,0 +1,210 @@
+\clearpage
+\section{Kết quả thực nghiệm và thảo luận}
+\label{sec:results}
+
+\subsection{Hiệu năng và chênh lệch giữa các mô hình}
+Bảng~\ref{tab:benchmark} trình bày điểm trên cùng 69 ca. OLS giảm MAE 363,61\,g (58,6\%) so với mốc trung vị. M2 có MAE thấp nhất, song RMSE của M2 cao nhất trong năm mô hình. M2 có bảy sai số tuyệt đối vượt 500\,g, OLS có sáu. Sai số lớn nhất lần lượt là 678,88 và 660,53\,g. Các sai số ở đuôi có trọng số lớn hơn khi bình phương. M4 đạt RMSE thấp nhất (304,67\,g) và $R^2$ cao nhất (0,8354).
+
+\begin{table}[H]
+  \centering
+  \caption[Benchmark trên 69 cá thể kiểm tra]{Benchmark trên 69 cá thể test với mô hình fit trên 273 mẫu train.}
+  \label{tab:benchmark}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    \textbf{Mô hình} & \textbf{MAE (g)} & \textbf{MSE (g$^2$)} & \textbf{RMSE (g)} & $\boldsymbol{R^2}$ \\
+    \midrule
+    Trung bình train & 623,99 & 565\,017,30 & 751,68 & $-0{,}0016$ \\
+    Trung vị train   & 620,29 & 595\,615,94 & 771,76 & $-0{,}0559$ \\
+    OLS              & 256,68 &  94\,252,10 & 307,01 & 0,8329 \\
+    M1 Ridge         & 256,35 &  93\,790,88 & 306,25 & 0,8337 \\
+    M2 B-spline      & \textbf{252,93} & 95\,009,74 & 308,24 & 0,8316 \\
+    M3 Spline làm mượt & 256,19 & 94\,240,19 & 306,99 & 0,8329 \\
+    M4 Huber         & 255,74 & \textbf{92\,825,88} & \textbf{304,67} & \textbf{0,8354} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Trong Bảng~\ref{tab:cv-bootstrap}, cả bốn khoảng chênh lệch MAE chứa 0. Chênh lệch quan sát đều dưới 4\,g, nên bằng chứng cải thiện MAE so với OLS còn yếu. Trong CV lồng nhau, cả năm lượt chọn đủ năm biến. M2 kém OLS trung bình 13,36\,g, với độ dao động giữa fold lớn hơn. M3 chuyển từ 225,24 lên 228,08\,g khi $\lambda$ được chọn trong từng lượt. M1 và M4 cho MAE lồng nhau rất gần OLS. Đổi quy trình đánh giá làm thay đổi thứ hạng~\cite{repo}.
+
+\begin{table}[H]
+  \centering
+  \caption[MAE qua CV và chênh lệch bootstrap]{MAE qua hai quy trình CV (trung bình $\pm$ SD, g) và chênh lệch MAE trên test so với OLS.}
+  \label{tab:cv-bootstrap}
+  \begin{tabular}{@{}lrrrc@{}}
+    \toprule
+    \textbf{Mô hình} & \textbf{CV cố định} & \textbf{CV lồng nhau} & $\boldsymbol{\Delta}$\textbf{MAE} & \textbf{CI 95\% (g)} \\
+    \midrule
+    OLS & $225{,}59\pm17{,}19$ & $225{,}59\pm17{,}19$ & Mốc & --- \\
+    M1  & $225{,}58\pm17{,}15$ & $226{,}15\pm15{,}90$ & $-0{,}33$ & $[-1{,}04\,;\ 0{,}42]$ \\
+    M2  & $234{,}40\pm24{,}89$ & $238{,}95\pm28{,}29$ & $-3{,}75$ & $[-16{,}51\,;\ 8{,}41]$ \\
+    M3  & $225{,}24\pm17{,}84$ & $228{,}08\pm19{,}47$ & $-0{,}50$ & $[-2{,}61\,;\ 1{,}61]$ \\
+    M4  & $225{,}15\pm18{,}34$ & $225{,}70\pm17{,}01$ & $-0{,}94$ & $[-6{,}11\,;\ 4{,}49]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Kết quả của các biến thể có ích cho những mục đích khác nhau. Nhóm đặt OLS làm mặc định vì hiệu năng ổn định qua các cách chia, cách đọc hệ số trực tiếp và khả năng cung cấp CI cho kỳ vọng cùng PI cho cá thể. Ứng dụng giữ đủ năm lựa chọn để người dùng tự đối chiếu.
+
+\clearpage
+\subsection{Hệ số và chẩn đoán OLS}
+\label{sec:ols-inference}
+Suy luận statsmodels dùng cùng thiết kế OLS trên 273 ca và 7 hệ số. $R^2$ train là 0,8800, $R^2$ hiệu chỉnh 0,8773 và $s=\sqrt{\mathrm{RSS}/266}=285{,}23$\,g. Bảng~\ref{tab:ols-coefficients} đối chiếu SE cổ điển và HC3. HC3 điều chỉnh hiệp phương sai theo phần dư và đòn bẩy~\cite{hc3,statsmodels}.
+
+\begin{table}[H]
+  \centering
+  \caption[Hệ số OLS và suy luận HC3]{Hệ số OLS trên train. SE, ước lượng và CI dùng đơn vị g. CI và $p$ ở hai cột cuối dùng HC3.}
+  \label{tab:ols-coefficients}
+  \begin{tabular}{@{}lrrrcr@{}}
+    \toprule
+    \textbf{Hệ số} & \textbf{Ước lượng} & \textbf{SE cổ điển} & \textbf{SE HC3} & \textbf{CI 95\%} & $\boldsymbol{p}$ \\
+    \midrule
+    Chặn     & 3\,643,31 & 74,10 & 70,93 & [3\,503,64 đến 3\,782,97] & $4{,}37\times 10^{-140}$ \\
+    Cánh bơi & 183,85 & 44,94 & 41,73 & [101,68 đến 266,01] & $1{,}53\times 10^{-5}$ \\
+    Dài mỏ   & 89,52  & 42,02 & 39,05 & [12,63 đến 166,41] & 0,0227 \\
+    Sâu mỏ   & 147,70 & 41,13 & 41,09 & [66,80 đến 228,61] & 0,0004 \\
+    Chinstrap & $-227{,}57$ & 88,63 & 87,65 & [$-400{,}15$ đến $-54{,}99$] & 0,0099 \\
+    Gentoo   & 1\,128,31 & 142,14 & 136,03 & [860,48 đến 1\,396,13] & $5{,}49\times 10^{-15}$ \\
+    Đực      & 411,12 & 50,74 & 51,30 & [310,11 đến 512,13] & $3{,}51\times 10^{-14}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Ba độ dốc theo g/mm là 12,97, 16,20 và 75,62. Độ sâu mỏ có hệ số dương, phù hợp với EDA có điều chỉnh theo loài. Dự đoán Gentoo cao hơn Adelie 1\,128,31\,g và đực cao hơn cái 411,12\,g khi cố định đầu vào khác. Tổ hợp số đo giống nhau giữa hai loài có thể hiếm trong mẫu.
+
+Kiểm định chung sáu hệ số ngoài chặn cho $F(6,266)=325{,}11$ (cổ điển) và 369,35 (HC3), đều $p<10^{-100}$. Kiểm định hai chỉ báo loài cho $F(2,266)=65{,}55$ và 80,19, đều $p<10^{-23}$. Kết quả hỗ trợ vai trò của loài trong thiết kế đã điều chỉnh theo số đo và giới tính~\cite{islp,statsmodels}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{ols-diagnostics.pdf}
+  \caption[Chẩn đoán phần dư OLS trên train]{Chẩn đoán OLS trên train bằng phần dư--giá trị khớp và Q--Q student hóa.}
+  \label{fig:ols-diagnostics}
+\end{figure}
+
+Hình~\ref{fig:ols-diagnostics} cho thấy LOWESS dao động quanh 0 và Q--Q lệch ở đuôi. RESET (HC3, $p=0{,}0346$) gợi ý dạng trung bình còn thiếu cấu trúc. Jarque--Bera ($p=0{,}4494$) và Koenker ($p=0{,}2664$) chưa phát hiện rõ sai lệch chuẩn hoặc phương sai thay đổi.
+
+\clearpage
+\subsection{Độ ổn định của Ridge và độ nhạy của Huber}
+\label{sec:stability}
+Đa cộng tuyến được đo bằng $\mathrm{VIF}_j=1/(1-R_j^2)$, với $R_j^2$ từ hồi quy cột $j$ theo các cột còn lại. VIF của cánh bơi, dài mỏ, sâu mỏ và Gentoo là 6,78, 5,93, 5,68 và 15,74. Chỉ báo Gentoo chia sẻ nhiều thông tin với các cột khác, làm tăng bất định của hệ số riêng.
+
+Hình~\ref{fig:ridge} cho thấy khi đặt $\alpha=0{,}1$, hệ số Gentoo giảm từ 1\,128,31 xuống 1\,103,18\,g, còn cánh bơi tăng từ 183,85 lên 189,02\,g. Chuẩn L2 của sáu hệ số giảm từ 1\,248,00 xuống 1\,226,82\,g. Phạt phân bổ lại đóng góp giữa các cột tương quan.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\linewidth]{ridge-path.pdf}
+  \caption[Đường hệ số Ridge theo mức phạt]{Đường hệ số Ridge theo $\alpha$. Nét đứt đánh dấu cấu hình được chọn bằng CV.}
+  \label{fig:ridge}
+\end{figure}
+
+Quy hệ số về cùng thang train, cả sáu SD giữa năm fold đều giảm nhẹ. SD Gentoo giảm từ 72,85 xuống 69,96\,g. Các phần fit chồng lấn và MAE test chỉ đổi $-0{,}33$\,g (Bảng~\ref{tab:cv-bootstrap}).
+
+OLS có sáu điểm vượt đòn bẩy $2(7)/273$, 16 điểm vượt Cook $4/273$ và một điểm có trị tuyệt đối phần dư student hóa ngoại bộ trên 3. Với Huber, 149/273 trị tuyệt đối phần dư vượt ngưỡng chuyển vùng của hàm mất mát. Nhóm bỏ cùng các ID theo chẩn đoán OLS, giữ cấu hình và fit lại pipeline. Huber đổi dự đoán ít hơn trên các hàng train còn lại trong cả hai kịch bản ở Bảng~\ref{tab:sensitivity}~\cite{repo}.
+
+\begin{table}[H]
+  \centering
+  \caption[Độ nhạy khi bỏ quan sát ảnh hưởng]{Trung bình và cực đại của $|\Delta\hat y|$ (g) khi fit lại sau khi bỏ cùng các ID.}
+  \label{tab:sensitivity}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    \textbf{Kịch bản} & \multicolumn{2}{c}{\textbf{OLS}} & \multicolumn{2}{c}{\textbf{M4}} \\
+    \cmidrule(lr){2-3}\cmidrule(l){4-5}
+    & \textbf{TB} & \textbf{Max} & \textbf{TB} & \textbf{Max} \\
+    \midrule
+    $|e|$ student hóa lớn nhất (169) & 5,60 & 16,72 & 2,02 & 5,93 \\
+    Ba Cook lớn nhất (324, 9, 292)   & 13,72 & 45,23 & 7,57 & 25,06 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\clearpage
+\subsection{Độ cong của M2 và M3}
+Hình~\ref{fig:curves} giữ Adelie cái cùng bốn đầu vào tại mốc rồi thay một số đo. Trục đứng là chênh lệch so với dự đoán ở mốc của từng mô hình. Trong miền P5--P95, độ lệch lớn nhất khỏi đường thẳng khớp riêng của M2 là 94,65, 82,03 và 65,61\,g cho cánh bơi, dài mỏ và sâu mỏ. M3 cho 9,53, 5,11 và 12,70\,g. Chẳng hạn, độ dốc trung bình theo chiều dài mỏ của M2 đổi từ $+29{,}1$ xuống $-6{,}1$\,g/mm giữa hai đoạn thấp và cao. Với M3, hai độ dốc này là $+16{,}9$ và $+14{,}5$\,g/mm.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{conditional-effects.pdf}
+  \caption[Đường dự đoán có điều kiện của OLS và spline]{Mỗi ô thay một số đo quanh mốc Adelie cái với cánh bơi 190\,mm, dài mỏ 38,5\,mm, sâu mỏ 17,9\,mm. Dải màu đánh dấu P5--P95 của train.}
+  \label{fig:curves}
+\end{figure}
+
+M2 thêm chín chiều so với OLS và chứa không gian cột OLS trong miền fit. Kiểm định chung chín thành phần cho $F(9,257)=1{,}502$ ($p=0{,}147$) và Wald HC3 $F(9,257)=1{,}596$ ($p=0{,}117$). Các kiểm định từng số đo sau Holm có $p=0{,}682$. AIC/BIC của OLS là 3\,093,60/3\,118,87, thấp hơn 3\,097,61/3\,155,36 của M2 trên train theo cùng quy ước. Kết quả có tính thăm dò vì $K$ được chọn từ chính tập train.
+
+Phân tích M2 còn refit 500 mẫu bootstrap để lập dải 95\% riêng tại từng điểm của đường dự đoán. Đường OLS nằm trong dải M2 tại mọi điểm lưới P5--P95 của cả ba số đo, với nửa bề rộng trung bình 181--240\,g. Bootstrap phần dư dưới giả thuyết tuyến tính (1\,000 lượt) cho $p=0{,}145$, $0{,}104$ và $0{,}350$ theo thứ tự ba số đo. Phép mô phỏng giả định phần dư có thể lấy lại trên thiết kế cố định~\cite{repo}. Những kết quả này cùng CV lồng nhau cho thấy độ cong quan sát được của M2 chưa đi kèm lợi ích dự đoán rõ rệt. Ở vùng số đo thưa, cần đọc đường cong cùng vạch phân bố của mẫu.
+
+\clearpage
+\subsection{Sai số theo cá thể, theo nhóm và theo năm}
+Hình~\ref{fig:test-residuals} cho thấy phổ phần dư tương tự giữa OLS, M2 và M4. Cả năm mô hình dự đoán cao ở ba cá thể nhẹ nhất và thấp ở ba cá thể nặng nhất. ID 178 (Gentoo, thiếu giới tính, 4\,100\,g) có phần dư $-660{,}53$\,g (OLS) và $-678{,}88$\,g (M2).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.84\linewidth]{test-residuals.pdf}
+  \caption[Thực tế, dự đoán và phần dư trên test]{Thực tế--dự đoán OLS, phân phối phần dư và phần dư OLS theo dự đoán trên test.}
+  \label{fig:test-residuals}
+\end{figure}
+
+Bảng~\ref{tab:groups} cho thấy MAE của đực cao hơn cái ở cả năm mô hình. Bốn ca thiếu giới tính được điền mode và có phần dư OLS trung bình $-290{,}36$\,g. Sai số nhóm nhỏ có tính mô tả.
+
+\begin{table}[H]
+  \centering
+  \caption[MAE theo loài và giới tính trên test]{MAE (g) trên các nhóm test. Các hàng theo loài và giới tính là hai cách chia cùng mẫu.}
+  \label{tab:groups}
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    \textbf{Nhóm} & $n$ & \textbf{OLS} & \textbf{M1} & \textbf{M2} & \textbf{M3} & \textbf{M4} \\
+    \midrule
+    Adelie          & 35 & 262,73 & 262,50 & 263,02 & 264,21 & 261,72 \\
+    Chinstrap       & 11 & 286,24 & 285,68 & 253,10 & 282,42 & 277,96 \\
+    Gentoo          & 23 & 233,35 & 232,96 & 237,51 & 231,43 & 236,03 \\
+    Cái             & 29 & 224,74 & 224,70 & 214,07 & 224,68 & 220,52 \\
+    Đực             & 36 & 278,67 & 278,10 & 279,38 & 277,85 & 280,51 \\
+    Thiếu giới tính &  4 & 290,36 & 290,10 & 296,66 & 289,63 & 288,16 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Bảng~\ref{tab:temporal} cho thấy M1 có MAE thấp nhất năm 2008 và OLS thấp nhất năm 2009. Benchmark năm 2008 bỏ cánh bơi, còn năm 2009 giữ đủ năm biến.
+
+\begin{table}[H]
+  \centering
+  \caption[Đánh giá trên năm thu thập kế tiếp]{MAE và số ca trong PI conformal 95\% khi chỉ dùng các năm trước để fit và hiệu chỉnh.}
+  \label{tab:temporal}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    \textbf{Mô hình} & \textbf{MAE 2008 (g)} & \textbf{Trong PI (114)} & \textbf{MAE 2009 (g)} & \textbf{Trong PI (119)} \\
+    \midrule
+    Trung vị & 688,60 & --- & 698,11 & --- \\
+    OLS      & 254,11 & 107 & \textbf{225,42} & 111 \\
+    M1       & \textbf{251,99} & 104 & 226,24 & 110 \\
+    M2       & 255,58 & 112 & 236,43 & 111 \\
+    M3       & 253,24 & 109 & 228,11 & 111 \\
+    M4       & 253,35 & 104 & 227,81 & 110 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\clearpage
+\subsection{Khoảng cho kỳ vọng và cho cá thể}
+Với OLS, đặt $h_0=\mathbf{x}_0^\top(X^\top X)^{-1}\mathbf{x}_0$ cho vector thiết kế mới gồm chặn. Nửa bề rộng CI cổ điển 95\% cho kỳ vọng là $t_{266,\,0{,}975}s\sqrt{h_0}$. Nửa bề rộng PI cá thể là $t_{266,\,0{,}975}s\sqrt{1+h_0}$, có thêm sai số cá thể. Các khoảng dựa vào dạng trung bình phù hợp và giả định sai số độc lập, đồng phương sai, gần chuẩn. Với Adelie cái có cánh bơi 190\,mm, dài mỏ 38,5\,mm, sâu mỏ 17,9\,mm, OLS fit trên 273 mẫu cho 3\,469,93\,g. CI kỳ vọng là [3\,402,96 đến 3\,536,90]\,g và PI cá thể là [2\,904,36 đến 4\,035,50]\,g~\cite{islp,statsmodels,repo}.
+
+Với split conformal, xếp 55 phần dư tuyệt đối $a_i=|y_i-\hat f(x_i)|$ trên tập hiệu chỉnh. Lấy $q_c=a_{(k)}$ với $k=\lceil(55+1)c\rceil$. Hạng 51 và 54 lần lượt ứng với mức mục tiêu 90\% và 95\%. Khoảng $[\hat f(x)-q_c,\,\hat f(x)+q_c]$ có bề rộng $2q_c$ cố định cho một predictor và mức đã chọn. Bộ chọn dùng 218 mẫu giữ đủ năm biến. Các cấu hình trùng benchmark trừ M3 dùng $\lambda=10$~\cite{conformal,repo}.
+
+\begin{table}[H]
+  \centering
+  \caption[Độ bao phủ và bề rộng split conformal]{Đánh giá khoảng trên 69 ID test. Predictor fit trên 218 mẫu, hiệu chỉnh trên 55 mẫu.}
+  \label{tab:conformal}
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    \textbf{Mô hình} & \textbf{MAE (g)} & \textbf{Trong 90\%} & \textbf{Rộng (g)} & \textbf{Trong 95\%} & \textbf{Rộng (g)} \\
+    \midrule
+    OLS & 259,09 & 66/69 & 1\,164,93 & 67/69 & 1\,272,58 \\
+    M1  & 258,41 & 66/69 & 1\,168,82 & 67/69 & 1\,280,39 \\
+    M2  & 259,31 & 62/69 & 1\,016,15 & 68/69 & 1\,360,08 \\
+    M3  & 258,24 & 66/69 & 1\,118,01 & 68/69 & 1\,314,66 \\
+    M4  & 256,12 & 64/69 & 1\,103,42 & 68/69 & 1\,295,73 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Trong Bảng~\ref{tab:conformal}, M2 có khoảng 90\% hẹp nhất và bỏ sót bảy ca, gồm năm đực, một cái và một ca thiếu giới tính. Ở 95\%, M2 có khoảng rộng nhất và bỏ sót một ca. Một ca tương ứng 1,45 điểm phần trăm bao phủ trên 69 mẫu. Khi dự đoán theo năm, khoảng 95\% của OLS bao phủ 93,9\% và 93,3\% (Bảng~\ref{tab:temporal}). Chênh lệch này cho thấy cần kiểm tra hiệu chỉnh ở đợt thu thập mới.
+
+Bảo đảm split conformal áp dụng ở mức bao phủ biên khi tập hiệu chỉnh và điểm mới trao đổi được, với predictor học độc lập với nhãn hiệu chỉnh. Bao phủ theo loài và theo cá thể có thể khác. Các tỷ lệ trong bảng mang tính hồi cứu vì nhóm đã quan sát các ID test trong quá trình phát triển~\cite{conformal,repo}.

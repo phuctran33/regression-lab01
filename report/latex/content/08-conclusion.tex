@@ -1,0 +1,12 @@
+\section{Kết luận và hướng phát triển}
+\label{sec:conclusion}
+Ba số đo hình thái, loài và giới tính đem lại thông tin dự đoán rõ rệt trên bộ Palmer Penguins. Với cùng 69 ca test, OLS giảm MAE từ 620,29\,g ở mốc trung vị xuống 256,68\,g. Mức đóng góp của loài thể hiện ở phép bỏ biến, kiểm định chung hai chỉ báo và sự đổi dấu của liên hệ độ sâu mỏ khi xét có điều chỉnh. Các hệ số diễn tả liên hệ có điều kiện trong mẫu quan sát.
+
+Ridge giảm nhẹ dao động hệ số giữa fold. Huber giảm mức đổi dự đoán trung bình từ 13,72 xuống 7,57\,g trong phép bỏ ba điểm Cook lớn nhất. M2 tạo đường cong rõ hơn M3 và có MAE test nhỏ nhất, nhưng CV lồng nhau xếp M2 sau OLS và CI bootstrap vẫn chứa 0. Nhóm giữ OLS làm lựa chọn mở đầu dễ diễn giải, đồng thời hỗ trợ đủ năm mô hình và hai chế độ để người dùng đọc điểm, sai số và khoảng dự đoán.
+
+Mẫu thuộc ba loài, ba đảo và ba năm. Điểm test hồi cứu có thể chịu ảnh hưởng của quá trình phát triển trên cùng bộ dữ liệu. Hai phép thử theo năm cung cấp thêm bằng chứng trong phạm vi Palmer. Sai số ở nhóm nhỏ, đa cộng tuyến và khoảng conformal rộng khoảng 1,02--1,36\,kg đều ảnh hưởng đến cách dùng dự đoán cấp cá thể. Chẳng hạn, mức bao phủ 95\% của OLS thấp hơn danh nghĩa ở hai lượt theo năm. Kết quả ngoài nghiên cứu Palmer vẫn cần dữ liệu độc lập.
+
+Bước phát triển tiếp theo là chốt cấu hình trước khi đánh giá trên đợt thu thập mới, dành tập hiệu chỉnh riêng và kiểm tra độ bao phủ theo đợt. Khi có thêm quan sát trong từng loài, có thể kiểm tra lại tương tác loài với giới tính hoặc số đo bằng cùng quy trình so sánh ngoài mẫu.
+
+\smallskip
+\textit{Tái lập.} Notebook, bảng theo ID/fold, quy trình huấn luyện và video minh họa nằm trong repository~\cite{repo}. Báo cáo dùng mẫu HCMUS của Hoang-Quan Tran~\cite{hcmus}.
