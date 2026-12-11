@@ -1,36 +1,57 @@
-\clearpage
-\section{Tiền xử lý và lựa chọn đầu vào}
+\section{Preprocessing and Predictor Selection}
 \label{sec:preprocess}
-\subsection{Pipeline dùng chung}
-Sau khi loại hai hàng thiếu nhãn, nhóm chia ngẫu nhiên 342 hàng (tỷ lệ 80/20, seed 42, không phân tầng) thành 273 train và 69 test, giữ ID gốc.
+\subsection{Shared Pipeline}
+After excluding the two rows with missing targets, we randomly
+split the 342 labeled rows into 273 training and 69 test cases
+(80/20, seed 42, without stratification). We retained the source
+row IDs.
 
-\textbf{Số đo.} Điền trung vị. OLS, M1, M3 và M4 chuẩn hóa theo $z_j=(x_j-\bar{x}_j)/s_j$ với SD quần thể của phần fit. M2 thay chuẩn hóa bằng cơ sở B-spline. Các ca có nhãn đều đủ ba số đo, nên điền khuyết số chủ yếu phục vụ khả năng xử lý đầu vào mới.
+\textbf{Measurements.} We use median imputation. OLS, M1, M3,
+and M4 standardize measurements as $z_j=(x_j-\bar{x}_j)/s_j$,
+using the population standard deviation of the fitting subset.
+M2 uses a B-spline basis in place of standardization. All rows
+with a target have complete measurements, so numeric imputation
+primarily supports new inputs.
 
-\textbf{Danh mục.} Điền mode, mã hóa one-hot và bỏ mức đầu. Mode giới tính trên train là cái. Mức tham chiếu là Adelie và cái, tạo ba chỉ báo Chinstrap, Gentoo và đực. Mức chưa gặp nhận khối 0 như mức tham chiếu. Giao diện cho chọn các mức đã biết~\cite{sklearn}.
+\textbf{Categorical variables.} We impute the mode and one-hot
+encode each variable with its first level omitted. Female is the
+training-set mode for sex. The reference levels are Adelie and
+female, leaving indicators for Chinstrap, Gentoo, and male.
+An unseen level produces an all-zero block, the same encoding
+as the reference level. The interface offers only known
+levels~\cite{sklearn}.
 
-Các phép biến đổi được fit lại cùng mô hình trong mỗi fold. Kiểm tra M2 xác nhận các mốc biên và giá trị điền lấy từ phần fit, dù validation có giá trị ngoài miền. Khi dự đoán, Python và web dùng cùng tham số tiền xử lý đã học~\cite{repo}.
+We refit the transformations together with the model in each
+fold. The M2 checks confirm that knot boundaries and imputation
+values come from the fitting subset even when validation values
+fall outside its range. Python and the web application use the
+same fitted preprocessing parameters at inference~\cite{repo}.
 
-\subsection{Lý do giữ năm biến}
-Bảng~\ref{tab:ablation} dùng OLS trên năm fold chung. Bỏ loài và giới tính làm MAE tăng 58,44 và 26,34\,g. Bỏ từng số đo hoặc thêm đảo, năm cũng làm MAE tăng. Nhóm giữ năm biến cho benchmark. Đảo và năm chỉ được khảo sát ở bước này. Bộ chọn ở Mục~\ref{sec:protocol} xét bảy tập con của năm đầu vào đã giữ.
+\subsection{Why We Retained Five Predictors}
+Table~\ref{tab:ablation} uses OLS on five common folds. Removing
+species and sex increases MAE by 58.44 and 26.34\,g,
+respectively. Dropping any measurement or adding island or year
+also increases MAE. Island and year enter only this initial ablation. The selector in
+Section~\ref{sec:protocol} compares seven subsets of the five retained predictors.
 
-\begin{table}[H]
+\begin{table}[!htbp]
   \centering
-  \caption[Lựa chọn đặc trưng bằng ablation]{Ablation trên train bằng OLS. MAE là trung bình $\pm$ độ lệch chuẩn mẫu giữa 5 fold, theo g.}
+  \caption[Predictor ablation]{Training-set ablation with OLS. MAE is the mean $\pm$ sample standard deviation across five folds, in grams.}
   \label{tab:ablation}
   \begin{tabular}{@{}lrr@{}}
     \toprule
-    \textbf{Tập đặc trưng} & \textbf{MAE} & $\boldsymbol{\Delta}$\textbf{MAE} \\
+    \textbf{Predictor set} & \textbf{MAE} & $\boldsymbol{\Delta}$\textbf{MAE} \\
     \midrule
-    Ba số đo, loài, giới tính & $225{,}59 \pm 17{,}19$ & 0,00 \\
-    Chỉ ba số đo              & $321{,}81 \pm 11{,}30$ & 96,22 \\
-    Bỏ chiều dài cánh bơi     & $233{,}90 \pm 20{,}70$ & 8,32 \\
-    Bỏ chiều dài mỏ           & $228{,}17 \pm 16{,}11$ & 2,58 \\
-    Bỏ độ sâu mỏ              & $233{,}39 \pm 12{,}76$ & 7,81 \\
-    Bỏ loài                  & $284{,}03 \pm 8{,}51$ & 58,44 \\
-    Bỏ giới tính             & $251{,}93 \pm 15{,}97$ & 26,34 \\
-    Thêm đảo                 & $227{,}47 \pm 16{,}45$ & 1,88 \\
-    Thêm năm                 & $227{,}44 \pm 11{,}82$ & 1,86 \\
-    Thêm đảo và năm          & $229{,}64 \pm 11{,}18$ & 4,05 \\
+    Measurements, species, and sex & $225.59 \pm 17.19$ & 0.00 \\
+    Measurements only              & $321.81 \pm 11.30$ & 96.22 \\
+    Drop flipper length            & $233.90 \pm 20.70$ & 8.32 \\
+    Drop bill length               & $228.17 \pm 16.11$ & 2.58 \\
+    Drop bill depth                & $233.39 \pm 12.76$ & 7.81 \\
+    Drop species                   & $284.03 \pm 8.51$ & 58.44 \\
+    Drop sex                       & $251.93 \pm 15.97$ & 26.34 \\
+    Add island                     & $227.47 \pm 16.45$ & 1.88 \\
+    Add year                       & $227.44 \pm 11.82$ & 1.86 \\
+    Add island and year            & $229.64 \pm 11.18$ & 4.05 \\
     \bottomrule
   \end{tabular}
 \end{table}

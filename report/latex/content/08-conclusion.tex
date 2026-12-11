@@ -1,12 +1,46 @@
-\section{Kết luận và hướng phát triển}
+\section{Conclusions and Future Work}
 \label{sec:conclusion}
-Ba số đo hình thái, loài và giới tính đem lại thông tin dự đoán rõ rệt trên bộ Palmer Penguins. Với cùng 69 ca test, OLS giảm MAE từ 620,29\,g ở mốc trung vị xuống 256,68\,g. Mức đóng góp của loài thể hiện ở phép bỏ biến, kiểm định chung hai chỉ báo và sự đổi dấu của liên hệ độ sâu mỏ khi xét có điều chỉnh. Các hệ số diễn tả liên hệ có điều kiện trong mẫu quan sát.
+The three measurements, species, and sex all carry predictive
+information in Palmer Penguins. On the same 69 test cases,
+OLS reduces MAE from 620.29\,g for the median baseline to
+256.68\,g. The predictor ablation, the joint test of the species
+indicators, and the reversal of the bill-depth association
+after adjustment all show the value of accounting for species.
+The coefficients describe conditional associations in the
+observed sample.
 
-Ridge giảm nhẹ dao động hệ số giữa fold. Huber giảm mức đổi dự đoán trung bình từ 13,72 xuống 7,57\,g trong phép bỏ ba điểm Cook lớn nhất. M2 tạo đường cong rõ hơn M3 và có MAE test nhỏ nhất, nhưng CV lồng nhau xếp M2 sau OLS và CI bootstrap vẫn chứa 0. Nhóm giữ OLS làm lựa chọn mở đầu dễ diễn giải, đồng thời hỗ trợ đủ năm mô hình và hai chế độ để người dùng đọc điểm, sai số và khoảng dự đoán.
+Ridge slightly reduces coefficient variation across folds.
+Removing the three cases with the highest Cook's distances
+changes predictions by an average of 13.72\,g for OLS and
+7.57\,g for Huber. M2 produces more curvature than M3 and
+has the lowest test MAE. In nested cross-validation, M2 ranks
+behind OLS, and its paired bootstrap interval includes zero.
+The application therefore uses OLS as an interpretable starting
+point and offers all five models and both modes for inspecting
+point predictions, errors, and intervals.
 
-Mẫu thuộc ba loài, ba đảo và ba năm. Điểm test hồi cứu có thể chịu ảnh hưởng của quá trình phát triển trên cùng bộ dữ liệu. Hai phép thử theo năm cung cấp thêm bằng chứng trong phạm vi Palmer. Sai số ở nhóm nhỏ, đa cộng tuyến và khoảng conformal rộng khoảng 1,02--1,36\,kg đều ảnh hưởng đến cách dùng dự đoán cấp cá thể. Chẳng hạn, mức bao phủ 95\% của OLS thấp hơn danh nghĩa ở hai lượt theo năm. Kết quả ngoài nghiên cứu Palmer vẫn cần dữ liệu độc lập.
+The sample covers three species, three islands, and three years.
+The retrospective test scores may reflect earlier development
+on the same dataset. The two evaluations by year provide
+additional evidence within Palmer Penguins. Errors in small
+subgroups, multicollinearity, and conformal intervals about
+1.02--1.36\,kg wide all constrain individual predictions. For
+example, OLS coverage at the 95\% level was below nominal in
+both year-based evaluations. Generalization beyond this study
+requires independent data.
 
-Bước phát triển tiếp theo là chốt cấu hình trước khi đánh giá trên đợt thu thập mới, dành tập hiệu chỉnh riêng và kiểm tra độ bao phủ theo đợt. Khi có thêm quan sát trong từng loài, có thể kiểm tra lại tương tác loài với giới tính hoặc số đo bằng cùng quy trình so sánh ngoài mẫu.
+The next step is to prespecify the configurations, evaluate on
+a new collection, reserve separate calibration data, and check
+coverage by collection period. With more observations per
+species, interactions between species, sex, and measurements
+could be reassessed using the same out-of-sample comparisons.
 
 \smallskip
-\textit{Tái lập.} Notebook, bảng theo ID/fold, quy trình huấn luyện và video minh họa nằm trong repository~\cite{repo}. Báo cáo dùng mẫu HCMUS của Hoang-Quan Tran~\cite{hcmus}.
+\textit{Reproducibility.} The repository provides
+\labfile{report/comparison.json}{results by row ID and fold},
+the \labfile{requirements.txt}{environment file}, the
+\labfile{source/lab01.ipynb}{notebook}, and
+\hyperref[sec:demo]{links to the application}. Codex assisted
+with cross-checking results, editing, translation, and
+typesetting. The report uses Hoang-Quan Tran's HCMUS
+template~\cite{repo,hcmus}.

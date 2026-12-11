@@ -1,34 +1,56 @@
-# Báo cáo Lab 01 bằng LaTeX
+# HCMUS LaTeX Project Report
 
-## Biên dịch
+## Build the PDF
 
-Cài TeX Live đầy đủ hoặc MacTeX với pdfLaTeX, BibTeX, `latexmk` và bộ gói tiếng Việt `vntex`. Chạy lệnh sau từ thư mục gốc bằng Python 3.
+Use TeX Live or MacTeX with pdfLaTeX, BibTeX, `latexmk`, and
+VnTeX for the Vietnamese names. Run this command from the repository
+root with Python 3.
 
-~~~bash
+```bash
 python3 -m report.build
-~~~
+```
 
-Lệnh tạo [integration.pdf](../integration.pdf) và dọn tệp trung gian. [main.tex](main.tex) nạp nội dung từ `content/`, tài liệu tham khảo từ `ref/references.bib` và hình từ [figures/final](../figures/final/). Build PDF dùng hình và số liệu đã có trong repository.
+The command builds [integration.pdf](../integration.pdf) and removes
+temporary files. [main.tex](main.tex) reads `content/`,
+`ref/references.bib`, and the saved figures in
+[figures/final](../figures/final/). The standard build uses the
+figures and results already in the repository.
 
-## Tái lập kết quả và biểu đồ
+## Reproduce Results and Figures
 
-Cài các phiên bản trong `requirements.txt` vào môi trường Python 3.11 hoặc 3.12. Chạy các lệnh sau từ thư mục gốc. [Danh sách thư viện](../../requirements.txt)
+Install the versions in `requirements.txt` in a Python 3.11 or
+3.12 environment. Run the following commands from the repository
+root. [Dependencies](../../requirements.txt)
 
-~~~bash
+```bash
 mkdir -p output/report-rebuild
 python -m source.analysis.comparison --output output/report-rebuild/comparison.json
 python -m source.analysis.m2_week2 --output-dir output/report-rebuild/m2
 python -m report.build --refresh \
   --comparison output/report-rebuild/comparison.json \
   --m2-directory output/report-rebuild/m2
-~~~
+```
 
-`--refresh` dựng lại biểu đồ vector và cập nhật các bảng đối chiếu của [integration.md](../integration.md). Các bảng LaTeX trong `content/` ghi kết quả đã kiểm của phiên bản `bf95216`. Khi thay dữ liệu hoặc quy trình huấn luyện, đối chiếu lại các bảng, diễn giải và SHA-256 trong `main.tex` trước khi phát hành bản PDF mới.
+`--refresh` regenerates the English vector figures and updates the
+evidence tables in [integration.md](../integration.md). The LaTeX
+tables in `content/` record the verified results at `bf95216`. If the
+data or training procedure changes, check the tables, interpretation,
+and SHA-256 recorded in `main.tex` before releasing a new PDF.
 
-Ba ảnh trong hai hình ứng dụng lấy từ Chromium trên bản web công khai. Mục 7 trong PDF ghi kịch bản dự đoán, xu hướng và ca kiểm chứng nằm ngoài khoảng. [Bản web](https://palmer-penguins-lab01.vercel.app/) · [Ghi công ảnh và phông](../figures/wildlife/credits.md)
+Section 7 describes the four application tabs, both prediction modes,
+the worked examples, deployment, and Python–JavaScript checks. Its
+four screenshots show the Vietnamese interface as it appears in the
+live application. [Live web application](https://palmer-penguins-lab01.vercel.app/) ·
+[Image and font credits](../figures/wildlife/credits.md)
 
-## Mẫu HCMUS
+## HCMUS Template
 
-Hoang-Quan Tran là tác giả [HCMUS-report-template trên Overleaf](https://www.overleaf.com/latex/templates/hcmus-report-template/zyrhmsxynwqs). Mã nguồn được lấy từ [repository của tác giả tại 7120b20](https://github.com/khongsomeo/hcmus-unofficial-report-template/tree/7120b2050cb1da31bea2818b306cca5432e1cb76/report), tương ứng với `main.tex` hiển thị trên Overleaf. `hcmus-report-template.sty` và `img/hcmus-logo.png` giữ nguyên byte. [GPL-3.0](LICENSE)
+Hoang-Quan Tran wrote the HCMUS report template. The included style
+and logo are byte-identical to his source. [Overleaf template](https://www.overleaf.com/latex/templates/hcmus-report-template/zyrhmsxynwqs) ·
+[Source at 7120b20](https://github.com/khongsomeo/hcmus-unofficial-report-template/tree/7120b2050cb1da31bea2818b306cca5432e1cb76/report) · [GPL-3.0](LICENSE)
 
-Bản Lab 01 sửa thông tin bìa và nội dung trong `main.tex` và `content/title.tex`. Khổ Letter, lề, cỡ chữ 12 pt, giãn dòng thân bài 1,5, các đường kẻ bìa, header và footer theo mẫu. Danh sách bảng và hình dùng chung một trang. Chú thích, bảng và mục lục dùng giãn dòng gọn hơn để giữ độ dài trong phạm vi đề bài.
+The report keeps the template's Letter page size, margins, 12 pt
+body text, cover rules, headers, and footers. The English edition
+uses 1.33 body line spacing, more compact heading spacing, and a
+shared page for the contents, tables, and figures. PDF bookmarks
+include subsection headings.

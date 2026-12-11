@@ -15,25 +15,25 @@ LATEX = REPORT / "latex"
 PDF = REPORT / "integration.pdf"
 FIGURES = REPORT / "figures" / "final"
 MODELS = ("OLS", "M1", "M2", "M3", "M4")
-MEASURES = ("Cánh bơi", "Dài mỏ", "Sâu mỏ")
+MEASURES = ("Flipper length", "Bill length", "Bill depth")
 SPECIES = {"Adelie": "#25677c", "Chinstrap": "#9b4b31", "Gentoo": "#377354"}
 LINES = {"OLS": "#273746", "M1": "#7b61a8", "M2": "#a44b29", "M3": "#207862", "M4": "#295a97"}
 BLOCK = re.compile(r"^(<!-- RESULTS ([\w-]+) -->)\n.*?^(<!-- END RESULTS -->)$", re.S | re.M)
 
 
 def number(value, decimals=2):
-    return f"{value:,.{decimals}f}".translate(str.maketrans({",": ".", ".": ",", "-": "−"}))
+    return f"{value:,.{decimals}f}"
 
 
 def probability(value):
     if value >= 0.0001:
         return number(value, 4)
     mantissa, exponent = f"{value:.2e}".split("e")
-    return "$" + rf"{mantissa.replace('.', '{,}')}\times 10^{{{int(exponent)}}}" + "$"
+    return "$" + rf"{mantissa}\times 10^{{{int(exponent)}}}" + "$"
 
 
 def bounds(low, high, decimals=2):
-    return f"[{number(low, decimals)} đến {number(high, decimals)}]"
+    return f"[{number(low, decimals)} to {number(high, decimals)}]"
 
 
 def table(identifier, caption, columns, rows, numeric=(), *, widths=None):
@@ -47,20 +47,20 @@ def table(identifier, caption, columns, rows, numeric=(), *, widths=None):
 
 def comparison_tables(results, test_n):
     metrics = ("MAE (g)", "MSE (g²)", "RMSE (g)", "R²")
-    baseline_labels = {"mean": "Trung bình train", "median": "Trung vị train"}
+    baseline_labels = {"mean": "Training mean", "median": "Training median"}
     rows = [
         [baseline_labels.get(name, name), *(number(results["benchmark"][name][key], 4 if key == "R²" else 2)
                                           for key in metrics)]
         for name in ("mean", "median", *MODELS)
     ]
-    yield "benchmark", table("benchmark", f"Hiệu năng trên {test_n} mẫu kiểm tra, mô hình fit trên 273 mẫu.",
-                             ("Mô hình", *metrics), rows, (1, 2, 3, 4))
+    yield "benchmark", table("benchmark", f"Performance on {test_n} test observations after fitting on 273 training cases.",
+                             ("Model", *metrics), rows, (1, 2, 3, 4))
     deltas = [
         (name, number(row["delta_g"]), bounds(row["ci_low_g"], row["ci_high_g"]))
         for name, row in results["paired_delta_mae"].items()
     ]
-    yield "bootstrap", table("bootstrap", "Chênh lệch MAE so với OLS trên cùng mẫu kiểm tra.",
-                             ("Mô hình", "ΔMAE (g)", "CI percentile 95% (g)"), deltas, (1,))
+    yield "bootstrap", table("bootstrap", "Paired MAE differences from OLS on the same test set.",
+                             ("Model", "ΔMAE (g)", "95% percentile CI (g)"), deltas, (1,))
 
     import pandas as pd
 
@@ -77,18 +77,18 @@ def comparison_tables(results, test_n):
             for key in metrics:
                 digits = {"MSE (g²)": 0, "R²": 4}.get(key, 2)
                 summary.append(f"{number(scores[key].mean(), digits)} ± {number(scores[key].std(ddof=1), digits)}")
-            rows.append(("Cả hai" if name == "OLS" and same_ols else {"fixed": "Cố định", "nested": "Lồng nhau"}[protocol],
+            rows.append(("Both" if name == "OLS" and same_ols else {"fixed": "Fixed", "nested": "Nested"}[protocol],
                          name, *summary))
-    yield "cv", table("cv", "Trung bình ± độ lệch chuẩn mẫu giữa năm fold ngoài trên tập huấn luyện.",
-                      ("Quy trình", "Mô hình", *metrics), rows, (2, 3, 4, 5))
+    yield "cv", table("cv", "Mean ± sample standard deviation across five outer folds on the training set.",
+                      ("Protocol", "Model", *metrics), rows, (2, 3, 4, 5))
 
     periods = results["temporal_validation"]
     sizes = [len(period["row_ids"]["test"]) for period in periods]
     rows = []
-    for name in ("Trung vị", *MODELS):
+    for name in ("Median", *MODELS):
         row = [name]
         for period in periods:
-            if name == "Trung vị":
+            if name == "Median":
                 row.extend([number(period["median_baseline"]["MAE (g)"]), "–"])
             else:
                 interval = next(r for r in period["conformal_intervals"] if r["model"] == name and r["level"] == 0.95)
@@ -96,8 +96,8 @@ def comparison_tables(results, test_n):
                             f"{interval['n'] - interval['outside']}/{interval['n']}"])
         rows.append(row)
     yield "temporal", table(
-        "temporal", f"Kiểm tra theo năm. Tập năm sau có {sizes[0]} mẫu (2008) và {sizes[1]} mẫu (2009).",
-        ("Mô hình", "MAE 2008 (g)", "Trong PI 95%", "MAE 2009 (g)", "Trong PI 95%"),
+        "temporal", f"Evaluation by year, with {sizes[0]} cases in 2008 and {sizes[1]} in 2009.",
+        ("Model", "MAE 2008 (g)", "In 95% PI", "MAE 2009 (g)", "In 95% PI"),
         rows, (1, 2, 3, 4),
     )
 
@@ -111,8 +111,8 @@ def comparison_tables(results, test_n):
                         r["outside"], number(r["width_g"])])
         rows.append(row)
     yield "intervals", table(
-        "intervals", "Khoảng trên test của predictor fit trên 218 mẫu, hiệu chỉnh bằng 55 mẫu.",
-        ("Mô hình", "MAE (g)", "Trong 90%", "Ngoài", "Rộng (g)", "Trong 95%", "Ngoài", "Rộng (g)"),
+        "intervals", "Test intervals after fitting on 218 cases and calibrating on 55 cases.",
+        ("Model", "MAE (g)", "In 90% interval", "Outside", "Width (g)", "In 95% interval", "Outside", "Width (g)"),
         rows, (1, 2, 3, 4, 5, 6, 7),
     )
 
@@ -122,17 +122,17 @@ def data_tables(raw, train, test):
     from source.modeling import NUMERIC, TARGET
 
     schema = [
-        ("Loài (species)", "Danh mục", "species"),
-        ("Đảo (island)", "Danh mục", "island"),
-        ("Chiều dài mỏ (bill_length_mm)", "Số, mm", "bill_length_mm"),
-        ("Độ sâu mỏ (bill_depth_mm)", "Số, mm", "bill_depth_mm"),
-        ("Chiều dài cánh bơi (flipper_length_mm)", "Số, mm", "flipper_length_mm"),
-        ("Khối lượng (body_mass_g)", "Số, g", TARGET),
-        ("Giới tính (sex)", "Danh mục", "sex"),
-        ("Năm (year)", "Số nguyên", "year"),
+        ("Species (species)", "Categorical", "species"),
+        ("Island (island)", "Categorical", "island"),
+        ("Bill length (bill_length_mm)", "Numeric, mm", "bill_length_mm"),
+        ("Bill depth (bill_depth_mm)", "Numeric, mm", "bill_depth_mm"),
+        ("Flipper length (flipper_length_mm)", "Numeric, mm", "flipper_length_mm"),
+        ("Body mass (body_mass_g)", "Numeric, g", TARGET),
+        ("Sex (sex)", "Categorical", "sex"),
+        ("Year (year)", "Integer", "year"),
     ]
-    yield "missing", table("missing", "Từ điển dữ liệu và số giá trị thiếu trước khi điền khuyết.",
-                           ("Thuộc tính", "Kiểu, đơn vị", f"Gốc ({len(raw)})",
+    yield "missing", table("missing", "Data dictionary and missing values before imputation.",
+                           ("Variable", "Type and unit", f"Raw ({len(raw)})",
                             f"Train ({len(train)})", f"Test ({len(test)})"), [
                                (label, unit, *(frame[key].isna().sum() for frame in (raw, train, test)))
                                for label, unit, key in schema
@@ -142,12 +142,12 @@ def data_tables(raw, train, test):
     rows = []
     for label, group in pearson.groupby("Nhóm", sort=False):
         by_measure = group.set_index("Số đo").loc[NUMERIC]
-        rows.append((label, by_measure["n"].iloc[0], *[
+        rows.append(("Pooled" if label == "Gộp" else label, by_measure["n"].iloc[0], *[
             f"{number(r)} {bounds(lo, hi)}"
             for r, lo, hi in by_measure[["Pearson r", "CI 95% dưới", "CI 95% trên"]].to_numpy()
         ]))
-    yield "pearson", table("pearson", "Pearson r [CI bootstrap 95%] của số đo với khối lượng trên train.",
-                           ("Nhóm", "n", *MEASURES), rows, (1, 2, 3, 4), widths=(14, 5, 23, 23, 25))
+    yield "pearson", table("pearson", "Pearson correlation with body mass and 95% bootstrap intervals on the training set.",
+                           ("Group", "n", *MEASURES), rows, (1, 2, 3, 4), widths=(14, 5, 23, 23, 25))
 
     summary, _, sex, _, _, _ = group_analysis(train)
     rows = []
@@ -158,15 +158,25 @@ def data_tables(raw, train, test):
                      f"{number(overall['mean_g'], 1)} ± {number(overall['sd_g'], 1)}",
                      f"{row['n1']}/{row['n2']}", number(row["Chênh lệch (g)"], 1),
                      bounds(row["CI 95% dưới"], row["CI 95% trên"], 1)))
-    yield "eda-groups", table("eda-groups", "Khối lượng và chênh lệch trung bình đực − cái trên train.",
-                              ("Loài", "n", "TB ± SD (g)", "n đực/cái", "Chênh (g)", "CI 95% (g)"),
+    yield "eda-groups", table("eda-groups", "Training body mass and mean differences between males and females.",
+                              ("Species", "n", "Mean ± SD (g)", "Male/female n", "Difference (g)", "95% CI (g)"),
                               rows, (1, 2, 3, 4))
 
     scores = feature_cv(train)
-    labels = {"Bỏ flipper_length_mm": "Bỏ chiều dài cánh bơi", "Bỏ bill_length_mm": "Bỏ chiều dài mỏ",
-              "Bỏ bill_depth_mm": "Bỏ độ sâu mỏ", "Bỏ species": "Bỏ loài", "Bỏ sex": "Bỏ giới tính"}
-    yield "ablation", table("ablation", "Ablation bằng OLS trên năm fold phát triển chung.",
-                            ("Bộ đầu vào", "MAE TB ± SD (g)", "ΔMAE TB (g)"), [
+    labels = {
+        "Đủ 5 biến": "All five predictors",
+        "Chỉ ba số đo": "Measurements only",
+        "Bỏ flipper_length_mm": "Drop flipper length",
+        "Bỏ bill_length_mm": "Drop bill length",
+        "Bỏ bill_depth_mm": "Drop bill depth",
+        "Bỏ species": "Drop species",
+        "Bỏ sex": "Drop sex",
+        "Thêm đảo": "Add island",
+        "Thêm năm": "Add year",
+        "Thêm đảo và năm": "Add island and year",
+    }
+    yield "ablation", table("ablation", "OLS ablation on the same five development folds.",
+                            ("Predictor set", "Mean MAE ± SD (g)", "Mean ΔMAE (g)"), [
                                 (labels.get(label, label),
                                  f"{number(row['MAE TB'])} ± {number(row['MAE SD'])}",
                                  number(row["Δ MAE so với đủ 5 biến (g)"])) for label, row in scores.iterrows()
@@ -174,7 +184,7 @@ def data_tables(raw, train, test):
 
 
 def inference_tables(terms, assessments):
-    names = dict(zip(terms.index, ("Chặn", *MEASURES, "Chinstrap", "Gentoo", "Đực"), strict=True))
+    names = dict(zip(terms.index, ("Intercept", *MEASURES, "Chinstrap", "Gentoo", "Male"), strict=True))
     for kind, suffix in (("classical", ""), ("hc3", " HC3")):
         ci_prefix = "CI HC3" if suffix else "CI"
         rows = [
@@ -182,9 +192,9 @@ def inference_tables(terms, assessments):
              probability(row["p" + suffix]), bounds(row[ci_prefix + " low"], row[ci_prefix + " high"]))
             for key, row in terms.iterrows()
         ]
-        title = "OLS với sai số chuẩn HC3" if suffix else "OLS với sai số chuẩn cổ điển"
-        yield kind, table(kind, f"{title} trên tập huấn luyện.",
-                          ("Hệ số", "Ước lượng (g)", "SE (g)", "t", "p", "CI 95% (g)"),
+        title = "OLS with HC3 standard errors" if suffix else "OLS with classical standard errors"
+        yield kind, table(kind, f"{title} on the training set.",
+                          ("Term", "Estimate (g)", "SE (g)", "t", "p", "95% CI (g)"),
                           rows, (1, 2, 3, 4, 5), widths=(14, 13, 10, 10, 17, 31))
 
     rows = [
@@ -192,8 +202,8 @@ def inference_tables(terms, assessments):
         for name, (_, row) in zip(("RESET F (HC3)", "Jarque–Bera χ²", "Koenker LM χ²"),
                                   assessments.iterrows(), strict=True)
     ]
-    yield "diagnostics", table("diagnostics", "Kiểm định chẩn đoán trên phần dư OLS của tập huấn luyện.",
-                                ("Kiểm định", "Bậc tự do", "Thống kê", "p"), rows, (2, 3))
+    yield "diagnostics", table("diagnostics", "Diagnostics for OLS residuals on the training set.",
+                                ("Test", "Degrees of freedom", "Statistic", "p"), rows, (2, 3))
 
 
 def model_tables(train, test, results, fitted, regression, ridge, m2_results):
@@ -204,13 +214,13 @@ def model_tables(train, test, results, fitted, regression, ridge, m2_results):
     from source.ols_intervals import ols_prediction_intervals
 
     path_labels = {"flipper_length_mm": MEASURES[0], "bill_length_mm": MEASURES[1], "bill_depth_mm": MEASURES[2],
-                   "species_Chinstrap": "Chinstrap", "species_Gentoo": "Gentoo", "sex_male": "Đực"}
+                   "species_Chinstrap": "Chinstrap", "species_Gentoo": "Gentoo", "sex_male": "Male"}
     coefficients = ridge["coefficients"]
     generated_path = ridge["coefficient_path"]
     spread = ridge["coefficient_stability"].pivot(index="feature", columns="model", values="sd")
     yield "ridge-stability", table(
-        "ridge-stability", "Độ lệch chuẩn hệ số qua năm fold (g), quy về cùng thang train.",
-        ("Mô hình", *(path_labels[key] for key in coefficients.feature)),
+        "ridge-stability", "Coefficient standard deviations across five folds (g), on a common training scale.",
+        ("Model", *(path_labels[key] for key in coefficients.feature)),
         [(name, *(number(spread.loc[key, name]) for key in coefficients.feature)) for name in ("OLS", "M1")],
         (1, 2, 3, 4, 5, 6),
     )
@@ -219,8 +229,8 @@ def model_tables(train, test, results, fitted, regression, ridge, m2_results):
     scale = fitted["OLS"].named_steps["preprocess"].named_transformers_["numeric"].named_steps["scaler"].scale_
     influence = regression.get_influence()
     for label, ids in (
-        ("Phần dư student hóa lớn nhất", [train.index[np.argmax(np.abs(influence.resid_studentized_external))]]),
-        ("Ba Cook lớn nhất", pd.Series(influence.cooks_distance[0], index=train.index).nlargest(3).index.tolist()),
+        ("Largest absolute studentized residual", [train.index[np.argmax(np.abs(influence.resid_studentized_external))]]),
+        ("Three largest Cook's distances", pd.Series(influence.cooks_distance[0], index=train.index).nlargest(3).index.tolist()),
     ):
         rest = train.drop(ids)
         for name in ("OLS", "M4"):
@@ -233,8 +243,8 @@ def model_tables(train, test, results, fitted, regression, ridge, m2_results):
             max_coef = np.max(np.abs(new_coef - original.named_steps["regression"].coef_))
             sensitivity.append((label, ", ".join(map(str, ids)), name,
                                 number(delta_prediction.mean()), number(delta_prediction.max()), number(max_coef)))
-    yield "sensitivity", table("sensitivity", "Độ nhạy khi fit lại cùng cấu hình và bỏ các ID trên train.",
-                               ("Kịch bản", "ID bỏ", "Mô hình", r"TB \|Δŷ\| (g)",
+    yield "sensitivity", table("sensitivity", "Sensitivity when refitting the same configuration after removing training IDs.",
+                               ("Scenario", "Removed IDs", "Model", r"Mean \|Δŷ\| (g)",
                                 r"Max \|Δŷ\| (g)", r"Max \|Δβ\| (g)"),
                                sensitivity, (3, 4, 5), widths=(28, 13, 10, 14, 14, 14))
 
@@ -243,8 +253,8 @@ def model_tables(train, test, results, fitted, regression, ridge, m2_results):
         (label, *(number(curve.loc[(feature, model), "biên độ lệch khỏi đường thẳng (g)"])
                   for model in ("M2", "M3"))) for label, feature in zip(MEASURES, NUMERIC, strict=True)
     ]
-    yield "curvature", table("curvature", "Độ lệch lớn nhất khỏi đường thẳng riêng trong miền P5–P95 của train.",
-                             ("Số đo", "M2 (g)", "M3 (g)"), rows, (1, 2))
+    yield "curvature", table("curvature", "Largest departure from a fitted line in the P5–P95 training range.",
+                             ("Measurement", "M2 (g)", "M3 (g)"), rows, (1, 2))
 
     predictions = pd.DataFrame(results["test_predictions"]).set_index("row_id")[list(MODELS)]
     residuals = predictions.rsub(test[TARGET], axis=0)
@@ -253,17 +263,17 @@ def model_tables(train, test, results, fitted, regression, ridge, m2_results):
         groups = test[feature].fillna("thiếu")
         for label in order:
             errors = residuals.loc[groups.eq(label)]
-            rows.append(({"female": "Cái", "male": "Đực", "thiếu": "Thiếu giới tính"}.get(label, label),
+            rows.append(({"female": "Female", "male": "Male", "thiếu": "Unknown sex"}.get(label, label),
                          len(errors), *[number(errors[name].abs().mean()) for name in MODELS]))
-    yield "group-errors", table("group-errors", "MAE (g) theo từng nhóm trên cùng tập kiểm tra.",
-                                ("Nhóm", "n", *MODELS), rows, (1, 2, 3, 4, 5, 6))
+    yield "group-errors", table("group-errors", "MAE (g) by subgroup on the same test set.",
+                                ("Group", "n", *MODELS), rows, (1, 2, 3, 4, 5, 6))
 
     example = pd.DataFrame([[190, 38.5, 17.9, "Adelie", "female"]], columns=FEATURES)
     classical = ols_prediction_intervals(fitted["OLS"], regression, example).iloc[0]
     yield "classical-example", (
-        f"Với Adelie cái, cánh bơi 190 mm, mỏ dài 38,5 mm và sâu 17,9 mm, OLS fit trên 273 mẫu "
-        f"ước lượng {number(classical['mean'])} g. CI 95% của kỳ vọng là "
-        f"{bounds(classical['mean_ci_lower'], classical['mean_ci_upper'])} g. PI 95% cho cá thể là "
+        f"For a female Adelie with a 190 mm flipper, 38.5 mm bill length, and 17.9 mm bill depth, "
+        f"OLS fit on 273 rows predicts {number(classical['mean'])} g. The 95% mean CI is "
+        f"{bounds(classical['mean_ci_lower'], classical['mean_ci_upper'])} g. The 95% individual PI is "
         f"{bounds(classical['obs_ci_lower'], classical['obs_ci_upper'])} g."
     )
 
@@ -273,8 +283,8 @@ def model_tables(train, test, results, fitted, regression, ridge, m2_results):
     for name, frame in [("OLS", example), ("OLS", wider), ("M2", wider)]:
         pred, low, high = (float(x[0]) for x in calibrated[name].interval(frame, 0.95))
         rows.append((int(frame.flipper_length_mm.iloc[0]), name, number(pred, 1), bounds(low, high, 1)))
-    yield "web-example", table("web-example", "Ba lượt thử ở chế độ Khoảng cá thể, mức mục tiêu 95%.",
-                               ("Cánh bơi (mm)", "Mô hình", "Dự đoán (g)", "Khoảng (g)"), rows, (0, 2, 3))
+    yield "web-example", table("web-example", "Three predictions in Individual Intervals at the 95% target level.",
+                               ("Flipper length (mm)", "Model", "Prediction (g)", "Interval (g)"), rows, (0, 2, 3))
 
     plots(train, test, predictions, fitted, regression, generated_path, example)
 
@@ -298,7 +308,7 @@ def plots(train, test, predictions, fitted, regression, ridge_path, example):
 
     def save(fig, name):
         fig.savefig(FIGURES / f"{name}.pdf", bbox_inches="tight", pad_inches=0.05,
-                    metadata={"Creator": "Lab 01 – Palmer Penguins", "CreationDate": None})
+                    metadata={"Creator": "Palmer Penguins Regression", "CreationDate": None})
         fig.savefig(FIGURES / f"{name}.png", dpi=155, bbox_inches="tight", pad_inches=0.05)
         plt.close(fig)
 
@@ -316,7 +326,7 @@ def plots(train, test, predictions, fitted, regression, ridge_path, example):
     bins = np.arange(2600, 6610, 250)
     hist.hist([train.loc[train.species.eq(name), TARGET] for name in SPECIES], bins=bins, stacked=True,
               color=list(SPECIES.values()), label=list(SPECIES), alpha=0.86)
-    hist.set(xlabel="Khối lượng (g)", ylabel="Số cá thể")
+    hist.set(xlabel="Body mass (g)", ylabel="Count")
     hist.legend(loc="upper right", fontsize=7)
     positions = np.array([0, 1, 3, 4, 6, 7])
     subsets = [train.loc[train.species.eq(name) & train.sex.eq(sex), TARGET]
@@ -326,7 +336,7 @@ def plots(train, test, predictions, fitted, regression, ridge_path, example):
     for patch, color, is_male in zip(boxes["boxes"], np.repeat(list(SPECIES.values()), 2), [False, True] * 3):
         patch.set(facecolor=color if is_male else "white", alpha=0.55 if is_male else 1, edgecolor=color)
     groups.set_xticks(np.arange(3) * 3 + 0.5, list(SPECIES))
-    groups.set(ylabel="Khối lượng (g)", xlabel="Cái (trái), đực (phải) trong mỗi loài")
+    groups.set(ylabel="Body mass (g)", xlabel="Female (left), male (right) within species")
     save(fig, "eda-mass")
 
     fig, panels = axes(3, 1.82)
@@ -341,7 +351,7 @@ def plots(train, test, predictions, fitted, regression, ridge_path, example):
             ax.plot(x, np.polyval(np.polyfit(train[feature], train[TARGET], 1), x),
                     color="#273746", ls="--", lw=1)
         ax.set_xlabel(f"{label} (mm)")
-    panels[0].set_ylabel("Khối lượng (g)")
+    panels[0].set_ylabel("Body mass (g)")
     save(fig, "eda-measurements")
 
     fig, (resid, qq) = axes(2, 2.25)
@@ -349,23 +359,23 @@ def plots(train, test, predictions, fitted, regression, ridge_path, example):
     curve = sm.nonparametric.lowess(regression.resid, regression.fittedvalues, frac=0.55)
     resid.plot(*curve.T, color=LINES["M2"], lw=1.5)
     resid.axhline(0, color="#84929b", linestyle="--")
-    resid.set(xlabel="Giá trị khớp (g)", ylabel="Phần dư (g)")
+    resid.set(xlabel="Fitted mass (g)", ylabel="Residual (g)")
     qq_plot = sm.ProbPlot(regression.get_influence().resid_studentized_internal)
     qq.scatter(qq_plot.theoretical_quantiles, qq_plot.sample_quantiles, s=10, color=LINES["OLS"], alpha=0.6)
     qq.plot([-3.1, 3.1], [-3.1, 3.1], ls="--", color="#84929b")
-    qq.set(xlabel="Phân vị chuẩn lý thuyết", ylabel="Phần dư student hóa nội bộ")
+    qq.set(xlabel="Theoretical normal quantile", ylabel="Internally studentized residual")
     save(fig, "ols-diagnostics")
 
     fig, panels = axes(2, 2.0)
     terms = (*NUMERIC, "species_Chinstrap", "species_Gentoo", "sex_male")
-    for j, (feature, label) in enumerate(zip(terms, (*MEASURES, "Chinstrap", "Gentoo", "Đực"), strict=True)):
+    for j, (feature, label) in enumerate(zip(terms, (*MEASURES, "Chinstrap", "Gentoo", "Male"), strict=True)):
         ax = panels[j // 3]
         path = ridge_path.loc[ridge_path.feature.eq(feature)].sort_values("alpha")
         ax.plot(path.alpha, path.coefficient, label=label, marker="o", ms=2.6, color=list(SPECIES.values())[j % 3])
     for ax in panels:
-        ax.set(xscale="log", xlabel="α (thang log)", ylabel="Hệ số (g)")
+        ax.set(xscale="log", xlabel="α (log scale)", ylabel="Coefficient (g)")
         ax.axvline(0.1, color="#86929a", linestyle="--", linewidth=0.9)
-        ax.set_xticks([0.01, 0.1, 1, 10, 100], ["0,01", "0,1", "1", "10", "100"])
+        ax.set_xticks([0.01, 0.1, 1, 10, 100], ["0.01", "0.1", "1", "10", "100"])
         ax.xaxis.set_minor_locator(NullLocator())
         ax.legend(ncol=3, loc="upper center", fontsize=7.2, handlelength=1.2)
         ax.margins(y=0.22)
@@ -384,7 +394,7 @@ def plots(train, test, predictions, fitted, regression, ridge_path, example):
         ax.plot(observed, np.full(len(observed), 0.025), "|", color="#526874", alpha=0.22, ms=4,
                 transform=ax.get_xaxis_transform())
         ax.set(xlabel=f"{label} (mm)", ylim=(-780, 720))
-    panels[0].set_ylabel("Thay đổi dự đoán (g)")
+    panels[0].set_ylabel("Change in prediction (g)")
     panels[2].legend(loc="upper left", fontsize=7.5)
     save(fig, "conditional-effects")
 
@@ -394,15 +404,15 @@ def plots(train, test, predictions, fitted, regression, ridge_path, example):
         valid = test.species.eq(species)
         actual.scatter(test.loc[valid, TARGET], predictions.loc[valid, "OLS"], s=13, c=color, alpha=0.7, linewidths=0)
     actual.plot([2700, 6000], [2700, 6000], "--", color="#84929b", lw=1)
-    actual.set(xlabel="Thực tế (g)", ylabel="Dự đoán OLS (g)", xlim=(2650, 6100), ylim=(2650, 6100))
+    actual.set(xlabel="Observed mass (g)", ylabel="OLS prediction (g)", xlim=(2650, 6100), ylim=(2650, 6100))
     for name, dash in zip(("OLS", "M2", "M4"), ("--", "-", "-."), strict=True):
         hist.hist(residuals[name], bins=np.arange(-800, 901, 200), histtype="step",
                   color=LINES[name], linestyle=dash, linewidth=1.4, label=name)
     hist.legend()
-    hist.set(xlabel="Phần dư (g)", ylabel="Số cá thể")
+    hist.set(xlabel="Residual (g)", ylabel="Count")
     resid.scatter(predictions["OLS"], residuals["OLS"], s=15, color=LINES["OLS"], alpha=0.6, linewidths=0)
     resid.axhline(0, ls="--", color="#84929b", lw=1)
-    resid.set(xlabel="Dự đoán OLS (g)", ylabel="Phần dư OLS (g)")
+    resid.set(xlabel="OLS prediction (g)", ylabel="OLS residual (g)")
     save(fig, "test-residuals")
 
 def refresh(comparison, m2_directory):

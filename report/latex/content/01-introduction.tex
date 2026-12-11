@@ -1,13 +1,48 @@
-\section*{Tóm tắt}
-\addcontentsline{toc}{section}{Tóm tắt}
-Nhóm xây dựng năm mô hình để dự đoán khối lượng chim cánh cụt từ ba số đo hình thái, loài và giới tính. Trên 69 cá thể kiểm tra của bộ Palmer Penguins, bình phương tối thiểu thông thường (OLS) đạt MAE 256,68\,g, giảm 58,6\% so với dự đoán bằng trung vị tập huấn luyện. M2 có MAE thấp nhất (252,93\,g) và M4 có RMSE thấp nhất (304,67\,g). Cả bốn khoảng bootstrap 95\% của chênh lệch MAE so với OLS đều chứa 0. Kiểm định chéo lồng nhau và hai lượt dự đoán năm sau cho thấy thứ hạng có thể thay đổi theo cách chia dữ liệu. Ứng dụng web cho phép thử cả năm mô hình, xem ảnh hưởng của từng đầu vào và đọc khoảng dự đoán cá thể ở hai mức mục tiêu.
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+We fit five regression models to estimate penguin body mass. On
+69 held-out Palmer Penguins observations, ordinary least squares
+(OLS) had a mean absolute error (MAE) of 256.68\,g, a 58.6\%
+reduction from predicting the training median. M2 had the lowest
+MAE (252.93\,g), and M4 had the lowest root mean squared error
+(RMSE, 304.67\,g). All four 95\% bootstrap intervals for the
+MAE differences from OLS included zero. The model rankings
+changed under nested cross-validation and evaluation by year.
+The web application lets users try all five models, explore
+prediction trends, and examine prediction interval coverage.
 
-\section{Giới thiệu}
+\section{Introduction}
 \label{sec:intro}
-Khi có số đo cánh bơi và mỏ nhưng chưa có số cân, ước lượng khối lượng theo gam là một bài toán hồi quy có đầu ra rõ ràng và có thể kiểm tra bằng sai số trực tiếp. Bộ Palmer Penguins ghi nhận ba loài với miền số đo và khối lượng khác nhau. Dữ liệu này cho phép khảo sát mức thông tin của số đo trong từng loài và phần thông tin bổ sung của loài, giới tính trong cùng một thiết kế hồi quy~\cite{lab01,palmerpenguins,gorman2014}.
+When measurements of a penguin's flipper and bill are available,
+we can use them to estimate its body mass
+(\texttt{body\_mass\_g}) in grams. The five predictors are flipper
+length, bill length, bill depth (all in millimeters), species, and
+sex. The three species in Palmer Penguins let us examine what
+the measurements explain within each species and what species
+and sex add to the prediction. The intended use is limited to
+the species and measurement ranges represented in the
+data~\cite{lab01,palmerpenguins,gorman2014}.
 
-Mỗi hàng là một quan sát về một cá thể. Đích liên tục $y$ là khối lượng cơ thể (\texttt{body\_mass\_g}). Năm đầu vào gồm chiều dài cánh bơi, chiều dài mỏ, độ sâu mỏ, loài và giới tính. Ba số đo dùng đơn vị mm. Mô hình trả về $\hat y$ theo gam cho cá thể thuộc các loài đã quan sát, trong phạm vi số đo có dữ liệu hỗ trợ.
+We use OLS as a reference to ask whether coefficient shrinkage
+improves stability across folds, whether allowing curvature
+reduces out-of-sample error, and whether Huber loss reduces
+sensitivity to influential observations. We also examine the
+width and coverage of individual prediction intervals.
 
-Nhóm lấy OLS làm mốc rồi thay đổi từng thành phần của thiết kế để trả lời ba câu hỏi. Phạt hệ số có làm nghiệm ổn định hơn giữa các fold hay không? Biểu diễn cong có giảm sai số khi giữ lại dữ liệu để đánh giá hay không? Giảm ảnh hưởng của phần dư lớn có làm dự đoán ít nhạy hơn khi bỏ các điểm ảnh hưởng hay không? Nhóm cũng kiểm tra độ rộng và độ bao phủ của khoảng dự đoán ở cấp cá thể.
-
-Tiết Trọng Khiêm thực hiện M1 Ridge và đánh giá ổn định hệ số. Nguyễn Khang Hy thực hiện M2 B-spline và kiểm định độ cong. Nguyễn Đức Hưng thực hiện OLS, M3, suy luận và bản web tĩnh. Trần Thiên Phúc thực hiện EDA, M4 Huber và tích hợp notebook. Nhóm đối chiếu các mô hình trên cùng quy trình huấn luyện và cùng ID kiểm tra~\cite{repo}.
+\begin{table}[!htbp]
+  \caption[Team contributions]{Contributions and supporting work for each team member.}
+  \label{tab:contributions}
+  \begin{tabularx}{\linewidth}{@{}lY@{}}
+    \toprule
+    \textbf{Member} & \textbf{Contribution and evidence} \\
+    \midrule
+    Tiết Trọng Khiêm & M1 Ridge, multicollinearity, and coefficient stability. \labfile{report/ridge-m1-week2.md}{Coefficient paths and cross-validation}. \\
+    \addlinespace[1.5pt]
+    Nguyễn Khang Hy & M2 B-splines, fold checks, bootstrap comparisons, and tests for curvature. \labfile{report/m2_week2/M2_week2_report.md}{M2 analysis}. \\
+    \addlinespace[1.5pt]
+    Nguyễn Đức Hưng & OLS, M3, statistical inference, prediction intervals, and the web application. \labfile{report/section-3-3-evaluation.md}{OLS and M3 analysis} and \labfile{report/static-deployment.md}{deployment}. \\
+    \addlinespace[1.5pt]
+    Trần Thiên Phúc & Exploratory data analysis (EDA), M4 Huber, sensitivity analysis, and notebook integration. \labfile{report/eda-week1.md}{EDA}, \labfile{report/huber-m4-week2.md}{Huber analysis}, and \labfile{source/lab01.ipynb}{notebook}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

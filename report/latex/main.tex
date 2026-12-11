@@ -1,16 +1,17 @@
-% Adapted for Lab 01 on 2026-12-06 from Hoang-Quan Tran's HCMUS-report-template (GPL-3.0).
+% Adapted on 2026-12-06 from Hoang-Quan Tran's HCMUS-report-template (GPL-3.0).
 % Provenance and build instructions are in README.md.
 \documentclass[12pt,letterpaper]{article}
 \usepackage{cmap}
+\PassOptionsToPackage{unicode}{hyperref}
 \usepackage{hcmus-report-template}
 \usepackage{array,booktabs,tabularx}
-\usepackage{caption}
+\usepackage{caption,titlesec}
 \usepackage{etoolbox}
 \usepackage[protrusion=false]{microtype}
 
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{2pt}
-\renewcommand{\baselinestretch}{1.5}
+\renewcommand{\baselinestretch}{1.33}
 \raggedbottom
 \clubpenalty=10000
 \widowpenalty=10000
@@ -20,27 +21,35 @@
 \captionsetup{font={small,stretch=1.15},labelfont=bf}
 \setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
 \setlength{\intextsep}{11pt plus 2pt minus 2pt}
+\titlespacing*{\section}{0pt}{12pt plus 3pt minus 2pt}{6pt}
+\titlespacing*{\subsection}{0pt}{9pt plus 2pt minus 1pt}{4pt}
 
-\newcommand{\coursename}{Học máy (Machine Learning)}
-\newcommand{\reporttitle}{Báo cáo Lab 01}
-\newcommand{\reportname}{Dự đoán khối lượng cơ thể chim cánh cụt}
+\newcommand{\coursename}{Introduction to Machine Learning}
+\newcommand{\reporttitle}{Project Report}
+\newcommand{\reportname}{Predicting Penguin Body Mass}
 \newcommand{\studentname}{%
   Tiết Trọng Khiêm (24127058)\\
   Nguyễn Khang Hy (24127280)\\
   Nguyễn Đức Hưng (24127174)\\
   Trần Thiên Phúc (24127506)}
-\newcommand{\teachername}{}
+\newcommand{\teachername}{%
+  Bùi Tiến Lên, Ph.D.\\
+  Võ Nhật Tân, M.Sc.}
 \newcommand{\groupid}{4}
+\newcommand{\labfile}[2]{%
+  \href{https://github.com/phuctran33/regression-lab01/blob/bf95216395746d2ae93c02461c54d0f82967e4cf/#1}{#2}}
 
-\lhead{\reporttitle{} -- Hồi quy tuyến tính}
-\rhead{Trường Đại học Khoa học Tự nhiên - ĐHQG-HCM\\\coursename}
+\lhead{\reporttitle{} -- Linear Regression}
+\rhead{University of Science, VNU-HCM\\\coursename}
 \lfoot{\LaTeX\ by \href{https://github.com/trhgquan}{Quan, Tran Hoang}}
+\rfoot{Page \thepage}
 \hypersetup{
-  pdftitle={Lab 01 - Dự đoán khối lượng cơ thể chim cánh cụt},
+  pdftitle={Predicting Penguin Body Mass},
   pdfauthor={Tiết Trọng Khiêm, Nguyễn Khang Hy, Nguyễn Đức Hưng, Trần Thiên Phúc},
-  pdfsubject={Hồi quy tuyến tính trên dữ liệu Palmer Penguins},
+  pdfsubject={Introduction to Machine Learning project, Group 4},
   pdfkeywords={Palmer Penguins, comparison SHA-256 2789a3b02736bb5062db1fcf535e4e51e1f7b73a1554f1f2a064598ed98b037d},
-  pdflang={vi-VN},
+  pdflang={en},
+  bookmarksdepth=2,
   colorlinks=true,
   linkcolor=blue!55!black,
   citecolor=blue!55!black,
@@ -48,6 +57,8 @@
 }
 
 \begin{document}
+\renewcommand{\tablename}{Table}
+\renewcommand{\figurename}{Figure}
 \pagenumbering{gobble}
 \hypersetup{pageanchor=false}
 \input{content/title}
@@ -58,16 +69,25 @@
 \small
 \setstretch{1.08}
 \setlength{\parskip}{0pt}
+\renewcommand{\contentsname}{Contents}
+\renewcommand{\listtablename}{List of Tables}
+\renewcommand{\listfigurename}{List of Figures}
+\setcounter{tocdepth}{1}
 \tableofcontents
-\clearpage
-\phantomsection
-\addcontentsline{toc}{section}{Danh sách bảng}
-\listoftables
-\phantomsection
-\addcontentsline{toc}{section}{\listfigurename}
-\listoffigures
+\noindent
+\begin{minipage}[t]{0.52\linewidth}
+  \phantomsection
+  \addcontentsline{toc}{section}{List of Tables}
+  \listoftables
+\end{minipage}\hfill
+\begin{minipage}[t]{0.45\linewidth}
+  \phantomsection
+  \addcontentsline{toc}{section}{List of Figures}
+  \listoffigures
+\end{minipage}
 \clearpage
 \endgroup
+\setcounter{tocdepth}{2}
 
 \pagenumbering{arabic}
 \input{content/01-introduction}
@@ -79,12 +99,14 @@
 \input{content/07-application}
 \input{content/08-conclusion}
 
-\renewcommand{\refname}{Tài liệu tham khảo}
+\clearpage
+\renewcommand{\refname}{References}
 \phantomsection
-\addcontentsline{toc}{section}{Tài liệu tham khảo}
+\addcontentsline{toc}{section}{References}
 \bibliographystyle{unsrt}
 \begingroup
-\setstretch{1.17}
+\small
+\setstretch{1.05}
 \bibliography{ref/references}
 \endgroup
 \end{document}

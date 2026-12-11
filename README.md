@@ -1,8 +1,10 @@
-# Lab 01 – Dự đoán khối lượng chim cánh cụt
+# Dự đoán khối lượng chim cánh cụt
+
+Đồ án Nhập môn Học máy của Nhóm 4.
 
 Nhóm dùng Palmer Penguins để ước lượng khối lượng một cá thể khi đã có chiều dài cánh bơi, chiều dài mỏ, độ sâu mỏ (mm), loài và giới tính. Đích dự đoán là `body_mass_g` (g). Sau khi bỏ hai dòng thiếu nhãn trong 344 dòng gốc, seed 42 cho 273 mẫu train và 69 mẫu test. [Dữ liệu và giấy phép CC0](https://allisonhorst.github.io/palmerpenguins/)
 
-[PDF nộp Lab 01](report/integration.pdf) · [Mã nguồn LaTeX](report/latex/main.tex) · [Hướng dẫn build](report/latex/README.md) · [Ma trận đối chiếu đề bài](report/audit.md) · [Notebook](source/lab01.ipynb) · [Ứng dụng Web](https://palmer-penguins-lab01.vercel.app/) · [Video demo](report/demo.mp4)
+[Báo cáo tiếng Anh (PDF)](report/integration.pdf) · [Bản phân tích chi tiết](report/integration.md) · [Mã nguồn LaTeX](report/latex/main.tex) · [Hướng dẫn build](report/latex/README.md) · [Đối chiếu đề bài](report/audit.md) · [Notebook](source/lab01.ipynb) · [Web demo](https://palmer-penguins-lab01.vercel.app/) · [Video demo do Nhóm 4 quay (15:58)](https://drive.google.com/file/d/1Xoy28Eo-tf4dKJQ5IrZA2FfyYbU5_crm/view?usp=sharing)
 
 ## Cài đặt và chạy
 
@@ -33,13 +35,23 @@ python -m source.check_week2 --notebook
 
 Lệnh đầu tạo lại `report/comparison.json`. Lệnh cuối chạy các CLI mô hình, bộ kiểm thử và notebook từ kernel mới. `source/` chứa notebook và mã Python, `web/` chứa bản web tĩnh, `data/` lưu CSV, `report/` lưu phân tích và `tests/` chứa các bộ kiểm tra.
 
-## Nhóm thực hiện
+## Gói nộp
+
+Xuất mã nguồn và tài liệu từ commit đã chốt. Gói Moodle của Nhóm 4 gồm PDF tiếng Anh, dữ liệu hoặc link dữ liệu, mã nguồn hoặc link GitHub, tệp môi trường và video demo do nhóm quay. Trước khi chạy các lệnh dưới đây, tải [Group4_Lab1.mp4](https://drive.google.com/file/d/1Xoy28Eo-tf4dKJQ5IrZA2FfyYbU5_crm/view?usp=sharing) vào thư mục gốc của repository.
+
+```bash
+mkdir -p output
+git archive --format=zip --output="output/Group 4.zip" HEAD
+zip -0j "output/Group 4.zip" Group4_Lab1.mp4
+```
+
+## Nhóm 4
 
 | Thành viên | Mô hình và phần phụ trách |
 | --- | --- |
-| Tiết Trọng Khiêm | [M1 Ridge](source/models/m1.py), mô tả bài toán và quy trình chia tập |
-| Nguyễn Khang Hy | [M2 cubic B-spline](source/models/m2.py), tổng hợp đánh giá các mô hình |
-| Nguyễn Đức Hưng | [OLS](source/models/ols.py) và [M3 spline làm mượt](source/models/m3.py), phân tích thống kê |
-| Trần Thiên Phúc | [M4 Huber](source/models/m4.py), EDA và tích hợp notebook, ứng dụng |
+| Tiết Trọng Khiêm | M1 Ridge, mô tả bài toán, quy trình chia tập và độ ổn định hệ số. [Phân tích Ridge](report/ridge-m1-week2.md) |
+| Nguyễn Khang Hy | M2 B-spline, so sánh mô hình và kiểm định độ cong. [Phân tích M2](report/m2_week2/M2_week2_report.md) |
+| Nguyễn Đức Hưng | OLS, M3, suy luận thống kê, khoảng dự đoán và triển khai web. [Phân tích OLS/M3](report/section-3-3-evaluation.md) · [Triển khai](report/static-deployment.md) |
+| Trần Thiên Phúc | EDA, M4 Huber và tích hợp notebook, ứng dụng. [EDA](report/eda-week1.md) · [Phân tích Huber](report/huber-m4-week2.md) |
 
 [Phân tích EDA](report/eda-week1.md) · [Ghi công ảnh và phông chữ](report/figures/wildlife/credits.md)
