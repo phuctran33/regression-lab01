@@ -20,6 +20,6 @@ Báo cáo đối chiếu đề *Machine Learning – Lab 01: Linear Regression P
 
 ## Đăng ký và bàn giao
 
-MSSV 24127058 của Tiết Trọng Khiêm có trong tài liệu Lab 01. MSSV 24127174 của Nguyễn Đức Hưng và 24127506 của Trần Thiên Phúc đã được đối chiếu với tài liệu học tập hiện có. MSSV của Nguyễn Khang Hy, tên giảng viên hướng dẫn và mã nhóm chưa có xác nhận trong hồ sơ Lab 01. Lớp học và người đại diện nộp cũng chưa xác minh. Issue phân công ghi việc chốt thông tin đăng ký trên Moodle. [Phân công bàn giao](https://github.com/phuctran33/regression-lab01/issues/23)
+MSSV 24127058 của Tiết Trọng Khiêm có trong tài liệu Lab 01. MSSV 24127174 của Nguyễn Đức Hưng và 24127506 của Trần Thiên Phúc đã được đối chiếu với tài liệu học tập hiện có. Nhóm xác nhận Nguyễn Khang Hy có MSSV 24127280 và mã nhóm trên Moodle là 4. Lớp học, tên giảng viên hướng dẫn và người đại diện nộp chưa được xác minh. Issue phân công ghi việc chốt thông tin đăng ký trên Moodle. [Phân công bàn giao](https://github.com/phuctran33/regression-lab01/issues/23)
 
 Đề yêu cầu một đại diện nộp gói `Group [Group-ID].zip` kèm PDF, video, dữ liệu, mã nguồn và tệp môi trường. Bản PDF dùng Codex hỗ trợ đối chiếu số liệu, biên tập và dàn trang. Mục 1 của đề yêu cầu nhóm rà và điều chỉnh phần có dùng công cụ hỗ trợ trước khi nộp. [PDF](integration.pdf) · [Video](demo.mp4) · [Môi trường Python](../requirements.txt)

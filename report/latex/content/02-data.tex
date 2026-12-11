@@ -36,9 +36,14 @@ Trên 273 hàng train, khối lượng có trung bình 4\,207,88\,g, SD 814,24\,
 \end{figure}
 
 \clearpage
-Welch ANOVA theo loài cho $F(2;155{,}73)=274{,}07$, $p=9{,}74\times10^{-52}$. Sau hiệu chỉnh Holm, Gentoo nặng hơn Adelie trung bình khoảng 1\,405\,g trong mẫu. Chênh lệch Chinstrap trừ Adelie là 18,67\,g (CI 95\% từ $-111{,}64$ đến $148{,}98$\,g). Chênh lệch đực trừ cái từ 416,9 đến 811,6\,g. Wald HC3 cho tương tác loài $\times$ giới tính có $p=0{,}0016$ trên 268 ca có giới tính~\cite{statsmodels,repo}.
+\begingroup
+\setstretch{1.35}
+Welch ANOVA theo loài cho $F(2;155{,}73)=274{,}07$, $p=9{,}74\times10^{-52}$. Gentoo nặng hơn Adelie trung bình 1\,405\,g (CI Welch 95\% từng cặp từ 1\,277 đến 1\,534\,g). Khác biệt vẫn có ý nghĩa sau khi hiệu chỉnh Holm cho ba p-value so sánh giữa các loài. Chênh lệch Chinstrap trừ Adelie là 18,67\,g (CI 95\% từ $-111{,}64$ đến $148{,}98$\,g). Chênh lệch đực trừ cái từ 416,9 đến 811,6\,g. Wald HC3 cho tương tác loài $\times$ giới tính có $p=0{,}0016$ trên 268 ca có giới tính~\cite{statsmodels,repo}.
 
 \subsection{Số đo hình thái và đảo dấu tương quan}
+\definecolor{plotAdelie}{HTML}{25677C}
+\definecolor{plotChinstrap}{HTML}{9B4B31}
+\definecolor{plotGentoo}{HTML}{377354}
 Bảng~\ref{tab:pearson} và Hình~\ref{fig:measurements} cho thấy cánh bơi có tương quan gộp cao nhất. Độ sâu mỏ đổi dấu khi tách loài, với Pearson và Spearman cùng hướng.
 
 \begin{table}[H]
@@ -60,10 +65,14 @@ Bảng~\ref{tab:pearson} và Hình~\ref{fig:measurements} cho thấy cánh bơi 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.93\linewidth]{eda-measurements.pdf}
-  \caption[Số đo hình thái và xu hướng trong loài]{Ba số đo và khối lượng trên train. Nét liền là LOWESS trong từng loài, nét đứt ở ô độ sâu mỏ là hồi quy tuyến tính gộp.}
+  \caption[Số đo hình thái và xu hướng trong loài]{Nét liền là LOWESS theo loài (\textcolor{plotAdelie}{\rule{0.8em}{1pt}}~Adelie, \textcolor{plotChinstrap}{\rule{0.8em}{1pt}}~Chinstrap, \textcolor{plotGentoo}{\rule{0.8em}{1pt}}~Gentoo). Nét đứt là hồi quy tuyến tính gộp của độ sâu mỏ.}
   \label{fig:measurements}
 \end{figure}
 
-Trong 268 ca đủ thông tin, Gentoo có mỏ nông hơn và khối lượng lớn hơn trung bình, tạo đảo dấu Simpson khi gộp loài. Độ dốc độ sâu mỏ từ $-197{,}52$\,g/mm khi gộp thành $+253{,}44$\,g/mm khi điều chỉnh theo loài. Tương tác độ sâu $\times$ loài cho $p=0{,}0030$ (Wald HC3). Tách riêng theo giới tính vẫn cho tương quan âm.
+Trên cùng 268 ca đủ thông tin để phân tầng, tương quan độ sâu mỏ--khối lượng dương ở cả ba loài, âm ở cả hai giới và khác dấu giữa các đảo. Gentoo có mỏ nông hơn và nặng hơn trung bình, giúp giải thích vì sao tương quan đổi dấu khi gộp loài.
 
-Bootstrap Pearson (2\,000 lượt) cho CI 95\% của độ sâu mỏ gộp từ $-0{,}54$ đến $-0{,}41$. Nhóm chạy thêm 9\,999 lượt hoán vị hai phía. Quy tắc $1{,}5\times\mathrm{IQR}$ gắn cờ ID 313 (4\,800\,g) trong Chinstrap, và lượt fit chính giữ lại ca này~\cite{scipy,repo}.
+Trên 273 ca có số đo mỏ, khối lượng và loài, độ dốc đổi từ $-197{,}52$\,g/mm khi gộp sang $+253{,}44$\,g/mm khi điều chỉnh theo loài. Tương tác độ sâu $\times$ loài cho $p=0{,}0030$ (Wald HC3).
+
+Bootstrap Pearson (2\,000 lượt) cho CI 95\% của độ sâu mỏ gộp từ $-0{,}54$ đến $-0{,}41$. Kiểm định hoán vị hai phía (9\,999 lượt) cho $p=0{,}0002$. Quy tắc $1{,}5\times\mathrm{IQR}$ gắn cờ ID 313 (4\,800\,g) trong Chinstrap, và lượt fit chính giữ lại ca này~\cite{scipy,repo}.
+
+\endgroup

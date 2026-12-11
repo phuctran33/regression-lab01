@@ -16,9 +16,6 @@
 \HRule \\[0.5cm]
 
 \textbf{\large Môn học: \coursename}\\[0.5cm]
-\ifdefempty{\groupid}{}{%
-  {\large Nhóm \groupid\par}\vspace{0.3cm}
-}
 
 \begin{minipage}[t]{0.46\textwidth}
 \begin{flushleft}
@@ -39,7 +36,7 @@
 }
 \par\vspace{1cm}
 
-{\large Tháng 12 năm 2026\par}\vspace{1cm}
+{\large \ifdefempty{\groupid}{}{Nhóm \groupid\enspace\textbullet\enspace}Tháng 12 năm 2026\par}\vspace{1cm}
 
 \includegraphics[width=1.65in]{img/hcmus-logo.png}\par
 \vfill

@@ -11,7 +11,7 @@ Sau khi loại hai hàng thiếu nhãn, nhóm chia ngẫu nhiên 342 hàng (tỷ
 Các phép biến đổi được fit lại cùng mô hình trong mỗi fold. Kiểm tra M2 xác nhận các mốc biên và giá trị điền lấy từ phần fit, dù validation có giá trị ngoài miền. Khi dự đoán, Python và web dùng cùng tham số tiền xử lý đã học~\cite{repo}.
 
 \subsection{Lý do giữ năm biến}
-Bảng~\ref{tab:ablation} dùng OLS trên năm fold chung. Bỏ loài và giới tính làm MAE tăng 58,44 và 26,34\,g. Bỏ từng số đo hoặc thêm đảo, năm cũng làm MAE tăng. Nhóm giữ bộ năm biến cho benchmark và chạy lại bộ chọn trong các lượt đánh giá ở Mục~\ref{sec:protocol}.
+Bảng~\ref{tab:ablation} dùng OLS trên năm fold chung. Bỏ loài và giới tính làm MAE tăng 58,44 và 26,34\,g. Bỏ từng số đo hoặc thêm đảo, năm cũng làm MAE tăng. Nhóm giữ năm biến cho benchmark. Đảo và năm chỉ được khảo sát ở bước này. Bộ chọn ở Mục~\ref{sec:protocol} xét bảy tập con của năm đầu vào đã giữ.
 
 \begin{table}[H]
   \centering

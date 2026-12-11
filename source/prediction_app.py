@@ -69,7 +69,7 @@ class InputDropdown(widgets.Dropdown):
 
 class Anatomy(anywidget.AnyWidget):
     _esm = ASSETS / "anatomy.js"
-    svg = traitlets.Unicode((ASSETS / "anatomy.svg").read_text()).tag(sync=True)
+    svg = traitlets.Unicode((ASSETS / "anatomy.svg").read_text(encoding="utf-8")).tag(sync=True)
     art = traitlets.Dict({
         name: _image_url(name.lower() + ".webp")
         for name in ("Adelie", "Chinstrap", "Gentoo")
