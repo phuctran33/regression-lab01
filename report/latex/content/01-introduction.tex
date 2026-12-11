@@ -1,0 +1,48 @@
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+We fit five regression models to estimate penguin body mass. On
+69 held-out Palmer Penguins observations, ordinary least squares
+(OLS) had a mean absolute error (MAE) of 256.68\,g, a 58.6\%
+reduction from predicting the training median. M2 had the lowest
+MAE (252.93\,g), and M4 had the lowest root mean squared error
+(RMSE, 304.67\,g). All four 95\% bootstrap intervals for the
+MAE differences from OLS included zero. The model rankings
+changed under nested cross-validation and evaluation by year.
+The web application lets users try all five models, explore
+prediction trends, and examine prediction interval coverage.
+
+\section{Introduction}
+\label{sec:intro}
+When measurements of a penguin's flipper and bill are available,
+we can use them to estimate its body mass
+(\texttt{body\_mass\_g}) in grams. The five predictors are flipper
+length, bill length, bill depth (all in millimeters), species, and
+sex. The three species in Palmer Penguins let us examine what
+the measurements explain within each species and what species
+and sex add to the prediction. The intended use is limited to
+the species and measurement ranges represented in the
+data~\cite{lab01,palmerpenguins,gorman2014}.
+
+We use OLS as a reference to ask whether coefficient shrinkage
+improves stability across folds, whether allowing curvature
+reduces out-of-sample error, and whether Huber loss reduces
+sensitivity to influential observations. We also examine the
+width and coverage of individual prediction intervals.
+
+\begin{table}[!htbp]
+  \caption[Team contributions]{Contributions and supporting work for each team member.}
+  \label{tab:contributions}
+  \begin{tabularx}{\linewidth}{@{}lY@{}}
+    \toprule
+    \textbf{Member} & \textbf{Contribution and evidence} \\
+    \midrule
+    Tiết Trọng Khiêm & M1 Ridge, multicollinearity, and coefficient stability. \labfile{report/ridge-m1-week2.md}{Coefficient paths and cross-validation}. \\
+    \addlinespace[1.5pt]
+    Nguyễn Khang Hy & M2 B-splines, fold checks, bootstrap comparisons, and tests for curvature. \labfile{report/m2_week2/M2_week2_report.md}{M2 analysis}. \\
+    \addlinespace[1.5pt]
+    Nguyễn Đức Hưng & OLS, M3, statistical inference, prediction intervals, and the web application. \labfile{report/section-3-3-evaluation.md}{OLS and M3 analysis} and \labfile{report/static-deployment.md}{deployment}. \\
+    \addlinespace[1.5pt]
+    Trần Thiên Phúc & Exploratory data analysis (EDA), M4 Huber, sensitivity analysis, and notebook integration. \labfile{report/eda-week1.md}{EDA}, \labfile{report/huber-m4-week2.md}{Huber analysis}, and \labfile{source/lab01.ipynb}{notebook}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

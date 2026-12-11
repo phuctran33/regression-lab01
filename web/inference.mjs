@@ -22,6 +22,7 @@ export function evaluateSpline(component, x) {
 
 function design(predictor, row) {
   const numeric = predictor.numeric.map((feature, index) => row[feature] ?? predictor.impute[index]);
+  if (!numeric.every(Number.isFinite)) throw new TypeError("Số đo phải là số hữu hạn.");
   const categories = predictor.categorical.flatMap(({feature, impute, categories, drop}) => {
     const value = row[feature] ?? impute;
     return categories.filter((_, index) => index !== drop).map(category => Number(category === value));
@@ -54,7 +55,9 @@ export function createEngine(artifact) {
   function predict(mode, name, row, level = 0.95) {
     const {point, transformed} = estimate(mode, name, row);
     if (mode === "conformal") {
-      const radius = artifact.predictors[mode][name].radii[artifact.levels.indexOf(level)];
+      const index = artifact.levels.indexOf(level);
+      if (index < 0) throw new RangeError("Mức bao phủ chưa được hiệu chỉnh.");
+      const radius = artifact.predictors[mode][name].radii[index];
       return {point, radius, bounds: [point - radius, point + radius]};
     }
     if (name === "OLS") {

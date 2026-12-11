@@ -14,11 +14,12 @@ import numpy as np
 import pandas as pd
 import traitlets
 
-from .analysis.uncertainty import MODULES, fit_calibrated, interval_summary, proper_calibration_split
+from .analysis.uncertainty import conformal_rank, fit_calibrated, interval_summary, proper_calibration_split
 from .ols_intervals import fit_ols_inference, ols_prediction_intervals
-from .modeling import CATEGORICAL, FEATURES, TARGET, regression_metrics
+from .modeling import CATEGORICAL, FEATURES, NUMERIC, TARGET, regression_metrics
 from . import prediction_evidence as evidence
 from .prediction_figures import error_plot, number, trend_plot
+from .training import MODULES
 
 ASSETS = Path(__file__).with_name("ui")
 MODEL_NAMES = {"OLS": "OLS · Tuyến tính", "M1": "M1 · Ridge", "M2": "M2 · Spline cơ sở",
@@ -36,7 +37,7 @@ class Measurement(anywidget.AnyWidget):
     _esm = ASSETS / "measurement.js"
     _css = "".join(
         f"@font-face{{font-family:{family};font-style:{style};src:url(data:font/woff2;base64,"
-        + b64encode((ASSETS / "expedition" / filename).read_bytes()).decode("ascii")
+        + b64encode((ASSETS / "fonts" / filename).read_bytes()).decode("ascii")
         + ") format('woff2');font-weight:200 900;font-display:swap}"
         for family, style, filename in (("PalmerTitle", "normal", "playfair.woff2"),
                                         ("PalmerTitle", "italic", "playfair-italic.woff2"),
@@ -68,7 +69,7 @@ class InputDropdown(widgets.Dropdown):
 
 class Anatomy(anywidget.AnyWidget):
     _esm = ASSETS / "anatomy.js"
-    svg = traitlets.Unicode((ASSETS / "anatomy.svg").read_text()).tag(sync=True)
+    svg = traitlets.Unicode((ASSETS / "anatomy.svg").read_text(encoding="utf-8")).tag(sync=True)
     art = traitlets.Dict({
         name: _image_url(name.lower() + ".webp")
         for name in ("Adelie", "Chinstrap", "Gentoo")
@@ -120,7 +121,7 @@ class PredictionApp:
         self.train = train
         self.test = test
         self.labels = labels
-        self.numeric_features = [key for key in FEATURES if key not in CATEGORICAL]
+        self.numeric_features = NUMERIC
         self.ols_inference = fit_ols_inference(models["OLS"], train)[0] if "OLS" in models else None
         self.calibrated = {}
         self.performance = {}
@@ -132,8 +133,8 @@ class PredictionApp:
         self._recent_trends = dict(opening_trends or ())
         self._batch = False
         if test is not None:
-            if not test.index.intersection(train.index).empty:
-                raise ValueError("Test rows overlap training rows.")
+            if not test.index.is_unique or not test.index.intersection(train.index).empty:
+                raise ValueError("Test rows must be unique and separate from training rows.")
             self.proper, calibration = proper_calibration_split(train)
             self.calibrated = (calibrated if calibrated is not None else
                                fit_calibrated(self.proper, calibration, [n for n in models if n in MODULES]))
@@ -175,7 +176,7 @@ class PredictionApp:
             views.extend([("Phần dư", "hist"), ("Sai số theo loài", "box"), ("Thực tế và dự đoán", "actual")])
         self.view = FigurePicker(options=views)
         self.compare = widgets.Checkbox(value=len(models) > 1 and not self.calibrated,
-                                        description="So sánh các mô hình sẵn sàng", indent=False)
+                                        description="Hiện các đường dự đoán", indent=False)
         self.predict_button = widgets.Button(description="Dự đoán").add_class("pg-predict")
         self.result = Result(recovery_version=recovery_version)
         self.chart = Chart().add_class("pg-chart")
@@ -550,7 +551,12 @@ class PredictionApp:
             elif section in ("verify", "method") and mode != "conformal":
                 return (b"", b"", {}), "Benchmark dùng toàn bộ tập huấn luyện. Chuyển chế độ để xem các khoảng đã hiệu chỉnh.", ""
             elif section == "method":
-                plot = evidence.method_plot(self.calibration_scores[name], name, level, len(self.train), len(self.test))
+                selection = self.calibrated[name].selection
+                fields = () if selection is None else tuple(
+                    escape(self.labels.get(key, evidence.LABELS[key])) for key in selection.features
+                )
+                plot = evidence.method_plot(self.calibration_scores[name], name, level, len(self.train),
+                                            len(self.test), feature_labels=fields)
             elif section == "verify" and self.reliability.value == "width":
                 plot = evidence.coverage_plot(self.calibrated, self.performance, name, level)
             elif section == "verify":
@@ -664,7 +670,7 @@ class PredictionApp:
             n = len(self.calibration_scores[name])
             train_n, test_n = len(self.train), len(self.test)
             total, proper = train_n + test_n, train_n - n
-            rank = ceil((n + 1) * level)
+            rank = conformal_rank(n, level)
             radius = number(self.calibrated[name].radii[level])
             inside = test_n - self.performance[name, level]["outside"]
             reading = (
@@ -676,7 +682,8 @@ class PredictionApp:
                 f'<li><strong>{proper}</strong> huấn luyện</li><li><strong>{n}</strong> hiệu chỉnh</li>'
                 f'<li><strong>{test_n}</strong> kiểm tra</li></ol></div>'
                 '<ol class="pg-calibrate">'
-                f'<li>Fit {escape(name)} trên {proper} cá thể.</li><li>Tính {n} sai số tuyệt đối trên tập hiệu chỉnh.</li>'
+                f'<li>Chọn biến, cấu hình và fit {escape(name)} trên {proper} cá thể.</li>'
+                f'<li>Tính {n} sai số tuyệt đối trên tập hiệu chỉnh.</li>'
                 f'<li>Lấy sai số hạng {rank} làm bán kính <b>{radius} g</b>.</li>'
                 f'<li>Lập khoảng dự đoán điểm ± {radius} g.</li>'
                 f'<li>Đếm được <b>{inside}/{test_n}</b> cá thể test nằm trong khoảng.</li></ol>'
@@ -686,7 +693,7 @@ class PredictionApp:
         help_text = {
             "compare": ("Độ rộng và MAE", "Độ rộng là khoảng cách giữa hai cận. MAE là trung bình độ lệch tuyệt đối trên test.") if conformal else ("ΔMAE và CI bootstrap", "Mỗi lượt bootstrap lấy lại cùng ID cho cả hai mô hình. CI chứa 0 nếu dữ liệu tương thích với chênh lệch bằng 0."),
             "verify": ("Mục tiêu và bao phủ thực nghiệm", "Mục tiêu là mức chọn trước khi hiệu chỉnh. Bao phủ thực nghiệm là tỷ lệ khối lượng thật nằm giữa hai cận trên các cá thể test."),
-            "method": ("Hiệu chỉnh khoảng", "Xếp sai số tuyệt đối trên các mẫu hiệu chỉnh độc lập với bước fit. Hạng được chọn xác định bán kính."),
+            "method": ("Hiệu chỉnh khoảng", "Tập hiệu chỉnh được giữ riêng trong bước chọn biến, cấu hình và fit. Hạng sai số tuyệt đối xác định bán kính."),
             "actual": ("MAE, RMSE và R²", "MAE là độ lớn sai lệch trung bình. RMSE cho trọng số lớn hơn với sai lệch lớn. R² so sai số bình phương với mốc dự đoán trung bình."),
             "hist": ("Dấu của phần dư", "Thực tế trừ dự đoán. Phần dư dương là trường hợp mô hình dự đoán thấp."),
             "box": ("Cách đọc hộp", "Hai mép hộp là Q1 và Q3. Vạch giữa là trung vị sai số tuyệt đối của loài."),

@@ -1,0 +1,107 @@
+\section{Regression Models}
+\label{sec:models}
+Let $\mathbf{z}_i$ be the vector of standardized measurements,
+$\mathbf{d}_i$ the indicator vector, and $\boldsymbol{\theta}$
+the coefficients other than the intercept. All five models use
+the same additive categorical effects to isolate the effects
+of regularization, curvature, and the loss function. The
+exploratory analysis examines interactions, which remain a
+direction for further evaluation~\cite{islp,repo}.
+
+\subsection{Ordinary Least Squares}
+OLS minimizes the residual sum of squares
+$\mathrm{RSS}=\sum_i(y_i-\hat y_i)^2$ for
+\[
+ \hat y_i=\beta_0+\mathbf{z}_i^\top\boldsymbol{\beta}+
+             \mathbf{d}_i^\top\boldsymbol{\gamma}.
+\]
+The intercept is the prediction for a female Adelie with mean
+values on all three measurements. Coefficients describe the
+change associated with a one-SD increase or with a change
+from a reference category, holding the other inputs fixed. OLS
+is easy to interpret. Its coefficients can be sensitive to
+multicollinearity and its squared loss gives greater weight to
+large residuals~\cite{islp,sklearn}.
+
+\subsection{M1 Ridge Regression}
+M1 retains the OLS predictor and minimizes
+$\mathrm{RSS}+\alpha\|\boldsymbol{\theta}\|_2^2$, with the intercept
+unpenalized. The three measurements are standardized before
+penalization, and the indicators stay on the 0/1 scale. The
+L2 penalty reduces noise amplification along nearly dependent
+directions, trading higher bias for lower variance~\cite{ridge,sklearn}.
+We try $\alpha$ values of 0.01, 0.1, 1, 10, and 100. The selected
+$\alpha=0.1$ gives a cross-validation MAE of 225.579\,g, close to
+225.585\,g at $\alpha=0.01$.
+
+\subsection{M2 Cubic B-Spline Regression}
+The LOWESS fits suggest curvature, so M2 expresses the effect
+of each measurement using a cubic B-spline basis
+\[
+ \hat y_i=\beta_0+\mathbf{d}_i^\top\boldsymbol{\gamma}
+        +\sum_{j=1}^{3}\sum_k b_{jk}B_{jk}(x_{ij}).
+\]
+M2 uses $K$ equally spaced knots over the fitting range. It
+drops the last basis function because the full basis sums to
+one. At $K=3$, the 12 spline columns, three indicators, and
+intercept give rank 16. OLS estimates $b_{jk}$. The predictions
+can change slope across a measurement's range. Cross-validation
+selects three knots (MAE 234.40\,g) from $K=3,4,5,6$. Beyond
+the fitting range, each spline contribution stays at its
+boundary value. The curves can fluctuate in sparsely observed
+regions~\cite{islp,sklearn}.
+
+\subsection{M3 Additive Natural Smoothing Splines}
+M3 predicts $\hat y_i=\beta_0+\mathbf{d}_i^\top\boldsymbol{\gamma}+\sum_j f_j(z_{ij})$
+and minimizes the following objective with a shared $\lambda$
+\[
+ \mathrm{RSS}+
+ \lambda\sum_{j=1}^{3}\int \bigl(f_j''(t)\bigr)^2 \,\mathrm{d}t .
+\]
+The integrated squared second derivative penalizes curvature.
+Large $\lambda$ brings each $f_j$ closer to an affine function.
+Natural splines have zero second derivatives at the endpoints
+and extrapolate along the boundary tangents~\cite{buja1989,scipy}.
+
+\textbf{Backfitting.} Starting from $f_j=0$ and intercept $\bar y$,
+we fit each spline to the residual after subtracting the other
+components. At tied measurements, we average the residuals and
+weight them by their counts to preserve the part of RSS that
+depends on the spline. We center each update on the fitting
+rows and regress $y_i-\sum_j f_j(z_{ij})$ on the intercept and
+indicators. For fixed $\lambda$, the converged fit is linear
+in the response vector.
+
+\textbf{Smoothing selection.} We try $\lambda$ values of 0.1, 1,
+10, 100, 300, 1\,000, and 3\,000. Iteration stops when the
+maximum change on the fitting set falls below 0.01\,g, with a
+limit of 300 iterations. A configuration must converge in all
+five folds and on refit. All 245 candidate fits across the
+benchmark, nested cross-validation, and interval models
+converged within 190 iterations. The benchmark selects
+$\lambda=100$ (88 iterations), and the 218-row fit selects
+$\lambda=10$ (103 iterations). With a tighter tolerance of
+$10^{-8}$\,g, the largest change in test predictions stays
+below 0.04\,g for either fit~\cite{repo}.
+
+\subsection{M4 Huber Regression}
+M4 retains the affine predictor and estimates the coefficients
+jointly with the residual scale $\sigma>0$. For
+$u_i=(y_i-\hat y_i)/\sigma$, the loss is
+\[
+ \rho_\epsilon(u)=
+ \begin{cases}
+   u^2, & |u|\le \epsilon,\\
+   2\epsilon|u|-\epsilon^2, & |u|>\epsilon.
+ \end{cases}
+\]
+\texttt{HuberRegressor} minimizes
+$n\sigma+\sigma\sum_i\rho_\epsilon(u_i)+\alpha\|\boldsymbol{\theta}\|_2^2$.
+Beyond the cutoff, the loss increases linearly with absolute
+residual size. High-leverage observations can still affect the
+coefficients~\cite{huber,sklearn}. Cross-validation compares
+48 combinations of eight $\epsilon$ values from 1.1 to 3 and
+six $\alpha$ values (0 and $10^{-5}$ to $10^{-1}$). It selects
+$\epsilon=1.2$ and $\alpha=0.001$ with MAE 225.15\,g. The
+fit stops after 23 iterations. The estimated scale
+$\hat{\sigma}=123.70$\,g gives a cutoff of 148.44\,g~\cite{repo}.

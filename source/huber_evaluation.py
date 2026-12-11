@@ -8,35 +8,22 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
-from scipy.stats import bootstrap
 from sklearn.base import clone
 from sklearn.exceptions import ConvergenceWarning
-from sklearn.model_selection import GridSearchCV, KFold, cross_validate
+from sklearn.model_selection import cross_validate
 
 from .eda_statistics import distribution_audit
-from .modeling import FEATURES, TARGET, load_penguins, make_pipeline, regression_metrics, split_penguins
+from .evaluation import paired_mae_bootstrap
+from .modeling import CV_SCORING, FEATURES, TARGET, cv_splitter, load_penguins, make_pipeline, regression_metrics, split_penguins
 from .models import m4
+from .training import fitting_procedure
 
-SEED = 42
 BASELINE = "OLS"
 MODEL_NAMES = (BASELINE, m4.NAME)
-SCORING = {
-    "MAE (g)": "neg_mean_absolute_error",
-    "MSE (g²)": "neg_mean_squared_error",
-    "RMSE (g)": "neg_root_mean_squared_error",
-    "R²": "r2",
-}
 
 
-def tune_huber(train):
-    """Rank candidate parameters by MAE on the shared train folds."""
-    search = GridSearchCV(
-        m4.build_model(), m4.GRID, scoring=SCORING["MAE (g)"],
-        cv=KFold(n_splits=5, shuffle=True, random_state=SEED), refit=False, error_score="raise",
-    )
-    with catch_warnings():
-        simplefilter("error", ConvergenceWarning)
-        search.fit(train[FEATURES], train[TARGET])
+def huber_grid_table(search):
+    """Report the same search that supplied the benchmark configuration."""
     scores = search.cv_results_
     fold_scores = np.column_stack([
         -scores[f"split{fold}_test_score"] for fold in range(search.n_splits_)
@@ -50,13 +37,13 @@ def tune_huber(train):
 
 
 def _cv_summary(models, train):
-    cv = KFold(n_splits=5, shuffle=True, random_state=SEED)
+    cv = cv_splitter()
     rows = []
     for name, model in models.items():
         scores = cross_validate(
-            model, train[FEATURES], train[TARGET], cv=cv, scoring=SCORING, error_score="raise",
+            model, train[FEATURES], train[TARGET], cv=cv, scoring=CV_SCORING, error_score="raise",
         )
-        for metric, scorer in SCORING.items():
+        for metric, scorer in CV_SCORING.items():
             values = scores[f"test_{metric}"]
             if scorer.startswith("neg_"):
                 values = -values
@@ -72,17 +59,13 @@ def _predict(models, data):
 
 def paired_mae_interval(predictions):
     """Resample the paired difference in absolute errors for each test row."""
-    actual = predictions[TARGET]
-    delta = (actual - predictions[m4.NAME]).abs() - (actual - predictions[BASELINE]).abs()
-    result = bootstrap(
-        (delta.to_numpy(),), np.mean, n_resamples=2000, method="percentile",
-        confidence_level=0.95, rng=np.random.default_rng(SEED),
-    )
+    result = paired_mae_bootstrap(predictions[TARGET], predictions[BASELINE], predictions[m4.NAME],
+                                 name=m4.NAME).iloc[0]
     return pd.Series({
-        "n": len(delta),
-        "ΔMAE M4 − OLS (g)": delta.mean(),
-        "CI 95% dưới (g)": result.confidence_interval.low,
-        "CI 95% trên (g)": result.confidence_interval.high,
+        "n": result["n"],
+        "ΔMAE M4 − OLS (g)": result["delta_g"],
+        "CI 95% dưới (g)": result["ci_low_g"],
+        "CI 95% trên (g)": result["ci_high_g"],
     })
 
 
@@ -162,13 +145,11 @@ def _sensitivity(models, train, cases):
 
 
 def evaluate_huber(train, test):
-    grid = tune_huber(train)
-    models = {BASELINE: make_pipeline(), m4.NAME: m4.build_model()}
     with catch_warnings():
         simplefilter("error", ConvergenceWarning)
+        search = fitting_procedure(m4.NAME).fit(train[FEATURES], train[TARGET])
+        models = {BASELINE: make_pipeline().fit(train[FEATURES], train[TARGET]), m4.NAME: search.best_estimator_}
         cv_summary = _cv_summary(models, train)
-        for model in models.values():
-            model.fit(train[FEATURES], train[TARGET])
         train_cases, influence_summary = _train_influence(models, train, _predict(models, train))
         sensitivity, cases = _sensitivity(models, train, train_cases)
     held_out = _predict(models, test)
@@ -185,7 +166,7 @@ def evaluate_huber(train, test):
     }, orient="index")
     residuals = held_out[list(MODEL_NAMES)].rsub(held_out[TARGET], axis=0)
     return {
-        "Lưới siêu tham số trên train": grid,
+        "Lưới siêu tham số trên train": huber_grid_table(search),
         "CV 5 fold trên train": cv_summary,
         "Chỉ số trên test": metrics,
         "Phần dư trên test (g)": residuals.describe().T,

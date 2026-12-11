@@ -6,6 +6,7 @@ from ..modeling import make_pipeline, run_model
 
 NAME = "M2"
 KNOT_GRID = (3, 4, 5, 6)
+GRID = {"preprocess__numeric__scaler__n_knots": KNOT_GRID}
 
 # Estimator hồi quy cuối cùng
 ESTIMATOR = LinearRegression()
@@ -20,8 +21,8 @@ SPLINE_TRANSFORMER = SplineTransformer(
 )
 
 
-def build_model():
-    model = make_pipeline(ESTIMATOR)
+def build_model(*, features=None):
+    model = make_pipeline(ESTIMATOR, features=features)
 
     # Thay StandardScaler trong nhánh numeric bằng SplineTransformer
     model.set_params(
@@ -32,4 +33,4 @@ def build_model():
 
 
 if __name__ == "__main__":
-    run_model(NAME, build_model(), is_example=ESTIMATOR is None)
+    run_model(NAME)

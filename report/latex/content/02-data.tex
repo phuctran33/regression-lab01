@@ -1,0 +1,102 @@
+\section{Data and Exploratory Analysis}
+\label{sec:data}
+
+\subsection{Source, Variables, and Missing Values}
+Palmer Penguins contains 344 rows and eight variables. K. B.
+Gorman and the Palmer Station Long-Term Ecological Research
+program collected the observations on Biscoe, Dream, and
+Torgersen islands from 2007 to 2009. The
+\textit{palmerpenguins} package distributes the simplified CSV
+under CC0~\cite{palmerpenguins,gorman2014}. Table~\ref{tab:variables}
+summarizes missing values. Row IDs 3 and 271, counted from zero
+after the header, lack the target and all three measurements.
+
+\begin{table}[!htbp]
+  \centering
+  \caption[Data dictionary and missing values]{Data dictionary and missing values. We split the 342 labeled rows into training and test sets.}
+  \label{tab:variables}
+  \begin{tabularx}{\linewidth}{@{}lYrrr@{}}
+    \toprule
+    \textbf{CSV column} & \textbf{Description} & \textbf{Raw (344)} & \textbf{Train (273)} & \textbf{Test (69)} \\
+    \midrule
+    \texttt{species} & Species, categorical & 0 & 0 & 0 \\
+    \texttt{island} & Sampling island, categorical & 0 & 0 & 0 \\
+    \texttt{flipper\_length\_mm} & Flipper length (mm) & 2 & 0 & 0 \\
+    \texttt{bill\_length\_mm} & Bill length (mm) & 2 & 0 & 0 \\
+    \texttt{bill\_depth\_mm} & Bill depth (mm) & 2 & 0 & 0 \\
+    \texttt{sex} & Sex, categorical & 11 & 5 & 4 \\
+    \texttt{year} & Collection year, integer & 0 & 0 & 0 \\
+    \texttt{body\_mass\_g} & Body mass (g), target & 2 & 0 & 0 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Body Mass and Group Differences}
+Across the 273 training rows, mean body mass was 4\,207.88\,g,
+with a standard deviation (SD) of 814.24\,g, a median of 4\,000\,g,
+and an interquartile range (IQR) of 1\,300\,g. Median flipper length,
+bill length, and bill depth were 197.0, 44.5, and 17.3\,mm,
+respectively. Median mass was 5\,050\,g for Gentoo and 3\,700\,g
+for both Adelie and Chinstrap. Fig.~\ref{fig:mass} shows that
+males tended to be heavier within each species.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{eda-mass.pdf}
+  \caption[Training body mass distributions]{Body mass by species (left) and by species and recorded sex (right).}
+  \label{fig:mass}
+\end{figure}
+
+Welch's ANOVA across species gave $F(2,155.73)=274.07$ and
+$p=9.74\times10^{-52}$. Gentoo averaged 1\,405\,g more than Adelie (pairwise 95\% Welch
+CI, 1\,277 to 1\,534\,g). The difference remained significant after
+Holm correction across the three species comparisons.
+The Chinstrap minus Adelie difference was 18.67\,g (95\% confidence
+interval from $-111.64$ to $148.98$\,g). Across species, the
+estimated male minus female differences ranged from 416.9 to
+811.6\,g. The HC3 Wald test of the species-by-sex interaction gave
+$p=0.0016$ on the 268 cases with recorded sex~\cite{statsmodels,repo}.
+
+\subsection{Measurements and the Reversal in Correlation}
+Table~\ref{tab:pearson} and Fig.~\ref{fig:measurements} show that
+flipper length has the strongest pooled correlation with body
+mass. Bill depth changes sign when we stratify by species.
+Pearson and Spearman correlations agree in direction.
+
+\begin{table}[!htbp]
+  \centering
+  \caption[Correlations with body mass]{Pearson correlations with body mass on the training set, rounded to two decimal places.}
+  \label{tab:pearson}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    \textbf{Group} & $n$ & \textbf{Flipper length} & \textbf{Bill length} & \textbf{Bill depth} \\
+    \midrule
+    Pooled    & 273 & 0.87 & 0.58 & $-0.47$ \\
+    Adelie    & 116 & 0.42 & 0.52 & 0.59 \\
+    Chinstrap &  57 & 0.63 & 0.50 & 0.60 \\
+    Gentoo    & 100 & 0.69 & 0.66 & 0.71 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.93\linewidth]{eda-measurements.pdf}
+  \caption[Measurements and within-species trends]{Measurements and body mass in the training set. Solid LOWESS curves show Adelie (\textcolor[HTML]{25677C}{blue}), Chinstrap (\textcolor[HTML]{9B4B31}{brown}), and Gentoo (\textcolor[HTML]{377354}{green}). The dashed line is the pooled linear fit for bill depth.}
+  \label{fig:measurements}
+\end{figure}
+
+Among the 268 complete cases, bill depth and mass correlated positively
+within each species, negatively within each sex, and in different
+directions across islands. Gentoo were heavier on average and had
+shallower bills, helping explain the reversal when species were pooled.
+Across all 273 training rows, the bill-depth slope changed from $-197.52$\,g/mm
+in the pooled fit to $+253.44$\,g/mm after adjustment for species.
+The HC3 Wald test of the bill-depth-by-species interaction gave
+$p=0.0030$.
+
+The 95\% bootstrap interval for the pooled Pearson bill-depth
+correlation was $[-0.54,-0.41]$ from 2\,000 resamples. We also
+obtained $p=0.0002$ in a two-sided test with 9\,999 permutations. The
+$1.5\times\mathrm{IQR}$ rule flagged Chinstrap row 313 at
+4\,800\,g. The main analysis retained this observation~\cite{scipy,repo}.

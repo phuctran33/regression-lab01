@@ -1,0 +1,112 @@
+% Adapted on 2026-12-06 from Hoang-Quan Tran's HCMUS-report-template (GPL-3.0).
+% Provenance and build instructions are in README.md.
+\documentclass[12pt,letterpaper]{article}
+\usepackage{cmap}
+\PassOptionsToPackage{unicode}{hyperref}
+\usepackage{hcmus-report-template}
+\usepackage{array,booktabs,tabularx}
+\usepackage{caption,titlesec}
+\usepackage{etoolbox}
+\usepackage[protrusion=false]{microtype}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+\renewcommand{\baselinestretch}{1.33}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\graphicspath{{../figures/final/}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\AtBeginEnvironment{table}{\centering\small\setstretch{1.16}}
+\captionsetup{font={small,stretch=1.15},labelfont=bf}
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
+\setlength{\intextsep}{11pt plus 2pt minus 2pt}
+\titlespacing*{\section}{0pt}{12pt plus 3pt minus 2pt}{6pt}
+\titlespacing*{\subsection}{0pt}{9pt plus 2pt minus 1pt}{4pt}
+
+\newcommand{\coursename}{Introduction to Machine Learning}
+\newcommand{\reporttitle}{Project Report}
+\newcommand{\reportname}{Predicting Penguin Body Mass}
+\newcommand{\studentname}{%
+  Tiết Trọng Khiêm (24127058)\\
+  Nguyễn Khang Hy (24127280)\\
+  Nguyễn Đức Hưng (24127174)\\
+  Trần Thiên Phúc (24127506)}
+\newcommand{\teachername}{%
+  Bùi Tiến Lên, Ph.D.\\
+  Võ Nhật Tân, M.Sc.}
+\newcommand{\groupid}{4}
+\newcommand{\labfile}[2]{%
+  \href{https://github.com/phuctran33/regression-lab01/blob/2e82af6ba1daefa9f8965cc1f586cc032dde0aaa/#1}{#2}}
+
+\lhead{\reporttitle{} -- Linear Regression}
+\rhead{University of Science, VNU-HCM\\\coursename}
+\lfoot{\LaTeX\ by \href{https://github.com/trhgquan}{Quan, Tran Hoang}}
+\rfoot{Page \thepage}
+\hypersetup{
+  pdftitle={Predicting Penguin Body Mass},
+  pdfauthor={Tiết Trọng Khiêm, Nguyễn Khang Hy, Nguyễn Đức Hưng, Trần Thiên Phúc},
+  pdfsubject={Introduction to Machine Learning project, Group 4},
+  pdfkeywords={Palmer Penguins, comparison SHA-256 2789a3b02736bb5062db1fcf535e4e51e1f7b73a1554f1f2a064598ed98b037d},
+  pdflang={en},
+  bookmarksdepth=2,
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+
+\begin{document}
+\renewcommand{\tablename}{Table}
+\renewcommand{\figurename}{Figure}
+\pagenumbering{gobble}
+\hypersetup{pageanchor=false}
+\input{content/title}
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+
+\begingroup
+\small
+\setstretch{1.08}
+\setlength{\parskip}{0pt}
+\renewcommand{\contentsname}{Contents}
+\renewcommand{\listtablename}{List of Tables}
+\renewcommand{\listfigurename}{List of Figures}
+\setcounter{tocdepth}{1}
+\tableofcontents
+\noindent
+\begin{minipage}[t]{0.52\linewidth}
+  \phantomsection
+  \addcontentsline{toc}{section}{List of Tables}
+  \listoftables
+\end{minipage}\hfill
+\begin{minipage}[t]{0.45\linewidth}
+  \phantomsection
+  \addcontentsline{toc}{section}{List of Figures}
+  \listoffigures
+\end{minipage}
+\clearpage
+\endgroup
+\setcounter{tocdepth}{2}
+
+\pagenumbering{arabic}
+\input{content/01-introduction}
+\input{content/02-data}
+\input{content/03-preprocessing}
+\input{content/04-models}
+\input{content/05-evaluation}
+\input{content/06-results}
+\input{content/07-application}
+\input{content/08-conclusion}
+
+\clearpage
+\renewcommand{\refname}{References}
+\phantomsection
+\addcontentsline{toc}{section}{References}
+\bibliographystyle{unsrt}
+\begingroup
+\small
+\setstretch{1.05}
+\bibliography{ref/references}
+\endgroup
+\end{document}

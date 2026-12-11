@@ -8,17 +8,36 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy import stats
-from sklearn.model_selection import KFold, cross_validate
+from sklearn.model_selection import cross_validate
 from statsmodels.formula.api import ols
 from statsmodels.nonparametric.smoothers_lowess import lowess
 from statsmodels.stats.multitest import multipletests
 from statsmodels.stats.oneway import anova_oneway
 
-from .modeling import FEATURES, TARGET, load_penguins, make_pipeline, split_penguins
+from .modeling import CV_SCORING, FEATURES, NUMERIC, SEED, TARGET, cv_splitter, load_penguins, make_pipeline, split_penguins
 
-MEASUREMENTS = ("flipper_length_mm", "bill_length_mm", "bill_depth_mm")
+MEASUREMENTS = NUMERIC
 DEPTH = "bill_depth_mm"
-SEED = 42
+
+
+def depth_stratification(train):
+    """Compare the three groupings on the same complete cases."""
+    strata = ("species", "island", "sex")
+    observed = train.dropna(subset=[DEPTH, TARGET, *strata])
+    groups = [("Gộp", "Tất cả", observed)]
+    for feature in strata:
+        groups.extend((feature, label, group) for label, group in observed.groupby(feature))
+    correlations = pd.DataFrame([
+        {"Phân tầng": feature, "Nhóm": label, "n": len(group),
+         "Pearson r": group[DEPTH].corr(group[TARGET]),
+         "Độ sâu mỏ TB (mm)": group[DEPTH].mean(), "Khối lượng TB (g)": group[TARGET].mean()}
+        for feature, label, group in groups
+    ])
+    return {
+        "Độ sâu mỏ theo từng cách phân tầng": correlations,
+        "Số mẫu theo đảo và loài": pd.crosstab(observed["island"], observed["species"]),
+        "Số mẫu theo giới tính và loài": pd.crosstab(observed["sex"], observed["species"]),
+    }
 
 
 def correlation_tables(train):
@@ -167,16 +186,16 @@ def distribution_audit(train):
 
 def feature_cv(train):
     """Refit the shared OLS pipeline on identical folds for each feature set."""
-    folds = list(KFold(n_splits=5, shuffle=True, random_state=SEED).split(train))
-    scoring = {
-        "MAE": "neg_mean_absolute_error", "MSE": "neg_mean_squared_error",
-        "RMSE": "neg_root_mean_squared_error", "R²": "r2",
-    }
+    folds = list(cv_splitter().split(train))
+    scoring = {label.split()[0]: scorer for label, scorer in CV_SCORING.items()}
     configurations = [
         ("Đủ 5 biến", FEATURES),
         ("Chỉ ba số đo", list(MEASUREMENTS)),
         *((f"Bỏ {feature}", [column for column in FEATURES if column != feature])
           for feature in FEATURES),
+        ("Thêm đảo", [*FEATURES, "island"]),
+        ("Thêm năm", [*FEATURES, "year"]),
+        ("Thêm đảo và năm", [*FEATURES, "island", "year"]),
     ]
     rows = []
     for label, columns in configurations:
@@ -203,6 +222,7 @@ def analyze_eda(train):
     summary, species, sex, anova, sex_interaction, interaction_effects = group_analysis(train)
     distribution, flags = distribution_audit(train)
     return {
+        **depth_stratification(train),
         "Pearson và CI bootstrap": pearson,
         "Đối chiếu Spearman": spearman,
         "Hệ số độ sâu mỏ (HC3)": slopes,

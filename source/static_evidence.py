@@ -1,24 +1,11 @@
 """Publish read-only evidence derived from the original fitted Lab01 estimators."""
-import ast
-import json
-from math import ceil
-
 import numpy as np
 from matplotlib.cbook import boxplot_stats
 
-from .analysis.uncertainty import LEVELS, interval_summary
-from .modeling import FEATURES, TARGET, regression_metrics
-from .prediction_evidence import demo_rows, verified_benchmark
-from .static_export import NUMERIC, ROOT, SCHEMA
-
-
-def notebook_labels():
-    notebook = json.loads((ROOT / "source/lab01.ipynb").read_text(encoding="utf-8"))
-    imports = next(cell["source"] for cell in notebook["cells"] if cell["id"] == "imports-and-data")
-    labels = next(ast.literal_eval(node.value) for node in ast.parse("".join(imports)).body
-                  if isinstance(node, ast.Assign)
-                  and any(isinstance(target, ast.Name) and target.id == "LABELS" for target in node.targets))
-    return {key: labels[key] for key in FEATURES}
+from .analysis.uncertainty import LEVELS, conformal_rank, interval_summary
+from .modeling import FEATURES, NUMERIC, TARGET, regression_metrics
+from .prediction_evidence import LABELS, demo_rows, verified_benchmark
+from .static_export import SCHEMA
 
 
 def plain(frame):
@@ -58,7 +45,7 @@ def build_evidence(baseline):
     predictions = {name: fitted.predict(test[FEATURES]) for name, fitted in baseline.full.items()}
     benchmark = verified_benchmark(test, predictions)
     if benchmark is None:
-        raise ValueError("The fitted Benchmark predictions disagree with report/comparison.json.")
+        raise ValueError("Benchmark evidence is missing or stale. Run python -m source.analysis.comparison.")
     cv = {}
     for name in baseline.full:
         cv[name] = {protocol: float(np.mean([row["MAE (g)"] for row in benchmark["cv_folds"]
@@ -72,7 +59,7 @@ def build_evidence(baseline):
         conformal[name] = {
             **model_statistics(test, point),
             "calibration": [[index, float(score)] for index, score in scores.items()],
-            "levels": {str(level): {"rank": ceil((len(calibration) + 1) * level), **interval_summary(
+            "levels": {str(level): {"rank": conformal_rank(len(calibration), level), **interval_summary(
                 test[TARGET], point - fitted.radii[level], point + fitted.radii[level])} for level in LEVELS},
         }
     ranges = {key: {"min": float(train[key].min()), "max": float(train[key].max()), "step": 0.1}
@@ -82,12 +69,20 @@ def build_evidence(baseline):
     presets = [{"id": int(index), "label": label, "values": plain(train.loc[[index], FEATURES]).iloc[0].to_dict()}
                for label, index in demo_rows(train).items()]
     return {
-        "schemaVersion": SCHEMA, "labels": notebook_labels(), "numeric": NUMERIC, "ranges": ranges,
+        "schemaVersion": SCHEMA, "labels": {key: LABELS[key] for key in FEATURES}, "numeric": NUMERIC, "ranges": ranges,
         "defaults": defaults, "presets": presets,
         "categories": {key: sorted(train[key].dropna().unique()) for key in FEATURES if key not in NUMERIC},
         "train": rows(train), "test": rows(test),
         "mass": [float(train[TARGET].min()), float(train[TARGET].max())],
         "support": {"full": support_ranges(train), "conformal": support_ranges(proper)},
         "statistics": {"full": full, "conformal": conformal},
-        "benchmark": {"cv": cv, "paired": benchmark["paired_delta_mae"]},
+        "benchmark": {
+            "cv": cv, "paired": benchmark["paired_delta_mae"],
+            "temporal": [
+                {"year": period["year"], "n": len(period["row_ids"]["test"]),
+                 "mae": {name: metrics["MAE (g)"] for name, metrics in period["benchmark"].items()}}
+                for period in benchmark["temporal_validation"]
+            ],
+        },
+        "calibratedFeatures": list(baseline.conformal["OLS"].selection.features),
     }

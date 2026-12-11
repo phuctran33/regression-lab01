@@ -1,0 +1,46 @@
+\section{Conclusions and Future Work}
+\label{sec:conclusion}
+The three measurements, species, and sex all carry predictive
+information in Palmer Penguins. On the same 69 test cases,
+OLS reduces MAE from 620.29\,g for the median baseline to
+256.68\,g. The predictor ablation, the joint test of the species
+indicators, and the reversal of the bill-depth association
+after adjustment all show the value of accounting for species.
+The coefficients describe conditional associations in the
+observed sample.
+
+Ridge slightly reduces coefficient variation across folds.
+Removing the three cases with the highest Cook's distances
+changes predictions by an average of 13.72\,g for OLS and
+7.57\,g for Huber. M2 produces more curvature than M3 and
+has the lowest test MAE. In nested cross-validation, M2 ranks
+behind OLS, and its paired bootstrap interval includes zero.
+The application therefore uses OLS as an interpretable starting
+point and offers all five models and both modes for inspecting
+point predictions, errors, and intervals.
+
+The sample covers three species, three islands, and three years.
+The retrospective test scores may reflect earlier development
+on the same dataset. The two evaluations by year provide
+additional evidence within Palmer Penguins. Errors in small
+subgroups, multicollinearity, and conformal intervals about
+1.02--1.36\,kg wide all constrain individual predictions. For
+example, OLS coverage at the 95\% level was below nominal in
+both year-based evaluations. Generalization beyond this study
+requires independent data.
+
+The next step is to prespecify the configurations, evaluate on
+a new collection, reserve separate calibration data, and check
+coverage by collection period. With more observations per
+species, interactions between species, sex, and measurements
+could be reassessed using the same out-of-sample comparisons.
+
+\smallskip
+\textit{Reproducibility.} The repository provides
+\labfile{report/comparison.json}{results by row ID and fold},
+the \labfile{requirements.txt}{environment file}, the
+\labfile{source/lab01.ipynb}{notebook}, and
+\hyperref[sec:demo]{links to the application}. Codex assisted
+with cross-checking results, editing, translation, and
+typesetting. The report uses Hoang-Quan Tran's HCMUS
+template~\cite{repo,hcmus}.

@@ -7,10 +7,9 @@ import numpy as np
 import pandas as pd
 from sklearn.linear_model import LinearRegression, Ridge
 
-from .modeling import CATEGORICAL, FEATURES, TARGET, make_pipeline
+from .modeling import FEATURES, NUMERIC, TARGET, make_pipeline
 from .models.m1 import ALPHA_CANDIDATES
 
-NUMERIC = [feature for feature in FEATURES if feature not in CATEGORICAL]
 
 
 def train_collinearity(train, ols_model):

@@ -7,10 +7,10 @@ import numpy as np
 import pandas as pd
 
 from source.analysis.uncertainty import LEVELS
-from source.modeling import FEATURES, TARGET
+from source.modeling import FEATURES, NUMERIC, TARGET
 from source.ols_intervals import ols_prediction_intervals
 from source.prediction_evidence import demo_rows, test_rows
-from source.static_export import NUMERIC, fit_baseline, json_bytes, model_artifact
+from source.static_export import fit_baseline, json_bytes, model_artifact
 
 
 def inputs(baseline, artifact):

@@ -1,5 +1,7 @@
 ## 3.3 Đánh giá và diễn giải mô hình
 
+**Phụ trách OLS và M3** Nguyễn Đức Hưng (TV3)
+
 ### Dữ liệu và thiết kế đánh giá
 
 Bộ Palmer Penguins có 344 dòng. Sau khi loại 2 dòng thiếu khối lượng, các mô hình dùng cùng 273 mẫu train và 69 mẫu test theo split 80/20 với seed 42. Đầu vào gồm chiều dài cánh bơi, chiều dài mỏ, độ sâu mỏ, loài và giới tính theo bộ biến chung của nhóm. Pipeline OLS và M3 điền trung vị rồi chuẩn hóa số đo, điền mode rồi mã hóa one-hot cho biến phân loại. Hai mức tham chiếu là Adelie và female. CV dùng `KFold(n_splits=5, shuffle=True, random_state=42)`. Toàn bộ pipeline được fit trong phần huấn luyện của từng fold. Chẩn đoán OLS, chọn λ và đường tác động M3 dùng train. Tập 69 mẫu đã được đánh giá từ tuần 1 và được giữ nguyên để so sánh sau khi chốt cấu hình trên train. [Pipeline và split](../source/modeling.py) · [Giao thức của Issue #9](https://github.com/phuctran33/regression-lab01/issues/9)
@@ -105,7 +107,7 @@ M3 là mô hình cộng tính $\hat y=\beta_0+\sum_{j=1}^3 f_j(z_j)+d^\top\gamma
 
 Trong mỗi vòng backfitting, từng spline được fit trên phần dư sau khi trừ các thành phần còn lại. Với $n_z$ phần dư $r_i$ cùng số đo $z$, $\sum_{i:z_i=z}(r_i-f(z))^2=n_z(\bar r_z-f(z))^2+\sum_{i:z_i=z}(r_i-\bar r_z)^2$. Hạng sau độc lập với spline, nên có thể fit trên phần dư trung bình $\bar r_z$ với trọng số $n_z$. Mỗi spline được định tâm trên các quan sát train để tách phần hằng khỏi hệ số chặn. Sau ba spline, bình phương tối thiểu cập nhật hệ số chặn và hiệu ứng phân loại. Tiêu chí dừng là thay đổi tuyệt đối lớn nhất của các thành phần dự đoán trên train không vượt 0,01 g trong một vòng, với tối đa 300 vòng. [Smoothing spline có trọng số trong SciPy](https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.make_smoothing_spline.html) · [Buja, Hastie và Tibshirani, 1989](https://doi.org/10.1214/aos/1176347115)
 
-$\lambda$ nhỏ cho phép đường bám sát dữ liệu hơn, thường giảm bias khi quan hệ có độ cong nhưng làm tăng phương sai. $\lambda$ lớn làm mượt mạnh hơn, thường giảm phương sai và có thể tăng bias. Khi $\lambda\to\infty$, các hàm có độ cong bằng 0 được ưu tiên. Chúng là các hàm bậc nhất hoặc hằng số, nên dạng mô hình giới hạn trùng với OLS có cùng thiết kế. M2 tạo số hữu hạn hàm cơ sở cubic spline bằng số nút đã chọn rồi fit hồi quy tuyến tính trên các cột đó. M3 kiểm soát độ trơn qua phạt tích phân của đạo hàm bậc hai. [ISLP, Ch. 7](https://doi.org/10.1007/978-3-031-38747-0_7) · [Cấu hình M2 đã bàn giao](spline-m2-week1.md)
+$\lambda$ nhỏ cho phép đường bám sát dữ liệu hơn, thường giảm bias khi quan hệ có độ cong nhưng làm tăng phương sai. $\lambda$ lớn làm mượt mạnh hơn, thường giảm phương sai và có thể tăng bias. Khi $\lambda\to\infty$, các hàm có độ cong bằng 0 được ưu tiên. Chúng là các hàm bậc nhất hoặc hằng số, nên dạng mô hình giới hạn trùng với OLS có cùng thiết kế. M2 tạo số hữu hạn hàm cơ sở cubic spline bằng số nút đã chọn rồi fit hồi quy tuyến tính trên các cột đó. M3 kiểm soát độ trơn qua phạt tích phân của đạo hàm bậc hai. [ISLP, Ch. 7](https://doi.org/10.1007/978-3-031-38747-0_7) · [Thiết kế M2](m2_week2/M2_week2_report.md)
 
 **Bảng 3.3.7.** Chọn λ theo MAE CV trên train. Bốn hàng đầu tái lập kết quả tuần 1. Số vòng ghi theo thứ tự 5 fold. Cả 35 lượt fit hội tụ và không phát cảnh báo hội tụ.
 
@@ -119,7 +121,7 @@ $\lambda$ nhỏ cho phép đường bám sát dữ liệu hơn, thường giảm
 | 1 000 | 225,519 ± 17,259 | 5/5 | 85, 87, 88, 83, 86 |
 | 3 000 | 225,563 ± 17,215 | 5/5 | 85, 87, 88, 83, 85 |
 
-Chốt **λ = 100** vì MAE CV thấp nhất và đã nằm trong lòng lưới mở rộng. Với λ lớn hơn, MAE tăng nhẹ về mốc OLS **225,586 g**. Lượt fit λ = 100 trên toàn bộ train hội tụ sau 88 vòng, với thay đổi lớn nhất ở vòng cuối là 0,00954 g. [Kết quả tuần 1](ols-m3-week1.md)
+Chốt **λ = 100** vì MAE CV thấp nhất và đã nằm trong lòng lưới mở rộng. Với λ lớn hơn, MAE tăng nhẹ về mốc OLS **225,586 g**. Lượt fit λ = 100 trên toàn bộ train hội tụ sau 88 vòng, với thay đổi lớn nhất ở vòng cuối là 0,00954 g. [Số vòng và MAE theo fold](comparison.json)
 
 ![Hiệu ứng riêng của ba số đo và độ lệch khỏi đường thẳng gần nhất của mỗi spline](figures/section-3-3-smooth-effects.png)
 
@@ -185,7 +187,7 @@ Cả hai khoảng chứa 0, nên dữ liệu đánh giá chưa cho bằng chứn
 
 ### Bàn giao vào bảng so sánh chung
 
-Bản tích hợp dùng M1 tuần 2 (α=0,1), M2 (3 mốc) và M3 (λ=100) cùng OLS trên 69 cá thể. Các bảng OLS/M3 được mở rộng trong báo cáo chung với nested CV, hai mốc dự đoán hằng và khoảng dự đoán conformal. M4 còn chờ Phúc. [Báo cáo tích hợp](integration.md) · [M1](../reports/ridge-m1-week2.md) · [M2](m2_week2/M2_week2_report.md)
+Bản tích hợp dùng M1 tuần 2 (α=0,1), M2 (3 mốc) và M3 (λ=100) cùng OLS trên 69 cá thể. Các bảng OLS/M3 được mở rộng trong báo cáo chung với nested CV, hai mốc dự đoán hằng và khoảng dự đoán conformal. Bảng chung cũng gồm M4 và hai mốc hằng. [Báo cáo tích hợp](integration.md) · [M1](ridge-m1-week2.md) · [M2](m2_week2/M2_week2_report.md)
 
 ### Tái lập và tài liệu
 
@@ -199,9 +201,7 @@ python -m source.evaluation
 python -m unittest discover -s tests -v
 ```
 
-Về rubric, phương trình và lý do chọn OLS, biến đổi số đo và spline đáp ứng phần cá nhân của mục 3.2. Các bảng hệ số, kiểm định, độ cong và so sánh dự đoán bằng số liệu đáp ứng phần cá nhân của mục 3.3. Mục 3.4 ghi cách nhập, dự đoán và đọc biểu đồ trong notebook. Yêu cầu số mô hình và báo cáo cuối thuộc bàn giao của cả nhóm. [Cách sử dụng ứng dụng](section-3-4-application.md)
-
-ISLP là nguồn đối chiếu trực tiếp cho hồi quy và khoảng dự đoán (Ch. 3), K-fold và bootstrap (Ch. 5), hai loại spline và mô hình cộng tính (Ch. 7). HC3, RESET, Koenker và phép bootstrap percentile theo cặp là các lựa chọn bổ sung của đồ án, dẫn theo API dùng trong mã. Các chủ đề ước lượng, kiểm định, chẩn đoán và biến đổi đầu vào tương ứng với danh mục `Phân tích dữ liệu` của Bùi Tiến Lên (2023) trong đề bài cá nhân. Nội dung và số trang của giáo trình này còn chờ đối chiếu với bản toàn văn.
+ISLP là nguồn đối chiếu trực tiếp cho hồi quy và khoảng dự đoán (Ch. 3), K-fold và bootstrap (Ch. 5), hai loại spline và mô hình cộng tính (Ch. 7). HC3, RESET, Koenker và phép bootstrap percentile theo cặp là các lựa chọn bổ sung của đồ án, dẫn theo API dùng trong mã.
 
 - Dữ liệu của Horst, Hill và Gorman (2020). [Palmer Penguins](https://doi.org/10.5281/zenodo.3960218)
 - James, Witten, Hastie, Tibshirani và Taylor (2023). Ch. 3, 5 và 7. [An Introduction to Statistical Learning with Applications in Python](https://doi.org/10.1007/978-3-031-38747-0)

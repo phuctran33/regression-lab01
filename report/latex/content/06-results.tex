@@ -1,0 +1,332 @@
+\section{Results and Discussion}
+\label{sec:results}
+
+\subsection{Predictive Performance and Paired Differences}
+Table~\ref{tab:benchmark} compares models on the same 69 cases.
+OLS reduces MAE by 363.61\,g (58.6\%) relative to the median
+baseline. M2 has the lowest MAE and the highest RMSE of the
+five models. Seven of its absolute errors exceed 500\,g,
+compared with six for OLS. Their largest errors are 678.88 and
+660.53\,g, respectively. Squaring places more weight on errors
+in the tails. M4 has the lowest RMSE (304.67\,g) and the
+highest $R^2$ (0.8354).
+
+\begin{table}[!htbp]
+  \centering
+  \caption[Benchmark on 69 test observations]{Benchmark on 69 test observations after fitting on 273 training cases.}
+  \label{tab:benchmark}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    \textbf{Model} & \textbf{MAE (g)} & \textbf{MSE (g$^2$)} & \textbf{RMSE (g)} & $\boldsymbol{R^2}$ \\
+    \midrule
+    Training mean   & 623.99 & 565\,017.30 & 751.68 & $-0.0016$ \\
+    Training median & 620.29 & 595\,615.94 & 771.76 & $-0.0559$ \\
+    OLS             & 256.68 &  94\,252.10 & 307.01 & 0.8329 \\
+    M1 Ridge        & 256.35 &  93\,790.88 & 306.25 & 0.8337 \\
+    M2 B-spline     & \textbf{252.93} & 95\,009.74 & 308.24 & 0.8316 \\
+    M3 Smoothing spline & 256.19 & 94\,240.19 & 306.99 & 0.8329 \\
+    M4 Huber        & 255.74 & \textbf{92\,825.88} & \textbf{304.67} & \textbf{0.8354} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+All four MAE difference intervals in Table~\ref{tab:cv-bootstrap}
+include zero, and the observed differences are under 4\,g in
+magnitude. The evidence for lower MAE than OLS is weak.
+All five outer folds of nested cross-validation select all
+five predictors. M2 has a mean MAE 13.36\,g higher than OLS
+and varies more across folds. M3's MAE rises from 225.24 to
+228.08\,g when $\lambda$ is selected within each fold. M1
+and M4 stay close to OLS in the nested comparison. Model
+rankings depend on the evaluation protocol~\cite{repo}.
+
+\begin{table}[!htbp]
+  \centering
+  \caption[Cross-validation MAE and bootstrap differences]{MAE under two cross-validation protocols (mean $\pm$ SD, g) and paired test MAE differences from OLS.}
+  \label{tab:cv-bootstrap}
+  \begin{tabular}{@{}lrrrc@{}}
+    \toprule
+    \textbf{Model} & \textbf{Fixed CV} & \textbf{Nested CV} & $\boldsymbol{\Delta}$\textbf{MAE} & \textbf{95\% CI (g)} \\
+    \midrule
+    OLS & $225.59\pm17.19$ & $225.59\pm17.19$ & Reference & --- \\
+    M1  & $225.58\pm17.15$ & $226.15\pm15.90$ & $-0.33$ & $[-1.04,\,0.42]$ \\
+    M2  & $234.40\pm24.89$ & $238.95\pm28.29$ & $-3.75$ & $[-16.51,\,8.41]$ \\
+    M3  & $225.24\pm17.84$ & $228.08\pm19.47$ & $-0.50$ & $[-2.61,\,1.61]$ \\
+    M4  & $225.15\pm18.34$ & $225.70\pm17.01$ & $-0.94$ & $[-6.11,\,4.49]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+We use OLS as the application default because it performs
+consistently across protocols, has directly interpretable
+coefficients, and supports confidence intervals for the mean
+and prediction intervals for individuals. Users can compare
+all five fitted models in the application.
+
+\subsection{OLS Coefficients and Diagnostics}
+\label{sec:ols-inference}
+The statsmodels fit uses the same OLS design on 273 cases,
+with seven coefficients. Training $R^2$ is 0.8800, adjusted
+$R^2$ is 0.8773, and $s=\sqrt{\mathrm{RSS}/266}=285.23$\,g.
+Table~\ref{tab:ols-coefficients} compares classical and HC3
+standard errors (SE). HC3 adjusts the covariance estimate
+using residuals and leverage~\cite{hc3,statsmodels}.
+
+\begin{table}[!htbp]
+  \centering
+  \caption[OLS coefficients and HC3 inference]{OLS coefficients on the training set. Estimates, standard errors, and confidence intervals are in grams. The last two columns use HC3.}
+  \label{tab:ols-coefficients}
+  \begin{tabular}{@{}lrrrcr@{}}
+    \toprule
+    \textbf{Term} & \textbf{Estimate} & \textbf{Classical SE} & \textbf{HC3 SE} & \textbf{95\% CI} & $\boldsymbol{p}$ \\
+    \midrule
+    Intercept      & 3\,643.31 & 74.10 & 70.93 & $[3\,503.64,\,3\,782.97]$ & $4.37\times 10^{-140}$ \\
+    Flipper length & 183.85 & 44.94 & 41.73 & $[101.68,\,266.01]$ & $1.53\times 10^{-5}$ \\
+    Bill length    & 89.52  & 42.02 & 39.05 & $[12.63,\,166.41]$ & 0.0227 \\
+    Bill depth     & 147.70 & 41.13 & 41.09 & $[66.80,\,228.61]$ & 0.0004 \\
+    Chinstrap      & $-227.57$ & 88.63 & 87.65 & $[-400.15,\,-54.99]$ & 0.0099 \\
+    Gentoo         & 1\,128.31 & 142.14 & 136.03 & $[860.48,\,1\,396.13]$ & $5.49\times 10^{-15}$ \\
+    Male           & 411.12 & 50.74 & 51.30 & $[310.11,\,512.13]$ & $3.51\times 10^{-14}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The slopes for flipper length, bill length, and bill depth are
+12.97, 16.20, and 75.62\,g/mm, respectively. The positive bill
+depth coefficient agrees with the species-adjusted exploratory
+analysis. With the other predictors fixed, the model predicts
+1\,128.31\,g more for Gentoo than for Adelie and 411.12\,g more
+for males than for females. Identical measurement profiles across
+species can be rare in this sample.
+
+Joint tests of the six non-intercept coefficients give
+$F(6,266)=325.11$ with classical errors and 369.35 with HC3,
+both with $p<10^{-100}$. The two species indicators give
+$F(2,266)=65.55$ and 80.19, both with $p<10^{-23}$. This
+supports including species after accounting for measurements
+and sex~\cite{islp,statsmodels}.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{ols-diagnostics.pdf}
+  \caption[OLS residual diagnostics]{Residuals versus fitted values and the studentized residual Q--Q plot for OLS on the training set.}
+  \label{fig:ols-diagnostics}
+\end{figure}
+
+The LOWESS line in Fig.~\ref{fig:ols-diagnostics} varies around
+zero, and the Q--Q plot departs from the reference line at the
+tails. RESET with HC3 ($p=0.0346$) suggests some structure is
+missing from the mean function. Jarque--Bera ($p=0.4494$) and
+Koenker ($p=0.2664$) provide little evidence of departures from
+normality or constant variance, respectively.
+
+\subsection{Ridge Stability and Huber Sensitivity}
+\label{sec:stability}
+We measure multicollinearity using
+$\mathrm{VIF}_j=1/(1-R_j^2)$, where $R_j^2$ is from regressing
+column $j$ on the remaining columns. The variance inflation
+factors for flipper length, bill length, bill depth, and the
+Gentoo indicator are 6.78, 5.93, 5.68, and 15.74. The Gentoo
+indicator shares substantial information with other predictors,
+which increases uncertainty in its individual coefficient.
+
+At $\alpha=0.1$, the Gentoo coefficient falls from 1\,128.31
+to 1\,103.18\,g and the flipper-length coefficient rises from
+183.85 to 189.02\,g (Fig.~\ref{fig:ridge}). The L2 norm of
+the six coefficients falls from 1\,248.00 to 1\,226.82\,g.
+The penalty redistributes weight across correlated predictors.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{ridge-path.pdf}
+  \caption[Ridge coefficient paths]{Ridge coefficients by $\alpha$. The dashed line marks the configuration selected by cross-validation.}
+  \label{fig:ridge}
+\end{figure}
+
+On a common training scale, all six coefficient standard
+deviations decrease slightly across the five folds. For example,
+the Gentoo SD falls from 72.85 to 69.96\,g. The fitting subsets
+overlap, and test MAE changes by only $-0.33$\,g
+(Table~\ref{tab:cv-bootstrap}).
+
+Under OLS, six observations exceed the leverage threshold
+$2(7)/273$, 16 exceed Cook's distance $4/273$, and one has an
+absolute externally studentized residual above 3. For Huber,
+149 of 273 absolute residuals exceed the loss cutoff. We
+drop the same rows identified by the OLS diagnostics and refit
+both pipelines with their original configurations. Huber's
+predictions on the remaining training rows change less in
+both scenarios (Table~\ref{tab:sensitivity})~\cite{repo}.
+
+\begin{table}[!htbp]
+  \centering
+  \caption[Sensitivity to influential observations]{Mean and maximum absolute prediction change, $|\Delta\hat y|$ in grams, after refitting without the same row IDs.}
+  \label{tab:sensitivity}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    \textbf{Rows removed} & \multicolumn{2}{c}{\textbf{OLS}} & \multicolumn{2}{c}{\textbf{M4}} \\
+    \cmidrule(lr){2-3}\cmidrule(l){4-5}
+    & \textbf{Mean} & \textbf{Max} & \textbf{Mean} & \textbf{Max} \\
+    \midrule
+    Largest absolute studentized residual (169) & 5.60 & 16.72 & 2.02 & 5.93 \\
+    Three largest Cook's distances (324, 9, 292) & 13.72 & 45.23 & 7.57 & 25.06 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Curvature in M2 and M3}
+Fig.~\ref{fig:curves} varies one measurement of the reference
+female Adelie at a time and holds the other four predictors
+fixed. The vertical axis is the change from each model's
+prediction at the reference input. Between the 5th and 95th
+percentiles (P5--P95), M2's largest departures from a fitted
+straight line are 94.65, 82.03, and 65.61\,g for flipper length,
+bill length, and bill depth. The corresponding departures for
+M3 are 9.53, 5.11, and 12.70\,g. For instance, M2's average
+bill-length slope changes from $+29.1$ to $-6.1$\,g/mm between
+the low and high segments. M3's slopes are $+16.9$ and
+$+14.5$\,g/mm.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{conditional-effects.pdf}
+  \caption[Conditional predictions from OLS and spline models]{Each panel varies one measurement from a female Adelie with flipper length 190\,mm, bill length 38.5\,mm, and bill depth 17.9\,mm. Shading marks the training P5--P95 range.}
+  \label{fig:curves}
+\end{figure}
+
+M2 adds nine dimensions and contains the OLS column space
+within the fitting range. The joint test of the nine additional
+terms gives $F(9,257)=1.502$ ($p=0.147$), or $F(9,257)=1.596$
+($p=0.117$) with the HC3 Wald test. The per-measurement tests
+have Holm-adjusted $p$-values of 0.682. OLS has training AIC
+and BIC of 3\,093.60 and 3\,118.87, compared with 3\,097.61 and
+3\,155.36 for M2 on the same scale. These tests are exploratory
+because we select $K$ on the training data used for inference.
+
+The M2 analysis refits 500 bootstrap samples to obtain pointwise
+95\% bands for the prediction curves. The OLS curve lies inside
+the M2 band at every P5--P95 grid point for all three measurements.
+Mean half-widths are 181--240\,g. A residual bootstrap under
+the linear null (1\,000 resamples) gives $p=0.145$, $0.104$,
+and $0.350$ in measurement order. This simulation assumes
+residuals can be resampled on the fixed design~\cite{repo}.
+These results and nested cross-validation give little evidence
+of a predictive benefit from M2's curvature. The rug marks show
+where the fitted curves are supported by more observations.
+
+\subsection{Errors by Individual, Group, and Year}
+Fig.~\ref{fig:test-residuals} shows similar residual distributions
+for OLS, M2, and M4. All five models overpredict the three
+lightest individuals and underpredict the three heaviest.
+For ID 178 (Gentoo, sex unrecorded, 4\,100\,g), the residual is
+$-660.53$\,g for OLS and $-678.88$\,g for M2.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.84\linewidth]{test-residuals.pdf}
+  \caption[Test predictions and residuals]{Observed versus predicted mass for OLS, residual distributions, and OLS residuals versus predictions on the test set.}
+  \label{fig:test-residuals}
+\end{figure}
+
+Table~\ref{tab:groups} shows higher MAE for males than females
+under all five models. The four cases with unrecorded sex use
+mode imputation and have a mean OLS residual of $-290.36$\,g.
+The small-group results are descriptive.
+
+\begin{table}[!htbp]
+  \centering
+  \caption[Test MAE by species and sex]{MAE in grams by test subgroup. Species and sex partition the same observations in different ways.}
+  \label{tab:groups}
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    \textbf{Group} & $n$ & \textbf{OLS} & \textbf{M1} & \textbf{M2} & \textbf{M3} & \textbf{M4} \\
+    \midrule
+    Adelie     & 35 & 262.73 & 262.50 & 263.02 & 264.21 & 261.72 \\
+    Chinstrap  & 11 & 286.24 & 285.68 & 253.10 & 282.42 & 277.96 \\
+    Gentoo     & 23 & 233.35 & 232.96 & 237.51 & 231.43 & 236.03 \\
+    Female     & 29 & 224.74 & 224.70 & 214.07 & 224.68 & 220.52 \\
+    Male       & 36 & 278.67 & 278.10 & 279.38 & 277.85 & 280.51 \\
+    Unknown sex & 4 & 290.36 & 290.10 & 296.66 & 289.63 & 288.16 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+M1 has the lowest MAE in 2008 and OLS in 2009
+(Table~\ref{tab:temporal}). Predictor selection drops flipper
+length for the 2008 benchmark and retains all five predictors
+for the 2009 benchmark.
+
+\begin{table}[!htbp]
+  \centering
+  \caption[Evaluation on the next collection year]{MAE and the number of cases covered by 95\% conformal prediction intervals after fitting and calibration on earlier years.}
+  \label{tab:temporal}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    \textbf{Model} & \textbf{2008 MAE (g)} & \textbf{Covered (114)} & \textbf{2009 MAE (g)} & \textbf{Covered (119)} \\
+    \midrule
+    Median & 688.60 & --- & 698.11 & --- \\
+    OLS    & 254.11 & 107 & \textbf{225.42} & 111 \\
+    M1     & \textbf{251.99} & 104 & 226.24 & 110 \\
+    M2     & 255.58 & 112 & 236.43 & 111 \\
+    M3     & 253.24 & 109 & 228.11 & 111 \\
+    M4     & 253.35 & 104 & 227.81 & 110 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Intervals for the Mean and for Individuals}
+For a new OLS design vector $\mathbf{x}_0$ that includes the
+intercept, let $h_0=\mathbf{x}_0^\top(X^\top X)^{-1}\mathbf{x}_0$.
+The classical 95\% confidence interval (CI) for the mean has
+half-width $t_{266,\,0.975}s\sqrt{h_0}$. The individual prediction
+interval (PI) has half-width $t_{266,\,0.975}s\sqrt{1+h_0}$ to
+account for individual error. These intervals assume an
+appropriate mean function and independent, homoskedastic,
+approximately normal errors. For a female Adelie with flipper
+length 190\,mm, bill length 38.5\,mm, and bill depth 17.9\,mm,
+OLS on 273 rows predicts 3\,469.93\,g. The mean CI is
+$[3\,402.96,\,3\,536.90]$\,g and the individual PI is
+$[2\,904.36,\,4\,035.50]$\,g~\cite{islp,statsmodels,repo}.
+
+For split conformal prediction, we sort the 55 absolute
+calibration residuals $a_i=|y_i-\hat f(x_i)|$. We set
+$q_c=a_{(k)}$ for $k=\lceil(55+1)c\rceil$. Ranks 51 and 54
+correspond to target coverage of 90\% and 95\%, respectively.
+The interval $[\hat f(x)-q_c,\,\hat f(x)+q_c]$ has constant
+width $2q_c$ for a given fitted predictor and level. Predictor
+selection on the 218 fitting cases retains all five predictors.
+The configurations match the benchmark except that M3 uses
+$\lambda=10$~\cite{conformal,repo}.
+
+\begin{table}[!htbp]
+  \centering
+  \caption[Split conformal coverage and width]{Interval evaluation on 69 test IDs after fitting on 218 rows and calibrating on 55 rows.}
+  \label{tab:conformal}
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    \textbf{Model} & \textbf{MAE (g)} & \textbf{90\% covered} & \textbf{Width (g)} & \textbf{95\% covered} & \textbf{Width (g)} \\
+    \midrule
+    OLS & 259.09 & 66/69 & 1\,164.93 & 67/69 & 1\,272.58 \\
+    M1  & 258.41 & 66/69 & 1\,168.82 & 67/69 & 1\,280.39 \\
+    M2  & 259.31 & 62/69 & 1\,016.15 & 68/69 & 1\,360.08 \\
+    M3  & 258.24 & 66/69 & 1\,118.01 & 68/69 & 1\,314.66 \\
+    M4  & 256.12 & 64/69 & 1\,103.42 & 68/69 & 1\,295.73 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+M2 has the narrowest 90\% interval in Table~\ref{tab:conformal}
+and misses seven observations, including five males, one female,
+and one with unrecorded sex. At 95\%, it has the widest interval and
+misses one observation. Each case changes coverage by 1.45
+percentage points on 69 observations. In the year-based
+evaluations, OLS 95\% intervals cover 93.9\% and 93.3\% of
+cases (Table~\ref{tab:temporal}). This motivates checking
+calibration on a new collection.
+
+The split conformal guarantee is marginal and assumes that the
+calibration observations and the new case are exchangeable and
+that the predictor was fit independently of the calibration
+labels. Coverage can vary by species and individual. The
+reported rates are retrospective because the group saw these
+test IDs during development~\cite{conformal,repo}.

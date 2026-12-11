@@ -3,21 +3,19 @@ import hashlib
 import json
 from dataclasses import dataclass
 from importlib.metadata import version
-from pathlib import Path
 
 import numpy as np
 from scipy.interpolate import BSpline, PPoly
 from scipy.stats import t
 from sklearn.preprocessing import SplineTransformer
 
-from .analysis.uncertainty import LEVELS, MODULES, fit_calibrated, proper_calibration_split
-from .modeling import CATEGORICAL, FEATURES, TARGET, load_penguins, split_penguins
+from .analysis.comparison import ARTIFACT, experiment_fingerprint
+from .analysis.uncertainty import LEVELS, fit_calibrated, proper_calibration_split
+from .modeling import FEATURES, ROOT, load_penguins, split_penguins
 from .ols_intervals import fit_ols_inference
+from .training import fit_models
 
-ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = 1
-NUMERIC = [feature for feature in FEATURES if feature not in CATEGORICAL]
-CATEGORIES = [feature for feature in FEATURES if feature in CATEGORICAL]
 DEPENDENCIES = ("numpy", "pandas", "scipy", "scikit-learn", "statsmodels", "patsy",
                 "joblib", "threadpoolctl")
 
@@ -36,9 +34,8 @@ class Baseline:
 def fit_baseline():
     train, test = split_penguins(load_penguins())
     proper, calibration = proper_calibration_split(train)
-    full = {name: module.build_model().fit(train[FEATURES], train[TARGET])
-            for name, module in MODULES.items()}
-    calibrated = fit_calibrated(proper, calibration, full)
+    full = fit_models(train)
+    calibrated = fit_calibrated(proper, calibration)
     return Baseline(train, proper, calibration, test, full, calibrated,
                     fit_ols_inference(full["OLS"], train)[0])
 
@@ -70,7 +67,9 @@ def polynomial(spline, extrapolation, center=0.0):
 
 
 def categorical_columns(preprocessor):
-    categorical = preprocessor.named_transformers_["categorical"]
+    _, categorical, features = preprocessor.transformers_[1]
+    if not features:
+        return []
     encoder = categorical["encoder"]
     if encoder.handle_unknown != "ignore" or encoder.drop != "first":
         raise ValueError("The browser encoder requires drop-first/ignore fitted categories.")
@@ -78,7 +77,7 @@ def categorical_columns(preprocessor):
         {"feature": feature, "impute": impute, "categories": values.tolist(),
          "drop": int(drop), "unknown": encoder.handle_unknown}
         for feature, impute, values, drop in zip(
-            CATEGORIES, categorical["imputer"].statistics_, encoder.categories_,
+            features, categorical["imputer"].statistics_, encoder.categories_,
             encoder.drop_idx_, strict=True)
     ]
 
@@ -91,7 +90,7 @@ def serialize_predictor(fitted):
     params = {key: value for key, value in estimator.get_params().items()
               if key in ("alpha", "epsilon", "lam")}
     result = {
-        "numeric": NUMERIC,
+        "numeric": preprocessor.transformers_[0][2],
         "impute": numeric["imputer"].statistics_.tolist(),
         "categorical": categorical_columns(preprocessor),
         "design": preprocessor.get_feature_names_out().tolist(),
@@ -156,7 +155,8 @@ def provenance(baseline, source_sha):
     return {
         "sourceSHA": source_sha,
         "dataSHA256": digest((ROOT / "data/penguins.csv").read_bytes()),
-        "comparisonSHA256": digest((ROOT / "report/comparison.json").read_bytes()),
+        "comparisonSHA256": digest(ARTIFACT.read_bytes()),
+        "experimentSHA256": experiment_fingerprint(),
         "schemaVersion": SCHEMA,
         "features": FEATURES,
         "splits": splits,

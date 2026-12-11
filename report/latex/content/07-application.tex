@@ -1,0 +1,131 @@
+\section{Prediction Application}
+\label{sec:app}
+\subsection{Live Application and Setup}
+\label{sec:demo}
+\href{https://palmer-penguins-lab01.vercel.app/}{\textbf{Open the group’s web application}}
+\enspace\textperiodcentered\enspace \href{https://drive.google.com/file/d/1Xoy28Eo-tf4dKJQ5IrZA2FfyYbU5_crm/view?usp=sharing}{Group video (15:58)}
+\enspace\textperiodcentered\enspace \labfile{source/lab01.ipynb}{Notebook}
+\enspace\textperiodcentered\enspace \labfile{README.md}{Setup instructions}
+
+The Vercel, Jupyter, and Voilà versions share the fitted Python
+pipeline~\cite{repo,webapp}.
+
+\textbf{Inputs.} Choose a species, sex, and three measurements
+in millimeters, or load a training example. Fields, sliders,
+and photo labels stay synchronized. The app accepts a decimal
+point or comma, checks increments, and warns about values
+outside the observed species range.
+
+\textbf{Modes.} \textbf{Benchmark} uses the fit on 273 observations
+and displays predicted mass in grams and test MAE. OLS also
+shows classical 95\% mean and individual intervals.
+\textbf{Individual Intervals} (\textit{Khoảng cá thể}) use 218
+fitting and 55 calibration cases and show 90\% or 95\% bounds
+and measured test coverage. Select \textbf{Predict}
+(\textit{Dự đoán}) after editing the inputs. \textbf{Reset}
+(\textit{Đặt lại}) restores the OLS example at 95\%~\cite{webapp}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.59\linewidth]{web-prediction.png}
+  \caption[Measurement inputs and predictions]{The photograph and scale identify bill depth for a female Adelie. The results panel shows the OLS prediction and its 95\% individual interval~\cite{webapp}.}
+  \label{fig:app-predict}
+\end{figure}
+
+\subsection{Individual Prediction}
+The \textit{Dự đoán cá thể} tab contains four views.
+\textbf{Trend} varies one of the five inputs while holding the
+others fixed and marks the observed range of that species.
+Users can overlay all five prediction curves. When a measurement
+varies, the app also plots the M3 minus OLS difference.
+
+\textbf{Residuals} shows observed minus predicted mass on the 69
+test cases. A positive residual means underprediction.
+\textbf{Error by Species} shows box plots and median absolute
+errors for the three species. \textbf{Observed vs.\ Predicted}
+plots each row ID against $y=x$ and displays MAE, RMSE, and $R^2$.
+
+\begin{table}[H]
+  \centering
+  \caption[Three predictions from the application]{95\% individual intervals for a female Adelie with bill length 38.5\,mm and depth 17.9\,mm. A 10\,mm increase in flipper length raises the OLS prediction by 125.4\,g.}
+  \label{tab:app-example}
+  \begin{tabular}{@{}lrrc@{}}
+    \toprule
+    \textbf{Model} & \textbf{Flipper (mm)} & \textbf{Prediction (g)} & \textbf{Interval (g)} \\
+    \midrule
+    OLS & 190 & 3\,455.1 & $[2\,818.8,\,4\,091.3]$ \\
+    OLS & 200 & 3\,580.5 & $[2\,944.2,\,4\,216.8]$ \\
+    M2  & 200 & 3\,577.4 & $[2\,897.3,\,4\,257.4]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Model Comparison}
+In \textit{So sánh mô hình}, Individual Intervals shows all
+five predictions and bounds on a shared gram scale for the same
+inputs. The table gives interval width, test coverage, and MAE
+for each model. Benchmark shows four 95\% bootstrap intervals
+for $\Delta$MAE relative to OLS. Negative differences favor the
+variant. Users can open tables for the test metrics, fixed and
+nested cross-validation, and MAE by year.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.70\linewidth]{web-compare-benchmark.png}
+  \caption[Model comparison in Benchmark mode]{All four bootstrap intervals for the MAE difference cross the zero reference line~\cite{webapp}.}
+  \label{fig:app-compare}
+\end{figure}
+
+{\small\setstretch{1.15}\textbf{Shared controls.} Users can select or pin a point and enlarge a plot by keyboard or touch. Escape restores focus to the expand control. CSV export saves the inputs, prediction, interval, metrics, and warnings.\par}
+
+\subsection{Interval Validation}
+In \textit{Kiểm chứng khoảng}, \textbf{Test Individuals} sorts
+the 69 IDs by predicted mass. Selecting an ID reveals the
+observed and predicted mass, lower and upper bounds, and
+coverage status. The species table gives the count covered
+and sample size for each species.
+
+\textbf{Coverage and Width} compares interval width in grams
+with test coverage for ten model-level combinations. M2 covers
+62 of 69 cases at 90\% and 68 at 95\%. Benchmark offers a
+shortcut to Individual Intervals.
+
+\subsection{Method}
+The \textit{Phương pháp} tab follows 218 cases used for selection
+and fitting, 55 for calibration, and 69 for testing. Selecting a
+calibration rank shows the row ID and its absolute residual.
+The 90\% level uses rank 51. For M2 at 95\%, rank 54 sets the
+radius to 680.0\,g.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{minipage}[c]{0.44\linewidth}
+    \includegraphics[width=\linewidth]{web-coverage.png}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.53\linewidth}
+    \includegraphics[width=\linewidth]{web-calibration-rank.png}
+  \end{minipage}
+  \caption[Interval validation and calibration]{Left, ID 119 weighs 3\,325.0\,g, below M2's 90\% lower bound of 3\,445.3\,g. Right, rank 54 sets the M2 interval radius at the 95\% level~\cite{webapp}.}
+  \label{fig:app-interval}
+\end{figure}
+
+\subsection{Deployment and Testing}
+Python exports ten predictors to \texttt{models.json} and plot
+data to \texttt{evidence.json}. Once the resources have loaded,
+the browser can predict and export CSV offline. The manifest
+and PDF record the same SHA-256 hash for the experimental
+results. The Voilà version runs with
+\texttt{python -m source.present}. The
+\labfile{report/static-deployment.md}{deployment notes} document
+the Render configuration, caching, and session recovery.
+
+All five model CLIs, 53 tests, and a clean-kernel notebook run
+passed. On 4\,480 inputs, 175\,410 Python--JavaScript
+comparisons gave a maximum absolute difference of
+$3.64\times10^{-12}$\,g. Chromium verified 26 files, tab
+interactions, CSV export, offline prediction, independent
+sessions, and the mobile layout.
+
+\labfile{tests/static_parity.mjs}{Python and JavaScript parity}
+\enspace\textperiodcentered\enspace \labfile{tests/browser_static.py}{Chromium checks}
+\enspace\textperiodcentered\enspace \labfile{report/section-3-4-application.md}{Application guide}

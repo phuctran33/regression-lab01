@@ -30,4 +30,6 @@ Ba nguyên mẫu sử dụng ảnh A2 (Encounter), A1 (Expedition) và A3 (Livin
 
 Các ảnh nhỏ được thu theo tỷ lệ và đặt vào cùng khung để so sánh. Ảnh A1 được tác giả ghi địa điểm là Nam Cực. C1 chụp ở đảo Half Moon. Tên tệp do tác giả công bố ghi rõ bước khử nhiễu Topaz. G1 chụp ở Brown Bluff. Chỉ tọa độ giải phẫu trên ảnh dùng cho tương tác. Các cá thể xuất hiện trong báo cáo dự đoán lấy từ dữ liệu Palmer.
 
-Playfair Display và Source Sans 3 dùng bản phông cục bộ đi kèm dự án. [Playfair Display](../../../source/ui/expedition/playfair-OFL.txt) · [Source Sans 3](../../../source/ui/expedition/source-OFL.txt)
+Playfair Display và Source Sans 3 dùng bản phông cục bộ đi kèm dự án. [Playfair Display](../../../source/ui/fonts/playfair-OFL.txt) · [Source Sans 3](../../../source/ui/fonts/source-OFL.txt)
+
+Các phiên bản thiết kế trước dùng minh họa của Lab 01 Regression có hỗ trợ ImageGen và ảnh thực địa từ Godot13, Sterling Sheehy và Helen Bovill. Bản ghi theo commit giữ thông tin tác giả, giấy phép và phiên bản của từng hình gốc. [Ghi công minh họa Lab 01](https://github.com/phuctran33/regression-lab01/blob/53442f8f448f53857ad00b6a3bc020ea0c4f7774/report/exhibit-design.md) · [Ghi công bộ ảnh thực địa trước](https://github.com/phuctran33/regression-lab01/blob/53442f8f448f53857ad00b6a3bc020ea0c4f7774/report/field-plates.md)

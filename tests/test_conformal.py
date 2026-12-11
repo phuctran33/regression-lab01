@@ -10,10 +10,12 @@ from sklearn.pipeline import Pipeline
 from source.analysis.uncertainty import (
     conformal_radius, fit_calibrated, interval_summary, proper_calibration_split,
 )
-from source.modeling import FEATURES, TARGET, load_penguins, split_penguins
-from source.models import ols
+from source.modeling import FEATURES, NUMERIC, TARGET, fit_fixed, load_penguins, split_penguins
+from source.models import m2, m3, ols
 from source.prediction_figures import number
 from source.prediction_app import PredictionApp
+from source.static_export import serialize_predictor
+from source.training import FEATURE_SETS
 
 
 class ConformalTests(unittest.TestCase):
@@ -28,6 +30,10 @@ class ConformalTests(unittest.TestCase):
         self.assertEqual(summary["coverage"], 2 / 3)
         self.assertEqual(summary["outside"], 1)
         self.assertEqual(summary["width_g"], 1)
+        unlimited = interval_summary([0], [-np.inf], [np.inf])
+        self.assertEqual(unlimited, {"n": 1, "outside": 0, "coverage": 1.0, "width_g": np.inf})
+        with self.assertRaises(ValueError):
+            interval_summary([0], [np.inf], [np.inf])
 
     def test_all_calibration_and_inner_fits_use_only_proper_training(self):
         train, test = split_penguins(load_penguins())
@@ -48,6 +54,14 @@ class ConformalTests(unittest.TestCase):
         with patch.object(Pipeline, "fit", track):
             models = fit_calibrated(proper, cal, ["OLS", "M1", "M2", "M3", "M4"])
         self.assertEqual(fit_sizes, {174, 175, 218})
+        selection = models["OLS"].selection
+        self.assertEqual([columns for columns, _ in selection.candidates], list(FEATURE_SETS))
+        self.assertTrue(all(model.selection == selection for model in models.values()))
+        spline = models["M3"].predictor
+        self.assertTrue(spline.named_steps["regression"].converged_)
+        selected = next(row for row in spline.candidates_ if row["lambda"] == spline.best_params_["regression__lam"])
+        self.assertTrue(selected["refit"]["converged"])
+        self.assertTrue(all(fold["mae_g"] is not None for fold in selected["folds"]))
         for model in models.values():
             scores = np.sort(abs(cal[TARGET] - model.predictor.predict(cal[FEATURES])))
             for level, rank in ((.9, 51), (.95, 54)):
@@ -57,6 +71,30 @@ class ConformalTests(unittest.TestCase):
                 np.testing.assert_allclose(upper - point, scores[rank - 1])
         with self.assertRaises(ValueError):
             fit_calibrated(train, cal, ["OLS"])
+
+    def test_calibration_response_cannot_change_features_or_point_predictor(self):
+        train, test = split_penguins(load_penguins())
+        proper, calibration = proper_calibration_split(train)
+        original = fit_calibrated(proper, calibration, ["OLS"])["OLS"]
+        changed = fit_calibrated(proper, calibration.assign(**{TARGET: calibration[TARGET] + 10000}),
+                                 ["OLS"])["OLS"]
+        self.assertEqual(original.selection, changed.selection)
+        self.assertEqual(original.selection.features, min(original.selection.candidates, key=lambda row: row[1])[0])
+        np.testing.assert_array_equal(original.predictor.predict(test[FEATURES]),
+                                      changed.predictor.predict(test[FEATURES]))
+        self.assertGreater(changed.radii[0.95], original.radii[0.95])
+
+    def test_browser_export_accepts_a_model_using_fewer_inputs(self):
+        train, _ = split_penguins(load_penguins())
+        for module in (ols, m2, m3):
+            with self.subTest(model=module.NAME):
+                selected = NUMERIC[:2]
+                fitted = fit_fixed(module.build_model(features=selected), train[FEATURES], train[TARGET])
+                exported = serialize_predictor(fitted)
+                self.assertEqual(exported["numeric"], selected)
+                self.assertEqual(exported["categorical"], [])
+                if module is m3:
+                    self.assertEqual([term["index"] for term in exported["components"]], [0, 1])
 
     def test_widget_changes_point_and_interval_together(self):
         train, test = split_penguins(load_penguins())

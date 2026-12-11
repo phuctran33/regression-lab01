@@ -1,0 +1,54 @@
+\section{Experimental Design and Evaluation}
+\label{sec:protocol}
+\subsection{Fitting and Evaluation Protocols}
+\textbf{Benchmark.} The five models share 273 training rows,
+five predictors, and 69 test IDs. M1--M4 select hyperparameters
+by mean MAE in five-fold cross-validation and refit on the
+full training set. Two constant baselines predict the training
+mean and median.
+
+\textbf{Fixed and nested cross-validation.} All five-fold splits
+are shuffled with seed 42. The fixed protocol uses configurations
+selected on the full training set, so its estimates can be
+optimistic. In the nested protocol, OLS selects one of seven
+common predictor sets within each outer training fold (all
+predictors, dropping one at a time, or measurements only).
+M1--M4 retune their hyperparameters within the same outer
+training fold. The held-out outer fold evaluates the full
+selection and fitting procedure~\cite{nestedcv,repo}.
+
+\textbf{Split conformal prediction.} We split the training set
+again at seed 42. We use 218 rows for predictor and hyperparameter
+selection and fitting, and 55 rows to calibrate the interval
+radius from absolute residuals. The interval-mode predictors
+are evaluated on the same 69 test IDs for point prediction and
+90\% and 95\% interval coverage~\cite{conformal,repo}.
+
+\textbf{Evaluation by year.} We fit on 109 cases from 2007 and
+evaluate on 114 cases from 2008. We then fit on 223 cases from
+2007--2008 and evaluate on 119 cases from 2009. Each run
+selects predictors and hyperparameters and reserves calibration
+data within the earlier years.
+
+\subsection{Metrics and Paired Comparisons}
+For $m$ evaluation cases, let $e_i=y_i-\hat y_i$ and let $\bar y$
+be the mean target on that set.
+\[
+ \mathrm{MAE}=\frac{1}{m}\sum_i|e_i|,\quad
+ \mathrm{MSE}=\frac{1}{m}\sum_i e_i^2,\quad
+ \mathrm{RMSE}=\sqrt{\mathrm{MSE}},\quad
+ R^2=1-\frac{\sum_i e_i^2}{\sum_i(y_i-\bar y)^2}.
+\]
+MAE is the mean absolute error in grams. RMSE also uses grams
+and is more sensitive to large errors. MSE is in g$^2$.
+$R^2$ compares squared error with that of a constant prediction
+equal to the mean target on the evaluation set. Cross-validation
+reports the unweighted mean and sample standard deviation across
+folds.
+
+We draw 2\,000 bootstrap samples of 69 test IDs with replacement
+at seed 42, preserving the paired predictions per ID. The 95\%
+confidence interval uses the 2.5th and 97.5th percentiles of
+$\mathrm{MAE}(\text{variant})-\mathrm{MAE}(\mathrm{OLS})$. This
+measures test-set variation for the fitted predictors held
+fixed~\cite{scipy,repo}.
